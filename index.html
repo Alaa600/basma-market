@@ -2651,7 +2651,11 @@
             <div class="cashier-add-row">
               <div class="pos-search-dd-wrap">
                 <label>🔍 امسح الباركود أو ابحث بالاسم (F2)</label>
-                <input id="posBarcodeInput" type="text" placeholder="امسح الباركود أو اكتب اسم المادة..." autocomplete="off" />
+                <div style="display:flex; gap:6px;">
+                  <input id="posBarcodeInput" type="text" placeholder="امسح الباركود أو اكتب اسم المادة..." autocomplete="off" style="flex:1;" />
+                  <button type="button" class="btn btn-sm btn-primary" onclick="openLocalCameraModal()" title="مسح بكاميرا الجهاز" style="min-width:44px;">📷</button>
+                  <button type="button" class="btn btn-sm" onclick="openQRModal()" title="ربط كاميرا الهاتف" style="min-width:44px;">📱</button>
+                </div>
                 <div id="posSearchDropdown" class="pos-search-dd"></div>
               </div>
               <div>
@@ -4111,6 +4115,7 @@
         <label>الباركود أو كود قصير (PLU مثل 101)</label>
         <div style="display:flex; gap:6px;">
           <input id="prodBarcode" type="text" placeholder="امسح أو اكتب 101..." />
+          <button type="button" class="btn btn-sm btn-primary" onclick="openLocalCameraModal()" title="مسح الباركود بالكاميرا">📷</button>
           <button type="button" class="btn btn-sm" onclick="generateInternalCodeInto('prodBarcode')">توليد</button>
         </div>
       </div>
@@ -4177,6 +4182,7 @@
       </div>
       <div style="display:flex; gap:8px;">
         <input id="purchBarcodeInput" type="text" placeholder="امسح باركود القطعة هنا ثم اضغط Enter..." autocomplete="off" style="flex:1; font-weight:700;" onkeydown="handlePurchaseBarcodeKey(event)" />
+        <button type="button" class="btn btn-sm" onclick="openLocalCameraModal()" title="مسح بكاميرا الجهاز">📷</button>
         <button type="button" class="btn btn-sm btn-primary" onclick="lookupPurchaseBarcode()">فحص الباركود</button>
       </div>
     </div>
@@ -4965,7 +4971,16 @@
     });
   }
 
-  let scannerRoomToken = generateSecureToken();
+  let scannerRoomToken = (() => {
+    try {
+      let t = localStorage.getItem('basma_scanner_room_v17');
+      if (!t || t.length < 12) {
+        t = generateSecureToken();
+        localStorage.setItem('basma_scanner_room_v17', t);
+      }
+      return t;
+    } catch (_) { return generateSecureToken(); }
+  })();
   let posChannel = null;
   const processedScanIds = new Set();
 
@@ -5075,6 +5090,12 @@
       onlineSyncTimer = setTimeout(() => syncOfflineQueue(false), 1200);
     } else if (state.offlineOnlySession) {
       toast('عاد الاتصال بالإنترنت — اضغط «دخول للمزامنة» لرفع العمليات المعلّقة', 'warn');
+    }
+  });
+  window.addEventListener('storage', (ev) => {
+    if (ev.key === 'basma_scanner_room_v17' && ev.newValue && ev.newValue !== scannerRoomToken) {
+      scannerRoomToken = ev.newValue;
+      initRealtimeScanner();
     }
   });
   window.addEventListener('offline', () => {
@@ -5854,11 +5875,24 @@
   }
 
   async function handleIncomingScannerBarcode(payload) {
-    const { scan_id, barcode, qty = 1, mode = 'sale' } = payload || {};
+    const { scan_id, barcode, qty = 1, mode = 'sale', fromLocalCam = false } = payload || {};
+    // إذا كانت هذه الصفحة في الخلفية (مثلاً لوحة المدير مفتوحة بينما شاشة الكاشير في تبويب آخر نشط)، لا تكرر المسح هنا
+    if (!fromLocalCam && document.hidden) return;
     if (scan_id) {
       if (processedScanIds.has(scan_id)) return;
       processedScanIds.add(scan_id);
       if (processedScanIds.size > 500) processedScanIds.clear();
+    }
+
+    // إذا كانت نافذة إضافة/تعديل مادة مفتوحة: نعبّئ خانة الباركود مباشرة!
+    if (document.getElementById('productModal')?.classList.contains('open')) {
+      const bcField = document.getElementById('prodBarcode');
+      if (bcField) {
+        bcField.value = barcode;
+        document.getElementById('prodName')?.focus();
+      }
+      toast(`✅ تم إدخال الباركود: ${barcode}`);
+      return sendAck({ scan_id, found: true, name: `تم إدخال الباركود في بطاقة المادة`, price: barcode, qty: 1 });
     }
 
     const product = state.products.find(p => p.barcode === barcode);
@@ -6130,6 +6164,7 @@
   function copyScannerUrl() { navigator.clipboard.writeText(document.getElementById('scannerUrlField').value); toast('تم نسخ رابط الماسح الآمن'); }
   function rotateScannerToken() {
     scannerRoomToken = generateSecureToken();
+    try { localStorage.setItem('basma_scanner_room_v17', scannerRoomToken); } catch (_) {}
     initRealtimeScanner();
     renderQRModalContent();
     toast('تم تجديد رمز الأمان وفصل أي هاتف سابق');
@@ -8969,8 +9004,13 @@
     if (typeof Html5Qrcode === 'undefined') {
       return toast('مكتبة الكاميرا غير محمّلة — افتح المنصة مرة بالإنترنت لتخزينها أوفلاين', 'err');
     }
+    if (localCameraScanner) {
+      try { await localCameraScanner.stop(); localCameraScanner.clear(); } catch (_) {}
+      localCameraScanner = null;
+    }
     openModal('localCameraModal');
-    document.getElementById('localCameraFeedback').textContent = 'جاري تشغيل الكاميرا...';
+    const fb = document.getElementById('localCameraFeedback');
+    fb.textContent = 'جاري تشغيل الكاميرا...';
 
     try {
       localCameraScanner = new Html5Qrcode('localCameraReader', {
@@ -8981,17 +9021,36 @@
           Html5QrcodeSupportedFormats.UPC_A,
           Html5QrcodeSupportedFormats.UPC_E,
           Html5QrcodeSupportedFormats.CODE_128,
-          Html5QrcodeSupportedFormats.CODE_39
+          Html5QrcodeSupportedFormats.CODE_39,
+          Html5QrcodeSupportedFormats.CODE_93,
+          Html5QrcodeSupportedFormats.ITF,
+          Html5QrcodeSupportedFormats.QR_CODE
         ],
         experimentalFeatures: { useBarCodeDetectorIfSupported: true }
       });
-      await localCameraScanner.start(
-        { facingMode: 'environment', width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 } },
-        { fps: 10, qrbox: { width: 260, height: 130 }, disableFlip: true },
-        (decodedText) => {
-          if (localCamCooling) return;
-          localCamCooling = true;
-          const p = state.products.find(x => x.barcode === decodedText);
+
+      const onDecoded = (decodedText) => {
+        if (localCamCooling) return;
+        const code = String(decodedText || '').trim();
+        if (!code) return;
+        localCamCooling = true;
+
+        if (document.getElementById('productModal')?.classList.contains('open')) {
+          document.getElementById('prodBarcode').value = code;
+          fb.textContent = `✓ تم قراءة الباركود: ${code}`;
+          closeLocalCameraModal();
+          document.getElementById('prodName')?.focus();
+          toast(`✅ تم مسح الباركود: ${code}`);
+        } else if (document.getElementById('purchaseModal')?.classList.contains('open')) {
+          fb.textContent = `✓ تم مسح: ${code}`;
+          closeLocalCameraModal();
+          lookupPurchaseBarcode(code);
+        } else if (currentActiveTab === 'opening') {
+          fb.textContent = `✓ تم مسح: ${code}`;
+          closeLocalCameraModal();
+          fillOpeningFormByBarcode(code, 1);
+        } else {
+          const p = state.products.find(x => x.barcode === code);
           if (p) {
             if (isWeightedProduct(p)) {
               closeLocalCameraModal();
@@ -8999,18 +9058,43 @@
               toast(`مادة موزونة: ${p.name} — أدخل الوزن أو المبلغ`);
             } else {
               addToCart(p, 1);
-              document.getElementById('localCameraFeedback').textContent = `✓ أُضيفت: ${p.name} (${fmt(getProductActivePrice(p))})`;
+              fb.textContent = `✓ أُضيفت: ${p.name} (${fmt(getProductActivePrice(p))})`;
               toast(`تم مسح: ${p.name}`);
             }
           } else {
-            document.getElementById('localCameraFeedback').textContent = `✗ باركود غير مسجّل: ${decodedText}`;
+            fb.textContent = `✗ باركود غير مسجّل: ${code}`;
+            if (state.isOwner) {
+              closeLocalCameraModal();
+              openProductModal(null, code);
+              toast(`باركود جديد (${code}) — تم فتح الإضافة السريعة`, 'warn');
+            } else {
+              toast(`باركود غير مسجّل: ${code}`, 'err');
+            }
           }
-          setTimeout(() => { localCamCooling = false; }, 1300);
         }
-      );
-      document.getElementById('localCameraFeedback').textContent = 'وجّه الكاميرا نحو الباركود...';
+        setTimeout(() => { localCamCooling = false; }, 1200);
+      };
+
+      const scanOpts = {
+        fps: 12,
+        qrbox: (vw, vh) => ({ width: Math.min(280, Math.floor(vw * 0.85)), height: Math.min(140, Math.floor(vh * 0.55)) }),
+        disableFlip: false
+      };
+
+      try {
+        await localCameraScanner.start({ facingMode: 'environment' }, scanOpts, onDecoded);
+      } catch (_) {
+        try {
+          await localCameraScanner.start({ facingMode: 'user' }, scanOpts, onDecoded);
+        } catch (__) {
+          const cams = await Html5Qrcode.getCameras();
+          if (!cams || !cams.length) throw new Error('no_camera');
+          await localCameraScanner.start(cams[0].id, scanOpts, onDecoded);
+        }
+      }
+      fb.textContent = '📷 وجّه الكاميرا نحو باركود المنتج...';
     } catch (err) {
-      document.getElementById('localCameraFeedback').textContent = 'تعذّر تشغيل الكاميرا — تأكد من صلاحية المتصفح';
+      fb.textContent = 'تعذّر تشغيل الكاميرا — امنح صلاحية الكاميرا في المتصفح وتأكد أن الرابط يبدأ بـ HTTPS';
     }
   }
 

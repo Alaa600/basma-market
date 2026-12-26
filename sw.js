@@ -1,5 +1,5 @@
-// Service Worker — منصة بصمة ماركت (v16 Offline PWA + Private Cashier Link + Win11 Bridge)
-const CACHE_NAME = 'basma-market-pwa-v16';
+// Service Worker — منصة بصمة ماركت (v17 Offline PWA + Private Cashier Link + Win11 Bridge)
+const CACHE_NAME = 'basma-market-pwa-v17';
 const APP_SHELL = [
   './',
   './index.html',

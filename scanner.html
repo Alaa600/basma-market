@@ -584,15 +584,30 @@
       }
 
       async function startNativeCamera(wantQr = false) {
-        const fmts = wantQr
+        const wanted = wantQr
           ? ['qr_code']
-          : ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'];
-        nativeDetector = new window.BarcodeDetector({ formats: fmts });
-        nativeStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, focusMode: 'continuous' },
-          audio: false
-        });
+          : ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'code_93', 'itf', 'codabar', 'qr_code'];
+        let supported = wanted;
+        try {
+          const allSup = await window.BarcodeDetector.getSupportedFormats();
+          supported = wanted.filter(f => allSup.includes(f));
+          if (!supported.length) throw new Error('no_supported_formats');
+        } catch (_) {}
+
+        nativeDetector = new window.BarcodeDetector({ formats: supported });
+        try {
+          nativeStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+          });
+        } catch (_) {
+          nativeStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+
         nativeTrack = nativeStream.getVideoTracks()[0] || null;
+        if (nativeTrack && nativeTrack.applyConstraints) {
+          nativeTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+        }
         nativeVideo.srcObject = nativeStream;
         await nativeVideo.play();
         readerEl.style.display = 'none';
@@ -630,6 +645,7 @@
               Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8,
               Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E,
               Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39,
+              Html5QrcodeSupportedFormats.CODE_93, Html5QrcodeSupportedFormats.ITF,
               Html5QrcodeSupportedFormats.QR_CODE
             ];
         html5QrCode = new Html5Qrcode('reader', {
@@ -637,11 +653,21 @@
           formatsToSupport: fmts,
           experimentalFeatures: { useBarCodeDetectorIfSupported: true }
         });
-        await html5QrCode.start(
-          { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
-          { fps: 18, qrbox: (vw, vh) => wantQr ? ({ width: 230, height: 230 }) : ({ width: Math.min(290, Math.floor(vw * 0.86)), height: Math.min(135, Math.floor(vh * 0.5)) }), disableFlip: true },
-          (decodedText) => onCodeDetected(decodedText)
-        );
+        const scanCfg = {
+          fps: 15,
+          qrbox: (vw, vh) => wantQr
+            ? ({ width: Math.min(230, Math.floor(vw * 0.72)), height: Math.min(230, Math.floor(vh * 0.72)) })
+            : ({ width: Math.min(290, Math.floor(vw * 0.86)), height: Math.min(140, Math.floor(vh * 0.5)) }),
+          disableFlip: false
+        };
+        try {
+          await html5QrCode.start({ facingMode: 'environment' }, scanCfg, (decodedText) => onCodeDetected(decodedText));
+        } catch (_) {
+          const cams = await Html5Qrcode.getCameras();
+          if (!cams || !cams.length) throw new Error('لا توجد كاميرا متاحة على الجهاز');
+          const backCam = cams.find(c => /back|rear|environment/i.test(c.label || '')) || cams[cams.length - 1];
+          await html5QrCode.start(backCam.id, scanCfg, (decodedText) => onCodeDetected(decodedText));
+        }
         btnTorch.disabled = false;
       }
 
@@ -650,15 +676,20 @@
         isBusy = true; btnToggleCam.disabled = true; btnToggleCam.textContent = 'جاري تشغيل الكاميرا...';
         ensureAudio();
         try {
-          if (await canUseNativeDetector(wantQr)) await startNativeCamera(wantQr);
-          else await startFallbackCamera(wantQr);
+          let started = false;
+          if (await canUseNativeDetector(wantQr)) {
+            try { await startNativeCamera(wantQr); started = true; } catch (_) {
+              if (nativeStream) { try { nativeStream.getTracks().forEach(t => t.stop()); } catch {} nativeStream = null; }
+            }
+          }
+          if (!started) await startFallbackCamera(wantQr);
           isRunning = true; torchOn = false;
           btnToggleCam.textContent = '⏹️ إيقاف الكاميرا'; btnToggleCam.className = 'btn-stop';
           btnTorch.textContent = '🔦 الفلاش: مطفأ'; btnTorch.classList.remove('active');
           if (!wantQr) setFeedback(usingNative ? '⚡ الكاميرا جاهزة — وجّه للباركود' : '📷 وجّه الكاميرا نحو الباركود...', '');
           await acquireWakeLock();
-        } catch {
-          await stopCamera('تعذّر تشغيل الكاميرا — امنح صلاحية الكاميرا وتأكد من رابط HTTPS');
+        } catch (err) {
+          await stopCamera('تعذّر تشغيل الكاميرا — امنح صلاحية الكاميرا في المتصفح وتأكد من فتح الرابط بـ HTTPS');
         } finally { isBusy = false; btnToggleCam.disabled = false; }
       }
 
