@@ -1,5 +1,5 @@
-// Service Worker — منصة بصمة ماركت (v17 Offline PWA + Private Cashier Link + Win11 Bridge)
-const CACHE_NAME = 'basma-market-pwa-v17';
+// Service Worker — منصة بصمة ماركت (v18 Network-First HTML/JS + Offline Fallback)
+const CACHE_NAME = 'basma-market-pwa-v18';
 const APP_SHELL = [
   './',
   './index.html',
@@ -59,9 +59,18 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (isBypassRequest(url)) return;
 
-  if (req.mode === 'navigate') {
+  const isLocalAppFile = url.origin === self.location.origin && (
+    req.mode === 'navigate' ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('.js') ||
+    url.pathname.endsWith('.json') ||
+    url.pathname === '/'
+  );
+
+  // Network-First للملفات المحلية حتى تصل أي تحديثات جديدة فوراً بدون كاش قديم
+  if (isLocalAppFile) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
@@ -74,8 +83,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Cache-First لمكتبات الـ CDN الثابتة لسرعة الفتح والأوفلاين
   event.respondWith(
-    caches.match(req, { ignoreSearch: url.pathname.endsWith('scanner.html') || url.pathname.endsWith('cashier.html') || url.pathname.endsWith('pos.html') || url.pathname.endsWith('index.html') }).then((cached) => {
+    caches.match(req).then((cached) => {
       const networkFetch = fetch(req)
         .then((res) => {
           if (res && (res.ok || res.type === 'opaque')) {

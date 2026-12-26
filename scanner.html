@@ -142,6 +142,10 @@
         <button id="btnTorch" class="btn-ghost" type="button" disabled>🔦 الفلاش: مطفأ</button>
         <button id="btnSound" class="btn-ghost active" type="button">🔊 الصوت: شغّال</button>
       </div>
+      <div class="row-2">
+        <button id="btnSwitchEngine" class="btn-ghost" type="button">🔄 محرك الكاميرا: تلقائي</button>
+        <button id="btnTestConn" class="btn-ghost" type="button">📡 فحص الربط باللابتوب</button>
+      </div>
 
       <div class="manual-row">
         <input id="manualBarcode" type="text" inputmode="numeric" placeholder="اكتب باركوداً يدوياً هنا..." autocomplete="off" />
@@ -424,51 +428,164 @@
         btnSound.textContent = soundOn ? '🔊 الصوت: شغّال' : '🔇 الصوت: صامت';
       });
 
-      // --- الاتصال السحابي (Supabase Realtime) مع الترقية التلقائية للشبكة المحلية ---
-      function sendPing() {
-        if (isLanOpen && rtcDc && rtcDc.readyState === 'open') {
-          try { rtcDc.send(JSON.stringify({ event: 'scanner_ping', payload: { ts: Date.now() } })); } catch {}
-          return;
-        }
-        if (!channel || !isCloudConnected) return;
-        channel.send({ type: 'broadcast', event: 'scanner_ping', payload: { ts: Date.now() } }).catch(() => {});
-      }
+      // --- محرك الربط المضمون (HTTPS Relay + Realtime WebSocket + شبكة محلية) ---
+      let isHttpRelayReady = false, httpPollTimer = null, httpLastId = 0, httpPolling = false, httpMissingSql = false;
+      let forceFallbackEngine = false;
+      const btnSwitchEngine = document.getElementById('btnSwitchEngine');
+      const btnTestConn = document.getElementById('btnTestConn');
 
-      function flushPendingBuffer() {
-        if ((!isLanOpen && !isCloudConnected) || !pendingBuffer.length) return;
-        pendingBuffer.splice(0, pendingBuffer.length).forEach(p => dispatchScanPayload(p));
-      }
-
-      function dispatchScanPayload(payload) {
-        if (isLanOpen && rtcDc && rtcDc.readyState === 'open') {
-          try {
-            rtcDc.send(JSON.stringify({ event: 'barcode_scanned', payload }));
-            return true;
-          } catch {}
-        }
-        if (navigator.onLine && isCloudConnected && channel) {
-          channel.send({ type: 'broadcast', event: 'barcode_scanned', payload }).catch(() => { pendingBuffer.push(payload); });
-          return true;
-        }
-        pendingBuffer.push(payload);
-        return false;
-      }
-
-      function connectCloudChannel() {
-        if (!cfg.SUPABASE_URL || cfg.SUPABASE_URL === 'YOUR_SUPABASE_URL' || !window.supabase || !room || room.length < 12) {
-          if (!isLanOpen) {
-            setStatus('وضع محلي (بدون نت)', 'warn');
-            lanOfflineBox.classList.add('open');
-            setFeedback('اضغط «مسح رمز الربط من شاشة اللابتوب» للربط مباشرة على نفس الواي فاي', 'warn');
-          }
-          return;
-        }
+      function ensureSbClient() {
+        if (!cfg.SUPABASE_URL || cfg.SUPABASE_URL === 'YOUR_SUPABASE_URL' || !window.supabase) return null;
         if (!sb) {
           sb = supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
             auth: { persistSession: false, autoRefreshToken: false },
             realtime: { params: { eventsPerSecond: 40 } }
           });
         }
+        return sb;
+      }
+
+      async function pushHttpEvent(eventType, payload) {
+        const client = ensureSbClient();
+        if (!client || !navigator.onLine || !room || room.length < 12) return { ok: false, reason: 'offline_or_no_room' };
+        try {
+          const { error } = await client.rpc('rpc_scanner_push', {
+            p_room: room,
+            p_event: eventType,
+            p_payload: payload || {}
+          });
+          if (error) {
+            const msg = String(error.message || '');
+            if (msg.includes('rpc_scanner_push') || msg.includes('schema cache')) {
+              httpMissingSql = true;
+            }
+            return { ok: false, reason: msg };
+          }
+          isHttpRelayReady = true;
+          httpMissingSql = false;
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, reason: String(err?.message || err) };
+        }
+      }
+
+      async function pollHttpRepliesOnce() {
+        if (httpPolling || !navigator.onLine || !room || room.length < 12 || httpMissingSql) return;
+        const client = ensureSbClient();
+        if (!client) return;
+        httpPolling = true;
+        try {
+          const { data, error } = await client.rpc('rpc_scanner_poll', {
+            p_room: room,
+            p_after_id: httpLastId,
+            p_events: ['laptop_pong', 'scan_ack']
+          });
+          if (error) {
+            if (String(error.message || '').includes('rpc_scanner_poll')) httpMissingSql = true;
+            return;
+          }
+          if (!data) return;
+          isHttpRelayReady = true;
+          if (typeof data.max_id === 'number' && data.max_id > httpLastId) httpLastId = data.max_id;
+          const events = Array.isArray(data.events) ? data.events : [];
+          for (const ev of events) {
+            if (ev.id && ev.id > httpLastId) httpLastId = ev.id;
+            if (ev.event === 'laptop_pong' && !isLanOpen) {
+              const rtt = ev.payload?.ts ? Math.max(20, Date.now() - Number(ev.payload.ts)) : null;
+              setStatus('مربوط باللابتوب ✓', 'online');
+              if (rtt) latencyBadge.textContent = `الربط المباشر: ${rtt}ms ⚡`;
+              setFeedback('✅ تم الربط باللابتوب بنجاح — امسح أي باركود الآن!', 'ok');
+            } else if (ev.event === 'scan_ack') {
+              handleAckPayload(ev.payload);
+            }
+          }
+        } catch (_) {
+        } finally {
+          httpPolling = false;
+        }
+      }
+
+      function startHttpRelayPolling() {
+        clearInterval(httpPollTimer);
+        if (!navigator.onLine || !room || room.length < 12) return;
+        httpPollTimer = setInterval(pollHttpRepliesOnce, 800);
+      }
+
+      async function sendPing(showStatus = false) {
+        const ts = Date.now();
+        if (isLanOpen && rtcDc && rtcDc.readyState === 'open') {
+          try { rtcDc.send(JSON.stringify({ event: 'scanner_ping', payload: { ts } })); } catch {}
+          return;
+        }
+        if (channel && isCloudConnected) {
+          channel.send({ type: 'broadcast', event: 'scanner_ping', payload: { ts } }).catch(() => {});
+        }
+        const res = await pushHttpEvent('scanner_ping', { ts });
+        if (res.ok) {
+          setTimeout(pollHttpRepliesOnce, 500);
+          if (showStatus) setFeedback('📡 تم إرسال إشارة فحص للابتوب — بانتظار الرد...', 'warn');
+        } else if (showStatus) {
+          if (httpMissingSql) {
+            setFeedback('⚠️ شغّل ملف basma-scanner-relay-v18.sql في Supabase أولاً لتفعيل الربط المباشر', 'err');
+          } else {
+            setFeedback(`⚠️ تعذّر الوصول للخادم: ${res.reason || 'تأكد من الإنترنت'}`, 'err');
+          }
+        }
+      }
+
+      function flushPendingBuffer() {
+        if ((!isLanOpen && !isCloudConnected && !isHttpRelayReady) || !pendingBuffer.length) return;
+        pendingBuffer.splice(0, pendingBuffer.length).forEach(p => dispatchScanPayload(p));
+      }
+
+      function dispatchScanPayload(payload) {
+        let sentAny = false;
+        if (isLanOpen && rtcDc && rtcDc.readyState === 'open') {
+          try {
+            rtcDc.send(JSON.stringify({ event: 'barcode_scanned', payload }));
+            sentAny = true;
+          } catch {}
+        }
+        if (navigator.onLine && isCloudConnected && channel) {
+          channel.send({ type: 'broadcast', event: 'barcode_scanned', payload }).catch(() => {});
+          sentAny = true;
+        }
+        // إرسال مضمون عبر HTTPS REST Relay (تعمل حتى لو WebSocket محجوب 100%)
+        if (navigator.onLine && room && room.length >= 12 && !httpMissingSql) {
+          pushHttpEvent('barcode_scanned', payload).then((res) => {
+            if (res.ok) {
+              setTimeout(pollHttpRepliesOnce, 500);
+              setTimeout(pollHttpRepliesOnce, 1300);
+            } else if (!sentAny) {
+              setFeedback(httpMissingSql
+                ? '⚠️ شغّل ملف basma-scanner-relay-v18.sql في Supabase أولاً'
+                : `⚠️ لم يُرسل: ${res.reason || 'تأكد من الإنترنت'}`, 'err');
+            }
+          });
+          sentAny = true;
+        }
+        if (!sentAny) pendingBuffer.push(payload);
+        return sentAny;
+      }
+
+      function connectCloudChannel() {
+        if (!cfg.SUPABASE_URL || cfg.SUPABASE_URL === 'YOUR_SUPABASE_URL' || !window.supabase || !room || room.length < 12) {
+          if (!isLanOpen) {
+            setStatus('رابط ناقص — امسح QR جديد', 'warn');
+            lanOfflineBox.classList.add('open');
+            setFeedback('⚠️ افتح هذا الماسح بمسح رمز QR الظاهر على اللابتوب أولاً', 'warn');
+          }
+          return;
+        }
+        ensureSbClient();
+        // 1. تفعيل جسر HTTPS المباشر فوراً (لا ينتظر WebSocket!)
+        setStatus('جاري الربط باللابتوب...', 'warn');
+        startHttpRelayPolling();
+        sendPing(false);
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = setInterval(() => sendPing(false), 12000);
+
+        // 2. تفعيل WebSocket Realtime بالتوازي كقناة إضافية
         if (channel) { try { sb.removeChannel(channel); } catch {} }
         channel = sb.channel(`barcode-sync-${room}`, { config: { broadcast: { self: false, ack: false } } });
         channel
@@ -480,7 +597,6 @@
             }
           })
           .on('broadcast', { event: 'rtc_offer' }, async ({ payload }) => {
-            // ترقية صامتة وتلقائية للربط المباشر على نفس الواي فاي!
             if (payload && payload.sdp && !isLanOpen) {
               try { await acceptWebRtcOfferSdp(payload.sdp, false); } catch {}
             }
@@ -489,14 +605,12 @@
           .subscribe((status) => {
             if (status === 'SUBSCRIBED') {
               isCloudConnected = true;
-              if (!isLanOpen) setStatus('متصل — جاري التأكيد...', 'online');
-              sendPing();
+              sendPing(false);
               flushPendingBuffer();
-              clearInterval(heartbeatTimer);
-              heartbeatTimer = setInterval(sendPing, 16000);
             } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
               isCloudConnected = false;
-              if (!isLanOpen) setStatus('انقطع النت — استخدم الربط المحلي', 'warn');
+              // لا نُظهر خطأ ما دام جسر HTTPS شغّالاً!
+              if (!isLanOpen && !isHttpRelayReady) setStatus('جاري الربط (HTTPS)...', 'warn');
             }
           });
       }
@@ -617,6 +731,7 @@
         const caps = nativeTrack?.getCapabilities ? nativeTrack.getCapabilities() : {};
         btnTorch.disabled = !caps.torch;
 
+        isRunning = true;
         let detecting = false;
         const loop = () => {
           if (!isRunning || !usingNative) return;
@@ -677,7 +792,7 @@
         ensureAudio();
         try {
           let started = false;
-          if (await canUseNativeDetector(wantQr)) {
+          if (!forceFallbackEngine && await canUseNativeDetector(wantQr)) {
             try { await startNativeCamera(wantQr); started = true; } catch (_) {
               if (nativeStream) { try { nativeStream.getTracks().forEach(t => t.stop()); } catch {} nativeStream = null; }
             }
@@ -723,6 +838,17 @@
       });
 
       btnManualSend.addEventListener('click', () => { if (!manualInput.value.trim()) return; sendBarcode(manualInput.value); manualInput.value = ''; manualInput.focus(); });
+      btnTestConn.addEventListener('click', () => { sendPing(true); });
+      btnSwitchEngine.addEventListener('click', async () => {
+        forceFallbackEngine = !forceFallbackEngine;
+        btnSwitchEngine.textContent = forceFallbackEngine ? '🔄 المحرك: قياسي (شامل)' : '🔄 محرك الكاميرا: تلقائي';
+        if (isRunning) {
+          await stopCamera('جاري التبديل لمحرك الكاميرا البديل...');
+          await startCamera(false);
+        } else {
+          setFeedback(forceFallbackEngine ? 'تم التبديل للمحرك الشامل — اضغط تشغيل الكاميرا الآن' : 'تم التبديل للمحرك التلقائي السريع', 'ok');
+        }
+      });
       manualInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); btnManualSend.click(); } });
       document.addEventListener('visibilitychange', () => {
         if (document.hidden && isRunning) stopCamera('توقفت الكاميرا تلقائياً لحفظ البطارية — اضغط «تشغيل الكاميرا» للاستئناف');

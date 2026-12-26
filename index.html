@@ -5505,6 +5505,7 @@
       const ok = confirm(`يوجد ${state.syncQueue.length} عملية أوفلاين معلّقة لم تُزامن بعد. ستبقى محفوظة بأمان على الجهاز حتى تسجيل الدخول التالي ومزامنتها. هل تريد تسجيل الخروج الآن؟`);
       if (!ok) return;
     }
+    clearInterval(httpRelayTimer); httpRelayTimer = null;
     if (posChannel) { try { await sb.removeChannel(posChannel); } catch (_) {} posChannel = null; }
     if (sb && navigator.onLine) { try { await sb.auth.signOut(); } catch (_) {} }
     state.profile = null;
@@ -5874,15 +5875,27 @@
     closeModal('qrModal');
   }
 
+  function claimGlobalScanId(scanId) {
+    if (!scanId) return true;
+    if (processedScanIds.has(scanId)) return false;
+    try {
+      const key = 'basma_claimed_scan_' + scanId;
+      if (localStorage.getItem(key)) { processedScanIds.add(scanId); return false; }
+      localStorage.setItem(key, String(Date.now()));
+      setTimeout(() => { try { localStorage.removeItem(key); } catch (_) {} }, 15000);
+    } catch (_) {}
+    processedScanIds.add(scanId);
+    if (processedScanIds.size > 500) processedScanIds.clear();
+    return true;
+  }
+
   async function handleIncomingScannerBarcode(payload) {
     const { scan_id, barcode, qty = 1, mode = 'sale', fromLocalCam = false } = payload || {};
-    // إذا كانت هذه الصفحة في الخلفية (مثلاً لوحة المدير مفتوحة بينما شاشة الكاشير في تبويب آخر نشط)، لا تكرر المسح هنا
-    if (!fromLocalCam && document.hidden) return;
-    if (scan_id) {
-      if (processedScanIds.has(scan_id)) return;
-      processedScanIds.add(scan_id);
-      if (processedScanIds.size > 500) processedScanIds.clear();
+    // إذا كانت الصفحة في الخلفية ننتظر 140ms لإعطاء التبويب النشط (مثل الكاشير) الأولوية
+    if (!fromLocalCam && document.hidden) {
+      await new Promise(r => setTimeout(r, 140));
     }
+    if (!claimGlobalScanId(scan_id)) return;
 
     // إذا كانت نافذة إضافة/تعديل مادة مفتوحة: نعبّئ خانة الباركود مباشرة!
     if (document.getElementById('productModal')?.classList.contains('open')) {
@@ -5959,24 +5972,110 @@
     }
   }
 
+  let httpRelayTimer = null;
+  let httpRelayLastId = 0;
+  let httpRelayInFlight = false;
+  let httpRelayAvailable = true;
+  let httpRelayRoomBound = '';
+
+  function onScannerPhoneConnected(viaLabel = '') {
+    const pill = document.getElementById('scannerStatusPill');
+    if (pill && !isLanScannerOpen && !win11BridgePhoneOnline) {
+      pill.textContent = viaLabel ? `📱 الهاتف مربوط (${viaLabel}) ⚡` : '📱 الهاتف مربوط وشغّال ⚡';
+      pill.className = 'pill online';
+      if (typeof syncPosTopbarMirror === 'function') syncPosTopbarMirror();
+    }
+    const qrModal = document.getElementById('qrModal');
+    if (qrModal && qrModal.classList.contains('open') && qrLinkMode === 'cloud') {
+      closeQrModalClean();
+      toast('📱 تم ربط كاميرا الهاتف بنجاح — جاهز للمسح الفوري ⚡');
+    }
+  }
+
+  async function pushHttpRelayEvent(eventType, payload) {
+    if (!sb || !navigator.onLine || !httpRelayAvailable || !scannerRoomToken) return false;
+    try {
+      const { error } = await sb.rpc('rpc_scanner_push', {
+        p_room: scannerRoomToken,
+        p_event: eventType,
+        p_payload: payload || {}
+      });
+      if (error) {
+        if (String(error.message || '').includes('rpc_scanner_push')) httpRelayAvailable = false;
+        return false;
+      }
+      return true;
+    } catch (_) { return false; }
+  }
+
+  async function pollHttpScannerRelayOnce() {
+    if (httpRelayInFlight || !sb || !navigator.onLine || !state.profile || !httpRelayAvailable || !scannerRoomToken) return;
+    if (httpRelayRoomBound !== scannerRoomToken) {
+      httpRelayRoomBound = scannerRoomToken;
+      httpRelayLastId = 0;
+    }
+    httpRelayInFlight = true;
+    try {
+      const { data, error } = await sb.rpc('rpc_scanner_poll', {
+        p_room: scannerRoomToken,
+        p_after_id: httpRelayLastId,
+        p_events: ['scanner_ping', 'barcode_scanned', 'rtc_answer']
+      });
+      if (error) {
+        if (String(error.message || '').includes('rpc_scanner_poll')) httpRelayAvailable = false;
+        return;
+      }
+      if (!data) return;
+      if (typeof data.max_id === 'number' && data.max_id > httpRelayLastId) {
+        httpRelayLastId = data.max_id;
+      }
+      const events = Array.isArray(data.events) ? data.events : [];
+      for (const ev of events) {
+        if (ev.id && ev.id > httpRelayLastId) httpRelayLastId = ev.id;
+        if (ev.event === 'scanner_ping') {
+          onScannerPhoneConnected('HTTPS');
+          pushHttpRelayEvent('laptop_pong', { ts: ev.payload?.ts || Date.now(), shop: SHOP_NAME });
+        } else if (ev.event === 'barcode_scanned') {
+          onScannerPhoneConnected('HTTPS');
+          await handleIncomingScannerBarcode(ev.payload);
+        } else if (ev.event === 'rtc_answer' && ev.payload?.sdp && laptopRtcPc && !isLanScannerOpen) {
+          try { await laptopRtcPc.setRemoteDescription({ type: 'answer', sdp: ev.payload.sdp }); } catch (_) {}
+        }
+      }
+    } catch (_) {
+    } finally {
+      httpRelayInFlight = false;
+    }
+  }
+
+  function startHttpScannerRelay() {
+    clearInterval(httpRelayTimer);
+    httpRelayAvailable = true;
+    if (!sb || !navigator.onLine || !state.profile) return;
+    // نبدأ من أحدث معرّف حتى لا نعيد معالجة رسائل قديمة، ثم نستمع لكل جديد كل 750ms
+    sb.rpc('rpc_scanner_poll', { p_room: scannerRoomToken, p_after_id: 0, p_events: ['scanner_ping'] })
+      .then(({ data, error }) => {
+        if (error) {
+          if (String(error.message || '').includes('rpc_scanner_poll')) httpRelayAvailable = false;
+          return;
+        }
+        httpRelayRoomBound = scannerRoomToken;
+        if (data && typeof data.max_id === 'number') httpRelayLastId = Math.max(0, data.max_id - 1);
+        pollHttpScannerRelayOnce();
+      }).catch(() => {});
+    httpRelayTimer = setInterval(pollHttpScannerRelayOnce, 750);
+  }
+
   function initRealtimeScanner() {
     if (!sb || !navigator.onLine) return;
+    startHttpScannerRelay();
     if (posChannel) { try { sb.removeChannel(posChannel); } catch (_) {} }
 
     posChannel = sb.channel(`barcode-sync-${scannerRoomToken}`, { config: { broadcast: { self: false, ack: false } } });
     posChannel
       .on('broadcast', { event: 'scanner_ping' }, ({ payload }) => {
-        posChannel.send({ type: 'broadcast', event: 'laptop_pong', payload: { ts: payload?.ts || Date.now() } }).catch(() => {});
-        const pill = document.getElementById('scannerStatusPill');
-        if (pill && !isLanScannerOpen) {
-          pill.textContent = '📱 الهاتف مربوط وشغّال ⚡';
-          pill.className = 'pill online';
-        }
-        const qrModal = document.getElementById('qrModal');
-        if (qrModal && qrModal.classList.contains('open') && qrLinkMode === 'cloud') {
-          closeQrModalClean();
-          toast('📱 تم ربط الهاتف — جاري ترقيته تلقائياً للواي فاي المحلي ⚡');
-        }
+        posChannel.send({ type: 'broadcast', event: 'laptop_pong', payload: { ts: payload?.ts || Date.now(), shop: SHOP_NAME } }).catch(() => {});
+        onScannerPhoneConnected('سحابي');
         if (!isLanScannerOpen) initiateAutoLanUpgradeOverCloud();
       })
       .on('broadcast', { event: 'rtc_answer' }, async ({ payload }) => {
@@ -5987,9 +6086,11 @@
       .on('broadcast', { event: 'barcode_scanned' }, ({ payload }) => handleIncomingScannerBarcode(payload))
       .subscribe(status => {
         const pill = document.getElementById('scannerStatusPill');
-        if (status === 'SUBSCRIBED' && !isLanScannerOpen) {
-          pill.textContent = '📱 ماسح الهاتف: جاهز للربط';
-          pill.className = 'pill online';
+        if (status === 'SUBSCRIBED' && !isLanScannerOpen && !win11BridgePhoneOnline) {
+          if (pill && !pill.textContent.includes('مربوط')) {
+            pill.textContent = '📱 ماسح الهاتف: جاهز للربط';
+            pill.className = 'pill online';
+          }
         }
       });
   }
@@ -6003,9 +6104,10 @@
       }).catch(() => {});
     }
     if (isLanScannerOpen && laptopRtcDc && laptopRtcDc.readyState === 'open') {
-      try { laptopRtcDc.send(JSON.stringify({ event: 'scan_ack', payload })); return; } catch (_) {}
+      try { laptopRtcDc.send(JSON.stringify({ event: 'scan_ack', payload })); } catch (_) {}
     }
     if (posChannel) posChannel.send({ type: 'broadcast', event: 'scan_ack', payload }).catch(() => {});
+    pushHttpRelayEvent('scan_ack', payload);
   }
 
   // =========================================================================
@@ -6160,7 +6262,7 @@
     new QRCode(box, { text: full, width: 210, height: 210 });
   }
 
-  function openQRModal() { renderQRModalContent(); setQrLinkMode(win11BridgeActive || !navigator.onLine ? 'win11' : 'cloud'); openModal('qrModal'); }
+  function openQRModal() { if (navigator.onLine && !httpRelayTimer) initRealtimeScanner(); renderQRModalContent(); setQrLinkMode(win11BridgeActive ? 'win11' : (navigator.onLine ? 'cloud' : 'lan')); openModal('qrModal'); }
   function copyScannerUrl() { navigator.clipboard.writeText(document.getElementById('scannerUrlField').value); toast('تم نسخ رابط الماسح الآمن'); }
   function rotateScannerToken() {
     scannerRoomToken = generateSecureToken();
