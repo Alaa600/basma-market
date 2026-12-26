@@ -1,0 +1,20 @@
+{
+  "name": "بصمة ماركت — نظام السوبرماركت السحابي",
+  "short_name": "بصمة ماركت",
+  "description": "منصة بصمة ماركت لإدارة السوبرماركت والمحلات التجارية — تعمل أوفلاين ومع ربط الهاتف بدون إنترنت",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c1322",
+  "theme_color": "#0c1322",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
