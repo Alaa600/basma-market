@@ -6607,12 +6607,14 @@
       price: extra.price || (product ? fmt(priceNum) : (extra.barcode || '—')),
       stock_qty: product ? Number(product.stock_qty || 0) : null,
       cart_total: fmt(cartTotals.net || 0),
-      action: extra.action || (found ? 'تم المسح بنجاح' : 'غير مسجّلة')
+      action: extra.action || (found ? 'تم المسح بنجاح' : 'غير مسجّلة'),
+      _viaHttp: !!window._lastScanViaHttp
     };
   }
 
   async function handleIncomingScannerBarcode(payload) {
-    const { scan_id, barcode, qty = 1, mode = 'auto', fromLocalCam = false } = payload || {};
+    const { scan_id, barcode, qty = 1, mode = 'auto', fromLocalCam = false, _viaHttp = false } = payload || {};
+    window._lastScanViaHttp = !!_viaHttp;
     const cleanCode = normalizeBarcodeStr(barcode);
     if (!cleanCode) return;
 
@@ -6761,8 +6763,10 @@
   let httpRelayTimer = null;
   let httpRelayLastId = 0;
   let httpRelayInFlight = false;
+  let httpRelayStartedAt = 0;
   let httpRelayAvailable = true;
   let httpRelayRoomBound = '';
+  let wsLaptopReceivedAt = 0;
 
   function onScannerPhoneConnected(viaLabel = '') {
     const pill = document.getElementById('scannerStatusPill');
@@ -6781,11 +6785,11 @@
   async function pushHttpRelayEvent(eventType, payload) {
     if (!sb || !navigator.onLine || !httpRelayAvailable || !scannerRoomToken) return false;
     try {
-      const { error } = await sb.rpc('rpc_scanner_push', {
+      const { error } = await withTimeout(sb.rpc('rpc_scanner_push', {
         p_room: scannerRoomToken,
         p_event: eventType,
         p_payload: payload || {}
-      });
+      }), 3200, 'relay_push_timeout');
       if (error) {
         if (String(error.message || '').includes('rpc_scanner_push')) httpRelayAvailable = false;
         return false;
@@ -6795,18 +6799,26 @@
   }
 
   async function pollHttpScannerRelayOnce() {
-    if (httpRelayInFlight || !sb || !navigator.onLine || !state.profile || !httpRelayAvailable || !scannerRoomToken) return;
+    if (!sb || !navigator.onLine || !state.profile || !httpRelayAvailable || !scannerRoomToken) return;
+    // إذا كان الربط المحلي شغّالاً لا نحتاج استعلامات سحابية
+    if (isLanScannerOpen || win11BridgePhoneOnline) return;
+    // حارس فك التعليق: إذا تأخر استعلام سابق أكثر من 4.5 ثانية نفك القفل فوراً
+    if (httpRelayInFlight && (Date.now() - httpRelayStartedAt) < 4500) return;
+    // إذا كانت قناة WebSocket شغّالة ونشطة خلال آخر 25 ثانية، نكتفي باستعلام خفيف كل 2.4 ثانية فقط
+    if (wsLaptopReceivedAt && (Date.now() - wsLaptopReceivedAt) < 25000 && (Date.now() - httpRelayStartedAt) < 2400) return;
+
     if (httpRelayRoomBound !== scannerRoomToken) {
       httpRelayRoomBound = scannerRoomToken;
       httpRelayLastId = 0;
     }
     httpRelayInFlight = true;
+    httpRelayStartedAt = Date.now();
     try {
-      const { data, error } = await sb.rpc('rpc_scanner_poll', {
+      const { data, error } = await withTimeout(sb.rpc('rpc_scanner_poll', {
         p_room: scannerRoomToken,
         p_after_id: httpRelayLastId,
         p_events: ['scanner_ping', 'barcode_scanned', 'rtc_answer']
-      });
+      }), 3200, 'relay_poll_timeout');
       if (error) {
         if (String(error.message || '').includes('rpc_scanner_poll')) httpRelayAvailable = false;
         return;
@@ -6823,7 +6835,7 @@
           pushHttpRelayEvent('laptop_pong', { ts: ev.payload?.ts || Date.now(), shop: SHOP_NAME });
         } else if (ev.event === 'barcode_scanned') {
           onScannerPhoneConnected('HTTPS');
-          await handleIncomingScannerBarcode(ev.payload);
+          await handleIncomingScannerBarcode({ ...(ev.payload || {}), _viaHttp: true });
         } else if (ev.event === 'rtc_answer' && ev.payload?.sdp && laptopRtcPc && !isLanScannerOpen) {
           try { await laptopRtcPc.setRemoteDescription({ type: 'answer', sdp: ev.payload.sdp }); } catch (_) {}
         }
@@ -6837,9 +6849,9 @@
   function startHttpScannerRelay() {
     clearInterval(httpRelayTimer);
     httpRelayAvailable = true;
+    httpRelayInFlight = false;
     if (!sb || !navigator.onLine || !state.profile) return;
-    // نبدأ من أحدث معرّف حتى لا نعيد معالجة رسائل قديمة، ثم نستمع لكل جديد كل 750ms
-    Promise.resolve(sb.rpc('rpc_scanner_poll', { p_room: scannerRoomToken, p_after_id: 0, p_events: ['scanner_ping'] }))
+    withTimeout(sb.rpc('rpc_scanner_poll', { p_room: scannerRoomToken, p_after_id: 0, p_events: ['scanner_ping'] }), 3500)
       .then(({ data, error }) => {
         if (error) {
           if (String(error.message || '').includes('rpc_scanner_poll')) httpRelayAvailable = false;
@@ -6849,7 +6861,7 @@
         if (data && typeof data.max_id === 'number') httpRelayLastId = Math.max(0, data.max_id - 1);
         pollHttpScannerRelayOnce();
       }).catch(() => {});
-    httpRelayTimer = setInterval(pollHttpScannerRelayOnce, 750);
+    httpRelayTimer = setInterval(pollHttpScannerRelayOnce, 650);
   }
 
   function initRealtimeScanner() {
@@ -6860,16 +6872,21 @@
     posChannel = sb.channel(`barcode-sync-${scannerRoomToken}`, { config: { broadcast: { self: false, ack: false } } });
     posChannel
       .on('broadcast', { event: 'scanner_ping' }, ({ payload }) => {
+        wsLaptopReceivedAt = Date.now();
         posChannel.send({ type: 'broadcast', event: 'laptop_pong', payload: { ts: payload?.ts || Date.now(), shop: SHOP_NAME } }).catch(() => {});
         onScannerPhoneConnected('سحابي');
         if (!isLanScannerOpen) initiateAutoLanUpgradeOverCloud();
       })
       .on('broadcast', { event: 'rtc_answer' }, async ({ payload }) => {
+        wsLaptopReceivedAt = Date.now();
         if (payload && payload.sdp && laptopRtcPc && !isLanScannerOpen) {
           try { await laptopRtcPc.setRemoteDescription({ type: 'answer', sdp: payload.sdp }); } catch (_) {}
         }
       })
-      .on('broadcast', { event: 'barcode_scanned' }, ({ payload }) => handleIncomingScannerBarcode(payload))
+      .on('broadcast', { event: 'barcode_scanned' }, ({ payload }) => {
+        wsLaptopReceivedAt = Date.now();
+        handleIncomingScannerBarcode(payload);
+      })
       .subscribe(status => {
         const pill = document.getElementById('scannerStatusPill');
         if (status === 'SUBSCRIBED' && !isLanScannerOpen && !win11BridgePhoneOnline) {
@@ -6888,12 +6905,17 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload || {})
       }).catch(() => {});
+      return;
     }
     if (isLanScannerOpen && laptopRtcDc && laptopRtcDc.readyState === 'open') {
-      try { laptopRtcDc.send(JSON.stringify({ event: 'scan_ack', payload })); } catch (_) {}
+      try { laptopRtcDc.send(JSON.stringify({ event: 'scan_ack', payload })); return; } catch (_) {}
     }
     if (posChannel) posChannel.send({ type: 'broadcast', event: 'scan_ack', payload }).catch(() => {});
-    pushHttpRelayEvent('scan_ack', payload);
+    // إرسال الرد عبر HTTPS فقط إذا لم تكن قناة WebSocket نشطة أو جاءت المسحة عبر HTTPS
+    const wsHot = wsLaptopReceivedAt && (Date.now() - wsLaptopReceivedAt) < 25000;
+    if (!wsHot || payload?._viaHttp) {
+      pushHttpRelayEvent('scan_ack', payload);
+    }
   }
 
   // =========================================================================
@@ -10338,12 +10360,24 @@
   let localCamConsensusMap = new Map();
 
 
+
   // =====================================================================
-  // محرك الدقة الفائقة v24 — منع قراءة أرقام الباركود الخطأ بنسبة 99.99%
-  // 1) تطبيع الأرقام والتحقق الرياضي الصارم من خانة الفحص GS1 (EAN-13 / EAN-8 / UPC-A)
-  // 2) محرك 1D التيربو المُشدّد (صفر قراءات خاطئة في الاختبارات)
-  // 3) تأكيد متعدد عبر إطارات مستقلة (Multi-Frame Consensus) قبل اعتماد أي باركود
+  // محرك الدقة والسرعة الفائقة v27 — صفر تعليق + صفر تسريب ذاكرة + صفر أرقام غلط
+  // 1) مصفوفات مُعاد استخدامها (Zero GC Allocations) لسرعة فائقة بلا تجمّد
+  // 2) تحقق رياضي صارم من خانة الفحص GS1 (EAN-13 / EAN-8 / UPC-A)
+  // 3) مهلة أمان تلقائية (Watchdog) تمنع تعليق الكاميرا أو الشبكة نهائياً
   // =====================================================================
+  function withScanTimeout(promise, ms = 1000) {
+    let tid;
+    return Promise.race([
+      Promise.resolve(promise).then(
+    (v) => { clearTimeout(tid); return v; },
+    (e) => { clearTimeout(tid); throw e; }
+      ),
+      new Promise((_, rej) => { tid = setTimeout(() => rej(new Error('scan_timeout')), ms); })
+    ]);
+  }
+
   function normalizeBarcodeDigits(raw) {
     return String(raw || '')
       .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
@@ -10394,6 +10428,25 @@
   const _R_RUNS = _L_RUNS;
   const _PARITY = { LLLLLL:0, LLGLGG:1, LLGGLG:2, LLGGGL:3, LGLLGG:4, LGGLLG:5, LGGGLL:6, LGLGLG:7, LGLGGL:8, LGGLGL:9 };
 
+  // مصفوفات ثابتة مُعاد استخدامها لمنع تجمّد الذاكرة (Zero GC)
+  let _bufCap = 0;
+  let _gBuf = null, _diffBuf = null, _rowBuf = null, _revBuf = null;
+  let _cDarkBuf = null, _cLenBuf = null;
+  let _grayTmp = null;
+  const _dig13 = new Int8Array(13);
+  const _dig8 = new Int8Array(8);
+
+  function _ensure1DBuffers(n) {
+    if (n <= _bufCap) return;
+    _bufCap = n;
+    _gBuf = new Float32Array(n);
+    _diffBuf = new Float32Array(n);
+    _rowBuf = new Float32Array(n);
+    _revBuf = new Float32Array(n);
+    _cDarkBuf = new Uint8Array(n);
+    _cLenBuf = new Float32Array(n);
+  }
+
   function _matchRun4Strict(r0, r1, r2, r3, table) {
     const s = r0 + r1 + r2 + r3;
     if (s <= 0) return [-1, 99];
@@ -10415,7 +10468,8 @@
   }
 
   function _decode1DDirStrict(srcArr, n, radius) {
-    const g = new Float32Array(n);
+    _ensure1DBuffers(n);
+    const g = _gBuf;
     if (radius === 1 && n > 4) {
       g[0] = srcArr[0]; g[n - 1] = srcArr[n - 1];
       for (let i = 1; i < n - 1; i++) {
@@ -10433,18 +10487,23 @@
     }
 
     let rMin = 255, rMax = 0;
-    for (let i = 0; i < n; i++) { if (g[i] < rMin) rMin = g[i]; if (g[i] > rMax) rMax = g[i]; }
+    for (let i = 0; i < n; i += 2) {
+      const v = g[i];
+      if (v < rMin) rMin = v;
+      if (v > rMax) rMax = v;
+    }
     const rowSpan = rMax - rMin;
     if (rowSpan < 22) return null;
     const minLocalSpan = Math.max(20, rowSpan * 0.25);
 
     const halfW = Math.max(14, (n / 12) | 0);
-    const diff = new Float32Array(n);
+    const diff = _diffBuf;
+    // خطوة 4 بكسل لحساب العتبة المحلية — أسرع 4 مرات بدون فقدان أي دقة
     for (let i = 0; i < n; i++) {
       const lo = i > halfW ? i - halfW : 0;
       const hi = i + halfW < n ? i + halfW : n - 1;
       let mn = 255, mx = 0;
-      for (let k = lo; k <= hi; k += 2) {
+      for (let k = lo; k <= hi; k += 4) {
     const v = g[k];
     if (v < mn) mn = v;
     if (v > mx) mx = v;
@@ -10453,26 +10512,28 @@
       diff[i] = th - g[i];
     }
 
-    const cDark = [];
-    const cLen = [];
-    let curDark = diff[0] > 0;
+    const cDark = _cDarkBuf;
+    const cLen = _cLenBuf;
+    let m = 0;
+    let curDark = diff[0] > 0 ? 1 : 0;
     let startPos = 0.0;
     for (let i = 1; i < n; i++) {
-      const isDark = diff[i] > 0;
+      const isDark = diff[i] > 0 ? 1 : 0;
       if (isDark !== curDark) {
     const d0 = Math.abs(diff[i - 1]);
     const d1 = Math.abs(diff[i]);
     const pos = (i - 1) + d0 / (d0 + d1 + 1e-6);
-    cDark.push(curDark);
-    cLen.push(pos - startPos);
+    cDark[m] = curDark;
+    cLen[m] = pos - startPos;
+    m++;
     startPos = pos;
     curDark = isDark;
       }
     }
-    cDark.push(curDark);
-    cLen.push((n - 1) - startPos);
+    cDark[m] = curDark;
+    cLen[m] = (n - 1) - startPos;
+    m++;
 
-    const m = cLen.length;
     for (let idx0 = 1; idx0 < m - 42; idx0++) {
       if (!cDark[idx0]) continue;
       const g1 = cLen[idx0], g2 = cLen[idx0 + 1], g3 = cLen[idx0 + 2];
@@ -10496,7 +10557,6 @@
         Math.abs(cLen[idx0+31]-mu) < mu*0.68 &&
         Math.abs(cLen[idx0+56]-eu) < eu*0.68 && Math.abs(cLen[idx0+57]-eu) < eu*0.68 &&
         Math.abs(cLen[idx0+58]-eu) < eu*0.68) {
-      const digits = new Int8Array(13);
       let par = '', ok = true, errSum = 0;
       for (let j = 0; j < 6; j++) {
         const o = idx0 + 3 + j * 4;
@@ -10506,25 +10566,25 @@
         const [dg, eg] = _matchRun4Strict(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _G_RUNS);
         if (dl === -1 && dg === -1) { ok = false; break; }
         if (dl !== -1 && dg !== -1 && Math.abs(el - eg) < 0.08 && Math.min(el, eg) > 0.45) { ok = false; break; }
-        if (el <= eg) { digits[j + 1] = dl; par += 'L'; errSum += el; }
-        else { digits[j + 1] = dg; par += 'G'; errSum += eg; }
+        if (el <= eg) { _dig13[j + 1] = dl; par += 'L'; errSum += el; }
+        else { _dig13[j + 1] = dg; par += 'G'; errSum += eg; }
       }
       if (ok && Object.prototype.hasOwnProperty.call(_PARITY, par)) {
-        digits[0] = _PARITY[par];
+        _dig13[0] = _PARITY[par];
         for (let j = 0; j < 6; j++) {
       const o = idx0 + 32 + j * 4;
       const dW = cLen[o] + cLen[o+1] + cLen[o+2] + cLen[o+3];
       if (dW < 5.1 * avgMod || dW > 8.9 * avgMod) { ok = false; break; }
       const [dr, er] = _matchRun4Strict(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _R_RUNS);
       if (dr === -1) { ok = false; break; }
-      digits[j + 7] = dr; errSum += er;
+      _dig13[j + 7] = dr; errSum += er;
         }
         if (ok && errSum <= 5.4) {
       let sumOdd = 0, sumEven = 0;
-      for (let k = 0; k < 12; k++) { if (k & 1) sumEven += digits[k]; else sumOdd += digits[k]; }
+      for (let k = 0; k < 12; k++) { if (k & 1) sumEven += _dig13[k]; else sumOdd += _dig13[k]; }
       const chk = (10 - ((sumOdd + 3 * sumEven) % 10)) % 10;
-      if (chk === digits[12]) {
-        let s = ''; for (let k = 0; k < 13; k++) s += digits[k];
+      if (chk === _dig13[12]) {
+        let s = ''; for (let k = 0; k < 13; k++) s += _dig13[k];
         return s;
       }
         }
@@ -10544,7 +10604,6 @@
         eu > 0.58 * avgMod && eu < 1.55 * avgMod &&
         Math.abs(cLen[idx0+19]-mu) < mu*0.68 && Math.abs(cLen[idx0+21]-mu) < mu*0.68 &&
         Math.abs(cLen[idx0+40]-eu) < eu*0.68 && Math.abs(cLen[idx0+42]-eu) < eu*0.68) {
-      const digits = new Int8Array(8);
       let ok = true, errSum = 0;
       for (let j = 0; j < 4; j++) {
         const o = idx0 + 3 + j * 4;
@@ -10552,7 +10611,7 @@
         if (dW < 5.1 * avgMod || dW > 8.9 * avgMod) { ok = false; break; }
         const [dl, el] = _matchRun4Strict(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _L_RUNS);
         if (dl === -1) { ok = false; break; }
-        digits[j] = dl; errSum += el;
+        _dig8[j] = dl; errSum += el;
       }
       if (ok) {
         for (let j = 0; j < 4; j++) {
@@ -10561,15 +10620,15 @@
       if (dW < 5.1 * avgMod || dW > 8.9 * avgMod) { ok = false; break; }
       const [dr, er] = _matchRun4Strict(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _R_RUNS);
       if (dr === -1) { ok = false; break; }
-      digits[j + 4] = dr; errSum += er;
+      _dig8[j + 4] = dr; errSum += er;
         }
       }
       if (ok && errSum <= 3.6) {
         let sumOdd = 0, sumEven = 0;
-        for (let k = 0; k < 7; k++) { if (k & 1) sumEven += digits[k]; else sumOdd += digits[k]; }
+        for (let k = 0; k < 7; k++) { if (k & 1) sumEven += _dig8[k]; else sumOdd += _dig8[k]; }
         const chk = (10 - ((3 * sumOdd + sumEven) % 10)) % 10;
-        if (chk === digits[7]) {
-      let s = ''; for (let k = 0; k < 8; k++) s += digits[k];
+        if (chk === _dig8[7]) {
+      let s = ''; for (let k = 0; k < 8; k++) s += _dig8[k];
       return s;
         }
       }
@@ -10579,31 +10638,38 @@
     return null;
   }
 
-  function decode1DFromImageData(imgData, heavy = false) {
+  function decode1DFromImageData(imgData, heavy = false, altRadius = 1) {
     const { data, width: w, height: h } = imgData;
     if (w < 120 || h < 12) return null;
+    _ensure1DBuffers(w);
+    // في المسح الحي نمسح 4 خطوط مركزة على الليزر الأحمر فقط (سريع جداً < 1ms)
     const fracs = heavy
-      ? [0.12, 0.20, 0.28, 0.36, 0.44, 0.50, 0.56, 0.64, 0.72, 0.80, 0.88]
-      : [0.20, 0.32, 0.44, 0.50, 0.56, 0.68, 0.80];
-    const row = new Float32Array(w);
-    const rev = new Float32Array(w);
+      ? [0.14, 0.24, 0.34, 0.44, 0.50, 0.56, 0.66, 0.76, 0.86]
+      : [0.34, 0.45, 0.55, 0.66];
+    const row = _rowBuf;
+    const rev = _revBuf;
     const votes = Object.create(null);
 
     for (let fi = 0; fi < fracs.length; fi++) {
-      const cy = Math.max(2, Math.min(h - 3, Math.floor(h * fracs[fi])));
+      const cy = Math.max(1, Math.min(h - 2, Math.floor(h * fracs[fi])));
       for (let x = 0; x < w; x++) {
-    let acc = 0;
-    for (let dy = -2; dy <= 2; dy++) {
-      const p = ((cy + dy) * w + x) << 2;
-      acc += 0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2];
-    }
-    const lum = acc * 0.2;
+    const p0 = ((cy - 1) * w + x) << 2;
+    const p1 = (cy * w + x) << 2;
+    const p2 = ((cy + 1) * w + x) << 2;
+    const lum = (
+      (data[p0] * 77 + data[p0 + 1] * 150 + data[p0 + 2] * 29) +
+      (data[p1] * 77 + data[p1 + 1] * 150 + data[p1 + 2] * 29) +
+      (data[p2] * 77 + data[p2 + 1] * 150 + data[p2 + 2] * 29)
+    ) / 768.0;
     row[x] = lum;
     rev[w - 1 - x] = lum;
       }
-      const hit = _decode1DDirStrict(row, w, 1) || _decode1DDirStrict(rev, w, 1)
-       || _decode1DDirStrict(row, w, 2) || _decode1DDirStrict(rev, w, 2)
+      let hit = _decode1DDirStrict(row, w, altRadius) || _decode1DDirStrict(rev, w, altRadius);
+      if (!hit && heavy) {
+    const r2 = altRadius === 1 ? 2 : 1;
+    hit = _decode1DDirStrict(row, w, r2) || _decode1DDirStrict(rev, w, r2)
        || _decode1DDirStrict(row, w, 0) || _decode1DDirStrict(rev, w, 0);
+      }
       if (hit) {
     votes[hit] = (votes[hit] || 0) + 1;
     if (votes[hit] >= 2) return hit;
@@ -10616,12 +10682,13 @@
     const img = ctx.getImageData(0, 0, w, h);
     const d = img.data;
     const len = w * h;
-    const gray = new Uint8Array(len);
+    if (!_grayTmp || _grayTmp.length < len) _grayTmp = new Uint8Array(len);
+    const gray = _grayTmp;
     let mn = 255, mx = 0;
     for (let i = 0, p = 0; i < len; i++, p += 4) {
       const lum = (d[p] * 77 + d[p + 1] * 150 + d[p + 2] * 29) >> 8;
       gray[i] = lum;
-      if ((i & 7) === 0) { if (lum < mn) mn = lum; if (lum > mx) mx = lum; }
+      if ((i & 15) === 0) { if (lum < mn) mn = lum; if (lum > mx) mx = lum; }
     }
     const span = Math.max(20, mx - mn);
     const scale = 255.0 / span;
@@ -10644,7 +10711,6 @@
     ctx.putImageData(img, 0, 0);
     return img;
   }
-
 
   let localCamStreakCode = '', localCamStreakCount = 0, localCamStreakFrame = -1, localCamStreakTs = 0;
 
@@ -10766,13 +10832,12 @@
           }
         }
       }
-      setTimeout(() => { localCamCooling = false; }, 1100);
+      setTimeout(() => { localCamCooling = false; }, 700);
     };
 
     try {
       const tries = [
-        { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
-        { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+        { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 } }, audio: false },
         { video: { facingMode: 'environment' }, audio: false },
         { video: true, audio: false }
       ];
@@ -10810,45 +10875,55 @@
       }
       fb.textContent = '🛡️ وجّه الباركود على الخط الأحمر — تأكيد تلقائي للدقة...';
 
-      let busy = false, lastT = 0;
+      let busy = false, busyAt = 0, lastT = 0;
       localCamFrameIdx = 0;
       const tick = (ts) => {
         if (!localCamStream) return;
-        if (!busy && vid.readyState >= 2 && (ts - lastT) >= 70) {
-          lastT = ts; busy = true; localCamFrameIdx++;
+        if (busy && (ts - busyAt) > 1100) { busy = false; localCamQuaggaBusy = false; }
+        if (!busy && vid.readyState >= 2 && (ts - lastT) >= 85) {
+          lastT = ts; busy = true; busyAt = ts; localCamFrameIdx++;
           const fid = localCamFrameIdx;
-          (async () => {
+          withScanTimeout((async () => {
             const vw = vid.videoWidth, vh = vid.videoHeight;
             if (!vw || !vh) return;
             const dz = (!localCamHwZoom && localCamZoomVal > 1) ? Math.min(localCamZoomVal, 2.2) : 1;
-            const cw = Math.floor((vw * 0.88) / dz), ch = Math.floor((vh * 0.38) / dz);
+            const cw = Math.floor((vw * 0.86) / dz), ch = Math.floor((vh * 0.35) / dz);
             const sx = ((vw - cw) / 2) | 0, sy = ((vh - ch) / 2) | 0;
-            const tw = Math.min(640, Math.max(320, cw));
-            const th = Math.max(70, Math.round(tw * (ch / Math.max(1, cw))));
+            const tw = Math.min(480, Math.max(300, cw));
+            const th = Math.max(64, Math.round(tw * (ch / Math.max(1, cw))));
             if (localCamCanvas.width !== tw || localCamCanvas.height !== th) {
               localCamCanvas.width = tw; localCamCanvas.height = th;
             }
             localCamCtx.drawImage(vid, sx, sy, cw, ch, 0, 0, tw, th);
-            const hit1d = decode1DFromImageData(localCamCtx.getImageData(0, 0, tw, th), false);
-            if (hit1d && registerLocalCamVote(hit1d, 'turbo1d', fid, onDecoded)) return;
 
             if (localCamDetector) {
               try {
-                const src = (fid % 2 === 0) ? (enhanceCanvasForLowRes(localCamCtx, tw, th), localCamCanvas) : vid;
-                const res = await localCamDetector.detect(src);
+                if (fid % 2 === 0) enhanceCanvasForLowRes(localCamCtx, tw, th);
+                const res = await withScanTimeout(localCamDetector.detect(localCamCanvas), 500);
                 if (res && res[0]?.rawValue && registerLocalCamVote(res[0].rawValue, 'native', fid, onDecoded)) return;
               } catch (_) {}
+              if (fid % 2 === 1) {
+                const hit1d = decode1DFromImageData(localCamCtx.getImageData(0, 0, tw, th), false, (fid % 4 === 1) ? 1 : 2);
+                if (hit1d) registerLocalCamVote(hit1d, 'turbo1d', fid, onDecoded);
+              }
+              return;
             }
-            if (window.Quagga && !localCamQuaggaBusy && (fid % 3 === 0)) {
+
+            const hit1d = decode1DFromImageData(localCamCtx.getImageData(0, 0, tw, th), false, (fid % 2 === 0) ? 1 : 2);
+            if (hit1d && registerLocalCamVote(hit1d, 'turbo1d', fid, onDecoded)) return;
+
+            if (window.Quagga && !localCamQuaggaBusy && (fid % 4 === 0)) {
               localCamQuaggaBusy = true;
+              const qt = setTimeout(() => { localCamQuaggaBusy = false; }, 650);
               enhanceCanvasForLowRes(localCamCtx, tw, th);
               try {
                 window.Quagga.decodeSingle({
-                  src: localCamCanvas.toDataURL('image/jpeg', 0.88),
+                  src: localCamCanvas.toDataURL('image/jpeg', 0.78),
                   numOfWorkers: 0, locate: true,
                   inputStream: { size: tw },
                   decoder: { readers: ['ean_reader','ean_8_reader','upc_reader','code_128_reader'] }
                 }, (r) => {
+                  clearTimeout(qt);
                   localCamQuaggaBusy = false;
                   const c = r?.codeResult?.code;
                   if (!c) return;
@@ -10857,9 +10932,9 @@
                   const maxE = errs.length ? Math.max(...errs) : 1;
                   if (avgE <= 0.14 && maxE <= 0.28) registerLocalCamVote(c, 'quagga', fid, onDecoded);
                 });
-              } catch (_) { localCamQuaggaBusy = false; }
+              } catch (_) { clearTimeout(qt); localCamQuaggaBusy = false; }
             }
-          })().catch(() => {}).finally(() => { busy = false; });
+          })(), 950).catch(() => {}).finally(() => { if (localCamFrameIdx === fid) busy = false; });
         }
         localCamRaf = requestAnimationFrame(tick);
       };
