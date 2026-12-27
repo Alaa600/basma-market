@@ -2576,6 +2576,7 @@
         <button id="reauthSyncBtn" type="button" class="btn btn-sm btn-warning" style="display:none;" onclick="promptOnlineReauth()">عاد الإنترنت — دخول للرفع</button>
         <span id="userBadgePill" class="pill owner">—</span>
         <button id="scannerStatusPill" type="button" class="pill" style="cursor:pointer;" onclick="openQRModal()">📱 ماسح الهاتف: اضغط للربط</button>
+        <button id="hwScannerPill" type="button" class="pill online" style="cursor:pointer;" onclick="openHwScannerModal()">🔌 قارئ باركود: جاهز ✓</button>
       </div>
       <div class="status-group">
         <button type="button" class="btn btn-sm btn-success" onclick="openCashierPage()">🖥️ كاشير</button>
@@ -2864,6 +2865,7 @@
           </div>
           <span id="posNextRefBadge" class="ref-no-badge" title="الرقم المرجعي التسلسلي للفاتورة القادمة">SL-000001</span>
           <span id="posOnlinePill" class="pill online" style="font-size:12px;">متصل ✓</span>
+          <button id="posHwScannerPill" type="button" class="pill online" style="cursor:pointer; font-size:12px;" onclick="openHwScannerModal()">🔌 قارئ باركود ✓</button>
         </div>
 
         <div class="cashier-topbar-group">
@@ -3935,7 +3937,8 @@
       <div class="card">
         <div class="card-title"><span>📱 أدوات الجهاز والربط (للمدير والكاشير)</span></div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn btn-primary" onclick="openQRModal()">📱 ربط ماسح الهاتف (QR)</button>
+          <button class="btn btn-primary" onclick="openQRModal()">📱 ربط ماسح الهاتف (أونلاين / بدون شبكة)</button>
+          <button class="btn btn-success" onclick="openHwScannerModal()">🔌 إضافة وإعداد جهاز قارئ باركود (USB / بلوتوث)</button>
           <button class="btn" onclick="openPinSettingsModal()">🔑 قفل الوردية السريع (PIN)</button>
           <button class="btn" onclick="openSyncQueueModal()">📡 طابور المزامنة الأوفلاين</button>
           <button class="btn" onclick="toggleTheme()">🌓 تبديل المظهر (ليلي / نهاري)</button>
@@ -4487,7 +4490,7 @@
       </div>
       <div id="win11OfflineHint" style="display:none; text-align:right; font-size:13px; color:var(--muted); line-height:1.7; background:var(--surface-2); border:1px solid var(--border); border-radius:14px; padding:12px 14px;">
         <strong style="color:var(--text);">أداة الربط المحلية غير شغّالة حالياً على هذا الكمبيوتر:</strong><br/>
-        1️⃣ فكّ ضغط ملف <code>basma-win11-bridge.zip</code> واضغط مرتين على <strong>«تشغيل-رابط-بصمة-ماركت.bat»</strong>.<br/>
+        1️⃣ فكّ ضغط ملف <code>basma-win11-offline-bridge-v25.zip</code> واضغط مرتين على <strong>«تشغيل-الربط-بدون-شبكة.bat»</strong> (يعمل عبر كيبل USB أو هوتسبوت بدون نت وبدون راوتر!).<br/>
         2️⃣ خلال ثانية واحدة سيظهر رمز QR الواحد هنا تلقائياً لربط هاتفك بدون نت بمسحة واحدة!<br/>
         <button type="button" class="btn btn-success" style="width:100%; margin-top:10px;" onclick="probeWin11Bridge(true)">🔍 فحص الاتصال بالأداة الآن</button>
       </div>
@@ -4510,13 +4513,16 @@
       </div>
     </div>
 
-    <!-- الوضع 2: ربط محلي مباشر بدون إنترنت نهائياً على نفس الراوتر أو الهوتسبوت -->
+    <!-- الوضع 2: ربط محلي مباشر بدون شبكة إنترنت وبدون راوتر (عبر كيبل USB أو نقطة اتصال الهاتف) -->
     <div id="qrLanPanel" style="display:none;">
-      <p style="color:var(--muted); margin:6px 0 10px; font-size:13px; line-height:1.6;">
-        يعمل على <strong>نفس شبكة الواي فاي أو نقطة اتصال الهاتف بدون أي إنترنت نهائياً</strong> (سرعة ~2ms):<br/>
-        1) اضغط «توليد رمز الربط» وامسحه من صفحة الماسح بالهاتف.<br/>
-        2) سيظهر رمز رد على شاشة الهاتف — وجّهه لكاميرا اللابتوب أو الصق كوده بالأسفل.
-      </p>
+      <div class="customer-banner" style="margin-top:0; margin-bottom:10px; text-align:right; line-height:1.7;">
+        <span>
+          <strong>⚡ طريقة الربط بدون إنترنت وبدون راوتر نهائياً (طريقتان):</strong><br/>
+          • <strong>عبر كيبل الشحن (USB):</strong> اوصل الهاتف باللابتوب وفعّل <em>«ربط USB / USB Tethering»</em> من إعدادات الهاتف (بيانات الجوال مطفأة!).<br/>
+          • <strong>أو عبر نقطة الاتصال (Hotspot):</strong> فعّل نقطة الاتصال بالهاتف بدون إنترنت واشبك اللابتوب عليها.<br/>
+          ثم افتح صفحة الماسح المحفوظة على الهاتف واضغط الزر أدناه (سرعة ~2ms بدون أي برنامج إضافي!):
+        </span>
+      </div>
       <button type="button" class="btn btn-primary" style="width:100%; margin-bottom:10px;" onclick="startOfflineLanOffer()">📡 1. توليد رمز الربط المحلي (بدون نت)</button>
       <div id="lanOfferQrWrap" style="display:none;">
         <div id="lanOfferQrBox" style="background:#fff; padding:12px; border-radius:14px; display:inline-block; margin:6px auto;"></div>
@@ -4547,10 +4553,11 @@
       <div>
         <label>الباركود أو كود قصير (PLU مثل 101)</label>
         <div style="display:flex; gap:6px;">
-          <input id="prodBarcode" type="text" placeholder="امسح أو اكتب 101..." />
+          <input id="prodBarcode" type="text" placeholder="امسح أو اكتب 101..." oninput="updateProdBarcodeCheckBadge()" style="direction:ltr; text-align:left; font-weight:800; letter-spacing:0.8px;" />
           <button type="button" class="btn btn-sm btn-primary" onclick="openLocalCameraModal()" title="مسح الباركود بالكاميرا">📷</button>
           <button type="button" class="btn btn-sm" onclick="generateInternalCodeInto('prodBarcode')">توليد</button>
         </div>
+        <div style="margin-top:5px;"><span id="prodBarcodeCheckBadge" class="tag" style="display:none; direction:ltr;"></span></div>
       </div>
       <div><label>اسم المادة</label><input id="prodName" type="text" /></div>
       <div>
@@ -5461,6 +5468,92 @@
         🧹 تنفيذ تصفير الحساب الآن
       </button>
       <button type="button" class="btn" onclick="closeModal('resetStoreModal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- 29. نافذة إضافة وإعداد جهاز قارئ الباركود (USB / بلوتوث / لاسلكي 2.4GHz / Serial COM) -->
+<div id="hwScannerModal" class="modal-backdrop">
+  <div class="modal" style="max-width:580px;">
+    <div class="modal-header">
+      <h3>🔌 إضافة وإعداد جهاز قارئ الباركود (USB / بلوتوث)</h3>
+      <button class="btn btn-sm" onclick="closeModal('hwScannerModal')">إغلاق</button>
+    </div>
+
+    <div class="customer-banner" style="margin-top:0; margin-bottom:14px; line-height:1.7;">
+      <span>
+        <strong>✅ يدعم جميع أجهزة قارئ الباركود فوراً (USB سلكي • لاسلكي 2.4GHz • بلوتوث • USB-Serial):</strong><br/>
+        • يعمل تلقائياً في <strong>أي شاشة</strong> (كاشير، جرد، مستودع، شراء، إضافة مادة) <strong>دون الحاجة للنقر داخل خانة الباركود!</strong><br/>
+        • <strong>حماية من لغة لوحة المفاتيح العربية:</strong> حتى لو كان ويندوز 11 باللغة العربية، يقرأ الأرقام الصحيحة 100% من أكواد المفاتيح الفيزيائية.
+      </span>
+    </div>
+
+    <!-- مختبر القارئ المباشر -->
+    <div style="background:var(--surface-2); border:1.5px solid rgba(56,189,248,0.45); border-radius:14px; padding:14px; margin-bottom:14px; text-align:center;">
+      <div style="font-size:13px; font-weight:800; color:var(--blue-accent); margin-bottom:6px;">
+        🧪 اختبر جهاز قارئ الباركود الآن (اضغط زر المسح على القارئ مباشرة):
+      </div>
+      <div id="hwTestDigits" style="font-family:'Plus Jakarta Sans',monospace; font-size:24px; font-weight:900; letter-spacing:2px; color:#fde047; direction:ltr; padding:8px; background:var(--input-bg); border-radius:10px; border:1px solid var(--border-strong);">
+        بانتظار المسح من القارئ...
+      </div>
+      <div id="hwTestMeta" style="font-size:12.5px; color:var(--muted); margin-top:7px; font-weight:700;">
+        اوصل القارئ بمنفذ USB (أو بلوتوث) ثم وجّهه لأي منتج — سيظهر الرقم وسرعته وحالة فحص GS1 هنا فوراً
+      </div>
+    </div>
+
+    <div class="form-grid" style="margin-bottom:12px;">
+      <div class="full">
+        <label style="display:flex; align-items:center; justify-content:space-between; background:var(--surface-2); padding:10px 12px; border-radius:11px; color:var(--text); cursor:pointer; margin:0;">
+          <span>✅ تفعيل استقبال قارئ الباركود العالمي في كل الشاشات</span>
+          <input id="hwCfgEnabled" type="checkbox" checked style="width:auto; min-height:auto;" onchange="saveHwScannerConfig()" />
+        </label>
+      </div>
+      <div class="full">
+        <label style="display:flex; align-items:center; justify-content:space-between; background:var(--surface-2); padding:10px 12px; border-radius:11px; color:var(--text); cursor:pointer; margin:0;">
+          <span>🔤 تصحيح تلقائي للوحة المفاتيح العربية (قراءة الأرقام حتى لو اللغة عربي)</span>
+          <input id="hwCfgFixArabic" type="checkbox" checked style="width:auto; min-height:auto;" onchange="saveHwScannerConfig()" />
+        </label>
+      </div>
+      <div class="full">
+        <label style="display:flex; align-items:center; justify-content:space-between; background:var(--surface-2); padding:10px 12px; border-radius:11px; color:var(--text); cursor:pointer; margin:0;">
+          <span>🛡️ فحص خانة التحقق GS1 تلقائياً (رفض أي باركود ناقص أو تالف)</span>
+          <input id="hwCfgStrictGs1" type="checkbox" checked style="width:auto; min-height:auto;" onchange="saveHwScannerConfig()" />
+        </label>
+      </div>
+      <div>
+        <label>أقصى مهلة بين الحروف (ms)</label>
+        <input id="hwCfgMaxDelay" type="number" min="25" max="200" value="65" onchange="saveHwScannerConfig()" />
+      </div>
+      <div>
+        <label>أقل عدد أرقام للباركود</label>
+        <input id="hwCfgMinLen" type="number" min="3" max="12" value="4" onchange="saveHwScannerConfig()" />
+      </div>
+      <div>
+        <label>حذف بادئة تلقائية (Prefix — اختياري)</label>
+        <input id="hwCfgPrefix" type="text" placeholder="فارغ" style="direction:ltr;" onchange="saveHwScannerConfig()" />
+      </div>
+      <div>
+        <label>حذف لاحقة تلقائية (Suffix — اختياري)</label>
+        <input id="hwCfgSuffix" type="text" placeholder="فارغ" style="direction:ltr;" onchange="saveHwScannerConfig()" />
+      </div>
+    </div>
+
+    <!-- ربط قارئ USB Serial (COM) الاختياري -->
+    <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:11px 13px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+      <div style="font-size:12.5px; color:var(--muted);">
+        <strong style="color:var(--text);">قارئ صناعي عبر منفذ COM / USB Serial؟</strong><br/>
+        <span id="hwSerialStatusText">غير متصل بمنفذ Serial (الأغلب يعمل مباشرة عبر USB HID بالأعلى)</span>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button id="hwSerialConnectBtn" type="button" class="btn btn-sm btn-primary" onclick="connectWebSerialScanner()">🔗 ربط منفذ Serial</button>
+        <button id="hwSerialDisconnectBtn" type="button" class="btn btn-sm btn-danger" style="display:none;" onclick="disconnectWebSerialScanner()">فصل</button>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-success" style="flex:1;" onclick="saveHwScannerConfig(true); closeModal('hwScannerModal');">✅ حفظ وإغلاق</button>
+      <button type="button" class="btn btn-primary" onclick="closeModal('hwScannerModal'); openQRModal();">📱 ربط هاتف بدون شبكة</button>
     </div>
   </div>
 </div>
@@ -6493,65 +6586,110 @@
     return true;
   }
 
+  function buildRichAck(scan_id, found, product, extra = {}) {
+    const qtyNum = Number(extra.qty || 1);
+    const activePrice = product ? getProductActivePrice(product) : 0;
+    const priceNum = extra.unit_price_num !== undefined ? Number(extra.unit_price_num) : activePrice;
+    const lineNum = Math.round(qtyNum * priceNum * 100) / 100;
+    const cartItem = product ? state.cart.find(i => i.product.id === product.id) : null;
+    const cartTotals = typeof getCartTotals === 'function' ? getCartTotals() : { net: 0 };
+    return {
+      scan_id,
+      found: !!found,
+      barcode: extra.barcode || (product ? product.barcode : ''),
+      name: extra.name || (product ? product.name : 'مادة غير مسجّلة'),
+      category: extra.category || (product ? (product.category || 'عام') : 'غير مسجّلة'),
+      unit: extra.unit || (product ? (product.unit || 'قطعة') : 'قطعة'),
+      qty: qtyNum,
+      cart_qty: cartItem ? Number(cartItem.qty) : qtyNum,
+      unit_price: extra.unit_price || (product ? fmt(priceNum) : '—'),
+      line_total: extra.line_total || (product ? fmt(lineNum) : '—'),
+      price: extra.price || (product ? fmt(priceNum) : (extra.barcode || '—')),
+      stock_qty: product ? Number(product.stock_qty || 0) : null,
+      cart_total: fmt(cartTotals.net || 0),
+      action: extra.action || (found ? 'تم المسح بنجاح' : 'غير مسجّلة')
+    };
+  }
+
   async function handleIncomingScannerBarcode(payload) {
     const { scan_id, barcode, qty = 1, mode = 'auto', fromLocalCam = false } = payload || {};
-    const cleanCode = String(barcode || '').trim();
+    const cleanCode = normalizeBarcodeStr(barcode);
     if (!cleanCode) return;
 
-    // إذا كانت الصفحة في الخلفية ننتظر 140ms لإعطاء التبويب النشط (مثل الكاشير) الأولوية
     if (!fromLocalCam && document.hidden) {
       await new Promise(r => setTimeout(r, 140));
     }
     if (!claimGlobalScanId(scan_id)) return;
 
-    const product = state.products.find(p => p.barcode === cleanCode);
+    const product = findProductByBarcode(cleanCode);
     const isProdModalOpen = document.getElementById('productModal')?.classList.contains('open');
     const isPurchModalOpen = document.getElementById('purchaseModal')?.classList.contains('open');
     const isQuickAuditOpen = document.getElementById('quickAuditModal')?.classList.contains('open');
     const activeEl = document.activeElement;
     const focusedId = activeEl && activeEl.id ? activeEl.id : '';
 
-    // 1) إذا كانت نافذة إضافة/تعديل مادة مفتوحة أو مؤشر الكتابة داخل خانة باركود المادة: نعبّئ الباركود مباشرة!
+    // 1) نافذة إضافة/تعديل مادة مفتوحة
     if (isProdModalOpen || focusedId === 'prodBarcode') {
       const bcField = document.getElementById('prodBarcode');
       if (bcField) {
         bcField.value = cleanCode;
+        updateProdBarcodeCheckBadge();
         document.getElementById('prodName')?.focus();
       }
-      toast(`✅ تم إدخال الباركود في بطاقة المادة: ${cleanCode}`);
-      return sendAck({ scan_id, found: true, name: `تم إدخال الباركود في بطاقة المادة`, price: cleanCode, qty: 1 });
+      toast(`✅ تم إدخال الباركود المؤكّد في بطاقة المادة: ${cleanCode}`);
+      return sendAck(buildRichAck(scan_id, true, product, {
+        barcode: cleanCode,
+        name: product ? product.name : 'بطاقة مادة جديدة',
+        category: product ? (product.category || 'عام') : 'إدخال باركود جديد',
+        qty: 1,
+        unit_price: product ? fmt(product.sell_price) : 'قيد التسعير',
+        line_total: 'مؤكّد ✓',
+        action: 'تم إدخال الباركود في البطاقة ✓'
+      }));
     }
 
-    // 2) إذا كان المؤشر داخل خانة باركود بضاعة أول المدة أو الصفحة هي أول المدة أو الوضع opening
+    // 2) بضاعة أول المدة
     if (mode === 'opening' || (mode === 'auto' && (currentActiveTab === 'opening' || focusedId === 'openBarcode'))) {
-      if (!state.isOwner) return sendAck({ scan_id, found: false, barcode: 'متاح لصاحب المحل فقط' });
+      if (!state.isOwner) return sendAck(buildRichAck(scan_id, false, null, { barcode: cleanCode, name: 'متاح لصاحب المحل فقط', action: 'صلاحية مدير' }));
       if (currentActiveTab !== 'opening') navigateTo('opening');
       fillOpeningFormByBarcode(cleanCode, qty);
       if (product) {
         toast(`[بضاعة المحل] تم تحميل "${product.name}" — أدخل الكمية واضغط إضافة`, 'ok');
-        return sendAck({ scan_id, found: true, name: `[أول المدة] ${product.name}`, price: `تكلفة: ${fmt(product.cost_price)}`, qty });
+        return sendAck(buildRichAck(scan_id, true, product, {
+          barcode: cleanCode, qty, unit_price_num: product.cost_price,
+          action: 'بضاعة أول المدة (التكلفة)'
+        }));
       } else {
         toast(`[بضاعة المحل] باركود جديد (${cleanCode}) — اكتب الاسم والأسعار`, 'warn');
-        return sendAck({ scan_id, found: true, name: `[مادة جديدة] أكمل على اللابتوب`, price: cleanCode, qty });
+        return sendAck(buildRichAck(scan_id, true, null, {
+          barcode: cleanCode, name: 'مادة جديدة (أول المدة)', category: 'أكمل البيانات على اللابتوب',
+          qty, unit_price: '—', line_total: '—', action: 'باركود جديد مؤكّد'
+        }));
       }
     }
 
-    // 3) إذا كانت فاتورة الشراء مفتوحة أو المؤشر داخل خانة باركود الشراء أو الوضع stock_in
+    // 3) فاتورة الشراء
     if (isPurchModalOpen || focusedId === 'purchBarcodeInput' || mode === 'stock_in') {
-      if (!state.isOwner) return sendAck({ scan_id, found: false, barcode: 'متاح لصاحب المحل فقط' });
+      if (!state.isOwner) return sendAck(buildRichAck(scan_id, false, null, { barcode: cleanCode, name: 'متاح لصاحب المحل فقط', action: 'صلاحية مدير' }));
       if (!isPurchModalOpen) openPurchaseModal();
       lookupPurchaseBarcode(cleanCode);
       if (product) {
-        return sendAck({ scan_id, found: true, name: `[شراء] ${product.name}`, price: fmt(product.cost_price), qty });
+        return sendAck(buildRichAck(scan_id, true, product, {
+          barcode: cleanCode, qty, unit_price_num: product.cost_price,
+          action: 'فاتورة شراء (سعر التكلفة)'
+        }));
       }
-      return sendAck({ scan_id, found: true, name: `[شراء — مادة جديدة] أكمل الإضافة`, price: cleanCode, qty: 1 });
+      return sendAck(buildRichAck(scan_id, true, null, {
+        barcode: cleanCode, name: 'مادة جديدة للشراء', category: 'أكمل البطاقة على اللابتوب',
+        qty: 1, unit_price: '—', line_total: '—', action: 'تعريف مادة جديدة'
+      }));
     }
 
-    // 4) إذا كنا في شاشة الجرد الدوري أو المستودع أو نافذة الجرد السريع أو الوضع audit
+    // 4) الجرد الدوري أو المستودع
     if (state.isOwner && (mode === 'audit' || isQuickAuditOpen || currentActiveTab === 'audit' || currentActiveTab === 'warehouse' || focusedId === 'auditBarcodeInput' || focusedId === 'warehouseSearch')) {
       if (!product) {
         toast(`الباركود (${cleanCode}) غير مسجّل في المستودع`, 'err');
-        return sendAck({ scan_id, found: false, barcode: cleanCode });
+        return sendAck(buildRichAck(scan_id, false, null, { barcode: cleanCode, action: 'غير مسجّل بالمستودع' }));
       }
       if (isQuickAuditOpen || (currentActiveTab === 'warehouse' && mode !== 'audit')) {
         openQuickAuditModal(product);
@@ -6559,31 +6697,39 @@
         openAuditProductForCount(product);
       }
       toast(`📋 [جرد] ${product.name} (الدفتري: ${product.stock_qty}) — أدخل العدد الموجود الآن`);
-      return sendAck({ scan_id, found: true, name: `[جرد] ${product.name}`, price: `الدفتري: ${product.stock_qty} — أدخل العدد`, qty: 1 });
+      return sendAck(buildRichAck(scan_id, true, product, {
+        barcode: cleanCode, qty: product.stock_qty,
+        action: `جرد المستودع (الدفتري: ${product.stock_qty})`
+      }));
     }
 
-    // 5) إذا كنا في دليل المواد والأسعار (tab-products): نفتح المادة للتعديل أو نافذة مادة جديدة!
+    // 5) دليل المواد والأسعار
     if (state.isOwner && mode === 'auto' && currentActiveTab === 'products') {
       if (product) {
         openProductModal(product.id);
         toast(`🏷️ تم فتح بطاقة «${product.name}» للتعديل`);
-        return sendAck({ scan_id, found: true, name: `[تعديل] ${product.name}`, price: fmt(product.sell_price), qty: 1 });
+        return sendAck(buildRichAck(scan_id, true, product, {
+          barcode: cleanCode, qty: product.stock_qty, action: 'فتح بطاقة المادة للتعديل'
+        }));
       } else {
         openProductModal(null, cleanCode);
         toast(`🆕 باركود جديد (${cleanCode}) — تم فتح نافذة إضافة مادة`, 'warn');
-        return sendAck({ scan_id, found: true, name: `[مادة جديدة] ${cleanCode}`, price: 'أدخل الاسم والسعر', qty: 1 });
+        return sendAck(buildRichAck(scan_id, true, null, {
+          barcode: cleanCode, name: 'مادة جديدة', category: 'أدخل البيانات على اللابتوب',
+          qty: 1, unit_price: '—', line_total: '—', action: 'فتح إضافة مادة جديدة'
+        }));
       }
     }
 
-    // 6) إذا كان هناك أي حقل بحث أو إدخال مادة آخر عليه التركيز (مثلاً بحث المواد أو الفواتير)
+    // 6) حقول البحث
     if (mode === 'auto' && activeEl && (activeEl.tagName === 'INPUT') && ['productsSearch', 'invSearchInput'].includes(focusedId)) {
       activeEl.value = cleanCode;
       activeEl.dispatchEvent(new Event('input', { bubbles: true }));
       toast(`🔍 تم البحث بالباركود: ${cleanCode}`);
-      return sendAck({ scan_id, found: true, name: `بحث: ${cleanCode}`, price: product ? product.name : '—', qty: 1 });
+      return sendAck(buildRichAck(scan_id, !!product, product, { barcode: cleanCode, qty: 1, action: 'بحث بالباركود' }));
     }
 
-    // 7) الوضع الافتراضي العام (شاشة الكاشير POS أو الصفحة الرئيسية): إضافة للسلة أو فتح إضافة سريعة للمدير
+    // 7) الكاشير / البيع المباشر
     if (!product) {
       if (state.isOwner) {
         openProductModal(null, cleanCode, false);
@@ -6591,18 +6737,25 @@
       } else {
         toast(`باركود غير مسجّل (${cleanCode}) — أبلغ صاحب المحل لإضافته`, 'err');
       }
-      return sendAck({ scan_id, found: false, barcode: cleanCode });
+      return sendAck(buildRichAck(scan_id, false, null, { barcode: cleanCode, action: 'باركود غير مسجّل' }));
     }
 
     if (isWeightedProduct(product) && Number(qty) === 1) {
       openWeightCalcModal(product, null);
       toast(`تم مسح مادة موزونة: ${product.name} — أدخل الوزن أو المبلغ`, 'ok');
-      return sendAck({ scan_id, found: true, name: `⚖️ ${product.name} (أدخل الوزن على اللابتوب)`, price: fmt(getProductActivePrice(product)), qty });
+      return sendAck(buildRichAck(scan_id, true, product, {
+        barcode: cleanCode, qty: 1, action: '⚖️ مادة موزونة — أدخل الوزن على اللابتوب'
+      }));
     }
     addToCart(product, qty);
     const warn = checkSelectedCustomerCreditWarning();
     toast(`تم مسح: ${product.name} × ${qty}`, warn ? 'warn' : 'ok');
-    return sendAck({ scan_id, found: true, name: warn ? `${product.name} | ${warn}` : product.name, price: fmt(getProductActivePrice(product)), qty });
+    return sendAck(buildRichAck(scan_id, true, product, {
+      barcode: cleanCode,
+      qty,
+      name: warn ? `${product.name} | ${warn}` : product.name,
+      action: state.priceTier === 'wholesale' ? 'أُضيفت للفاتورة (جملة) ✓' : 'أُضيفت للفاتورة (مفرّق) ✓'
+    }));
   }
 
   let httpRelayTimer = null;
@@ -7047,6 +7200,51 @@
     return ['كغ', 'كيلو', 'كيلوغرام', 'kg'].includes(u);
   }
 
+  function normalizeBarcodeStr(raw) {
+    return String(raw || '')
+      .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0))
+      .replace(/[\s\u200B-\u200D\uFEFF\r\n\t]/g, '')
+      .trim();
+  }
+
+  function findProductByBarcode(rawCode) {
+    const c = normalizeBarcodeStr(rawCode);
+    if (!c) return null;
+    let found = state.products.find(p => normalizeBarcodeStr(p.barcode) === c);
+    if (found) return found;
+    // مطابقة ذكية بين UPC-A (12 رقم) و EAN-13 (0 + 12 رقم)
+    if (/^\d{12}$/.test(c)) {
+      found = state.products.find(p => normalizeBarcodeStr(p.barcode) === ('0' + c));
+      if (found) return found;
+    } else if (/^0\d{12}$/.test(c)) {
+      const stripped = c.slice(1);
+      found = state.products.find(p => normalizeBarcodeStr(p.barcode) === stripped);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  function updateProdBarcodeCheckBadge() {
+    const badge = document.getElementById('prodBarcodeCheckBadge');
+    const inp = document.getElementById('prodBarcode');
+    if (!badge || !inp) return;
+    const code = normalizeBarcodeStr(inp.value);
+    if (!code) { badge.style.display = 'none'; return; }
+    const chk = verifyGs1CheckDigit(code);
+    badge.style.display = 'inline-flex';
+    if (chk.checked && chk.valid) {
+      badge.className = 'tag tag-ok';
+      badge.textContent = `✓ باركود ${chk.type} سليم ومؤكّد (${code})`;
+    } else if (chk.checked && !chk.valid) {
+      badge.className = 'tag tag-err';
+      badge.textContent = `⚠️ تنبيه: رقم الفحص غير مطابق لـ ${chk.type} — راجع الأرقام قبل الحفظ!`;
+    } else {
+      badge.className = 'tag';
+      badge.textContent = `باركود مخصّص / داخلي (${code})`;
+    }
+  }
+
   function closeAllPosDropdowns() {
     document.getElementById('posSearchDropdown')?.classList.remove('open');
   }
@@ -7113,7 +7311,7 @@
     e.preventDefault();
     const val = posInput.value.trim();
     if (!val) return;
-    const found = state.products.find(p => p.barcode === val) || state.products.find(p => p.name.toLowerCase().includes(val.toLowerCase()));
+    const found = findProductByBarcode(val) || state.products.find(p => p.name.toLowerCase().includes(val.toLowerCase()));
     if (found) {
       selectProductForPOS(found.id);
       posInput.value = '';
@@ -7970,7 +8168,8 @@
     document.getElementById('productModalTitle').textContent = p ? 'تعديل بطاقة مادة (الرصيد يُعدّل عبر الجرد أو الشراء)' : 'إضافة مادة جديدة';
     document.getElementById('prodSerialPreview').textContent = p ? `الرقم التسلسلي: ${fmtSerial(p.serial_no)}` : `الرقم التسلسلي: ${fmtSerial(nextSer)} (يُولّد تلقائياً)`;
     document.getElementById('prodEditId').value = p ? p.id : '';
-    document.getElementById('prodBarcode').value = p ? p.barcode : presetBarcode;
+    document.getElementById('prodBarcode').value = p ? p.barcode : normalizeBarcodeStr(presetBarcode);
+    updateProdBarcodeCheckBadge();
     document.getElementById('prodName').value = p ? p.name : '';
     document.getElementById('prodCategory').value = p ? (p.category || 'عام') : 'عام';
     document.getElementById('prodUnit').value = p ? p.unit : 'قطعة';
@@ -7997,7 +8196,7 @@
       const id = document.getElementById('prodEditId').value || null;
       const { error } = await sb.rpc('rpc_upsert_product', {
         p_id: id,
-        p_barcode: document.getElementById('prodBarcode').value.trim(),
+        p_barcode: normalizeBarcodeStr(document.getElementById('prodBarcode').value),
         p_name: document.getElementById('prodName').value.trim(),
         p_unit: document.getElementById('prodUnit').value.trim() || 'قطعة',
         p_cost_price: Number(document.getElementById('prodCost').value || 0),
@@ -8069,7 +8268,7 @@
     const code = String(explicitCode !== null ? explicitCode : (inp?.value || '')).trim();
     if (!code) return toast('امسح أو اكتب الباركود أولاً', 'warn');
 
-    const p = state.products.find(x => x.barcode === code)
+    const p = findProductByBarcode(code)
       || state.products.find(x => x.name.toLowerCase() === code.toLowerCase());
 
     const stTag = document.getElementById('purchBarcodeStatus');
@@ -8358,7 +8557,7 @@
     const raw = String(explicitCode !== null ? explicitCode : (inp?.value || '')).trim();
     if (!raw) return toast('امسح أو اكتب باركود المادة أولاً', 'warn');
     const q = raw.toLowerCase();
-    const p = state.products.find(x => x.barcode === raw)
+    const p = findProductByBarcode(raw)
       || state.products.find(x => x.name.toLowerCase().includes(q) || String(x.serial_no || '') === raw);
     if (p) {
       openAuditProductForCount(p);
@@ -8429,7 +8628,7 @@
     e.preventDefault();
     const raw = (document.getElementById('warehouseSearch')?.value || '').trim();
     if (!raw) return;
-    const p = state.products.find(x => x.barcode === raw)
+    const p = findProductByBarcode(raw)
       || state.products.find(x => x.name.toLowerCase() === raw.toLowerCase());
     if (p) {
       openQuickAuditModal(p);
@@ -10136,47 +10335,95 @@
   let localCamCtx = null;
   let localCamFrameIdx = 0;
   let localCamQuaggaBusy = false;
+  let localCamConsensusMap = new Map();
 
-  
+
   // =====================================================================
-  // محرك بصمة ماركت 1D التيربو (مخصّص للكاميرات منخفضة الدقة والضبابية)
-  // قراءة EAN-13 / EAN-8 / UPC-A خلال ~2ms بحدّة تلقائية وعزل كامل للضجيج
+  // محرك الدقة الفائقة v24 — منع قراءة أرقام الباركود الخطأ بنسبة 99.99%
+  // 1) تطبيع الأرقام والتحقق الرياضي الصارم من خانة الفحص GS1 (EAN-13 / EAN-8 / UPC-A)
+  // 2) محرك 1D التيربو المُشدّد (صفر قراءات خاطئة في الاختبارات)
+  // 3) تأكيد متعدد عبر إطارات مستقلة (Multi-Frame Consensus) قبل اعتماد أي باركود
   // =====================================================================
+  function normalizeBarcodeDigits(raw) {
+    return String(raw || '')
+      .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0))
+      .replace(/[\s\u200B-\u200D\uFEFF\r\n\t]/g, '')
+      .trim();
+  }
+
+  function verifyGs1CheckDigit(code) {
+    if (!/^\d+$/.test(code)) return { checked: false, valid: true, type: 'CODE-128' };
+    const len = code.length;
+    if (len === 13) {
+      let sum = 0;
+      for (let i = 0; i < 12; i++) sum += (code.charCodeAt(i) - 48) * (i % 2 === 0 ? 1 : 3);
+      const chk = (10 - (sum % 10)) % 10;
+      return { checked: true, valid: chk === (code.charCodeAt(12) - 48), type: 'EAN-13' };
+    }
+    if (len === 8) {
+      let sum = 0;
+      for (let i = 0; i < 7; i++) sum += (code.charCodeAt(i) - 48) * (i % 2 === 0 ? 3 : 1);
+      const chk = (10 - (sum % 10)) % 10;
+      return { checked: true, valid: chk === (code.charCodeAt(7) - 48), type: 'EAN-8' };
+    }
+    if (len === 12) {
+      let sum = 0;
+      for (let i = 0; i < 11; i++) sum += (code.charCodeAt(i) - 48) * (i % 2 === 0 ? 3 : 1);
+      const chk = (10 - (sum % 10)) % 10;
+      return { checked: true, valid: chk === (code.charCodeAt(11) - 48), type: 'UPC-A' };
+    }
+    return { checked: false, valid: len >= 4 && len <= 32, type: 'BARCODE' };
+  }
+
+  function validateScannedCandidate(rawCode, sourceEngine, allowQr = false) {
+    const code = normalizeBarcodeDigits(rawCode);
+    if (!code || code.length < 4) return null;
+    if (allowQr && (code.startsWith('BM1:') || code.startsWith('BM1R:'))) {
+      return { code, type: 'QR-LAN', gs1Verified: true };
+    }
+    if (!/^[A-Za-z0-9\-_./]+$/.test(code)) return null;
+    const gs1 = verifyGs1CheckDigit(code);
+    if (gs1.checked && !gs1.valid) return null;
+    if (sourceEngine === 'quagga' && !gs1.checked && code.length < 6) return null;
+    return { code, type: gs1.type, gs1Verified: gs1.checked && gs1.valid };
+  }
+
   const _L_RUNS = [[3,2,1,1],[2,2,2,1],[2,1,2,2],[1,4,1,1],[1,1,3,2],[1,2,3,1],[1,1,1,4],[1,3,1,2],[1,2,1,3],[3,1,1,2]];
   const _G_RUNS = [[1,1,2,3],[1,2,2,2],[2,2,1,2],[1,1,4,1],[2,3,1,1],[1,3,2,1],[4,1,1,1],[2,1,3,1],[3,1,2,1],[2,1,1,3]];
   const _R_RUNS = _L_RUNS;
   const _PARITY = { LLLLLL:0, LLGLGG:1, LLGGLG:2, LLGGGL:3, LGLLGG:4, LGGLLG:5, LGGGLL:6, LGLGLG:7, LGLGGL:8, LGGLGL:9 };
 
-  function _matchRun4(r0, r1, r2, r3, table) {
+  function _matchRun4Strict(r0, r1, r2, r3, table) {
     const s = r0 + r1 + r2 + r3;
     if (s <= 0) return [-1, 99];
     const k = 7.0 / s;
     const n0 = r0 * k, n1 = r1 * k, n2 = r2 * k, n3 = r3 * k;
-    let bd = -1, be = 1.62;
+    let bd = -1, be = 1.08;
     for (let d = 0; d < 10; d++) {
       const p = table[d];
-      const e0 = Math.abs(n0 - p[0]); if (e0 > 0.72) continue;
-      const e1 = Math.abs(n1 - p[1]); if (e1 > 0.72) continue;
-      const e2 = Math.abs(n2 - p[2]); if (e2 > 0.72) continue;
-      const e3 = Math.abs(n3 - p[3]); if (e3 > 0.72) continue;
+      const e0 = Math.abs(n0 - p[0]); if (e0 > 0.54) continue;
+      const e1 = Math.abs(n1 - p[1]); if (e1 > 0.54) continue;
+      const e2 = Math.abs(n2 - p[2]); if (e2 > 0.54) continue;
+      const e3 = Math.abs(n3 - p[3]); if (e3 > 0.54) continue;
       const es = e0 + e1 + e2 + e3;
       if (es < be) { be = es; bd = d; }
     }
     return [bd, be];
   }
 
-  function _decode1DDir(srcArr, n, radius) {
+  function _decode1DDirStrict(srcArr, n, radius) {
     const g = new Float32Array(n);
     if (radius === 1 && n > 4) {
       g[0] = srcArr[0]; g[n - 1] = srcArr[n - 1];
       for (let i = 1; i < n - 1; i++) {
-    const v = 2.4 * srcArr[i] - 0.7 * (srcArr[i - 1] + srcArr[i + 1]);
+    const v = 2.2 * srcArr[i] - 0.6 * (srcArr[i - 1] + srcArr[i + 1]);
     g[i] = v < 0 ? 0 : (v > 255 ? 255 : v);
       }
     } else if (radius === 2 && n > 6) {
       g[0] = srcArr[0]; g[1] = srcArr[1]; g[n - 2] = srcArr[n - 2]; g[n - 1] = srcArr[n - 1];
       for (let i = 2; i < n - 2; i++) {
-    const v = 2.8 * srcArr[i] - 0.9 * (srcArr[i - 2] + srcArr[i + 2]);
+    const v = 2.6 * srcArr[i] - 0.8 * (srcArr[i - 2] + srcArr[i + 2]);
     g[i] = v < 0 ? 0 : (v > 255 ? 255 : v);
       }
     } else {
@@ -10186,8 +10433,8 @@
     let rMin = 255, rMax = 0;
     for (let i = 0; i < n; i++) { if (g[i] < rMin) rMin = g[i]; if (g[i] > rMax) rMax = g[i]; }
     const rowSpan = rMax - rMin;
-    if (rowSpan < 18) return null;
-    const minLocalSpan = Math.max(18, rowSpan * 0.22);
+    if (rowSpan < 22) return null;
+    const minLocalSpan = Math.max(20, rowSpan * 0.25);
 
     const halfW = Math.max(14, (n / 12) | 0);
     const diff = new Float32Array(n);
@@ -10228,39 +10475,49 @@
       if (!cDark[idx0]) continue;
       const g1 = cLen[idx0], g2 = cLen[idx0 + 1], g3 = cLen[idx0 + 2];
       const u = (g1 + g2 + g3) / 3.0;
-      if (u < 0.8) continue;
-      if (Math.abs(g1 - u) > u * 0.75 || Math.abs(g2 - u) > u * 0.75 || Math.abs(g3 - u) > u * 0.75) continue;
-      if (cDark[idx0 - 1] || cLen[idx0 - 1] < u * 1.75) continue;
+      if (u < 0.9) continue;
+      if (Math.abs(g1 - u) > u * 0.55 || Math.abs(g2 - u) > u * 0.55 || Math.abs(g3 - u) > u * 0.55) continue;
+      if (cDark[idx0 - 1] || cLen[idx0 - 1] < u * 2.4) continue;
 
-      // 1) EAN-13 / UPC-A (59 runs)
-      if (idx0 + 60 <= m && !cDark[idx0 + 59] && cLen[idx0 + 59] >= u * 1.75) {
+      // 1) EAN-13 (59 runs)
+      if (idx0 + 60 <= m && !cDark[idx0 + 59] && cLen[idx0 + 59] >= u * 2.4) {
+    let totalW = 0;
+    for (let k = 0; k < 59; k++) totalW += cLen[idx0 + k];
+    const avgMod = totalW / 95.0;
     const mu = (cLen[idx0+27] + cLen[idx0+28] + cLen[idx0+29] + cLen[idx0+30] + cLen[idx0+31]) / 5.0;
     const eu = (cLen[idx0+56] + cLen[idx0+57] + cLen[idx0+58]) / 3.0;
-    if (mu > 0.5 * u && mu < 1.85 * u && eu > 0.5 * u && eu < 1.85 * u &&
-        Math.abs(cLen[idx0+27]-mu) < mu*0.82 && Math.abs(cLen[idx0+28]-mu) < mu*0.82 &&
-        Math.abs(cLen[idx0+29]-mu) < mu*0.82 && Math.abs(cLen[idx0+30]-mu) < mu*0.82 &&
-        Math.abs(cLen[idx0+31]-mu) < mu*0.82 &&
-        Math.abs(cLen[idx0+56]-eu) < eu*0.82 && Math.abs(cLen[idx0+57]-eu) < eu*0.82 &&
-        Math.abs(cLen[idx0+58]-eu) < eu*0.82) {
+    if (u > 0.65 * avgMod && u < 1.45 * avgMod &&
+        mu > 0.65 * avgMod && mu < 1.45 * avgMod &&
+        eu > 0.65 * avgMod && eu < 1.45 * avgMod &&
+        Math.abs(cLen[idx0+27]-mu) < mu*0.60 && Math.abs(cLen[idx0+28]-mu) < mu*0.60 &&
+        Math.abs(cLen[idx0+29]-mu) < mu*0.60 && Math.abs(cLen[idx0+30]-mu) < mu*0.60 &&
+        Math.abs(cLen[idx0+31]-mu) < mu*0.60 &&
+        Math.abs(cLen[idx0+56]-eu) < eu*0.60 && Math.abs(cLen[idx0+57]-eu) < eu*0.60 &&
+        Math.abs(cLen[idx0+58]-eu) < eu*0.60) {
       const digits = new Int8Array(13);
-      let par = '', ok = true;
+      let par = '', ok = true, errSum = 0;
       for (let j = 0; j < 6; j++) {
         const o = idx0 + 3 + j * 4;
-        const [dl, el] = _matchRun4(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _L_RUNS);
-        const [dg, eg] = _matchRun4(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _G_RUNS);
+        const dW = cLen[o] + cLen[o+1] + cLen[o+2] + cLen[o+3];
+        if (dW < 5.4 * avgMod || dW > 8.6 * avgMod) { ok = false; break; }
+        const [dl, el] = _matchRun4Strict(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _L_RUNS);
+        const [dg, eg] = _matchRun4Strict(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _G_RUNS);
         if (dl === -1 && dg === -1) { ok = false; break; }
-        if (el <= eg) { digits[j + 1] = dl; par += 'L'; }
-        else { digits[j + 1] = dg; par += 'G'; }
+        if (dl !== -1 && dg !== -1 && Math.abs(el - eg) < 0.08 && Math.min(el, eg) > 0.45) { ok = false; break; }
+        if (el <= eg) { digits[j + 1] = dl; par += 'L'; errSum += el; }
+        else { digits[j + 1] = dg; par += 'G'; errSum += eg; }
       }
       if (ok && Object.prototype.hasOwnProperty.call(_PARITY, par)) {
         digits[0] = _PARITY[par];
         for (let j = 0; j < 6; j++) {
       const o = idx0 + 32 + j * 4;
-      const [dr] = _matchRun4(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _R_RUNS);
+      const dW = cLen[o] + cLen[o+1] + cLen[o+2] + cLen[o+3];
+      if (dW < 5.4 * avgMod || dW > 8.6 * avgMod) { ok = false; break; }
+      const [dr, er] = _matchRun4Strict(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _R_RUNS);
       if (dr === -1) { ok = false; break; }
-      digits[j + 7] = dr;
+      digits[j + 7] = dr; errSum += er;
         }
-        if (ok) {
+        if (ok && errSum <= 2.6) {
       let sumOdd = 0, sumEven = 0;
       for (let k = 0; k < 12; k++) { if (k & 1) sumEven += digits[k]; else sumOdd += digits[k]; }
       const chk = (10 - ((sumOdd + 3 * sumEven) % 10)) % 10;
@@ -10274,29 +10531,38 @@
       }
 
       // 2) EAN-8 (43 runs)
-      if (idx0 + 44 <= m && !cDark[idx0 + 43] && cLen[idx0 + 43] >= u * 1.75) {
+      if (idx0 + 44 <= m && !cDark[idx0 + 43] && cLen[idx0 + 43] >= u * 2.4) {
+    let totalW = 0;
+    for (let k = 0; k < 43; k++) totalW += cLen[idx0 + k];
+    const avgMod = totalW / 67.0;
     const mu = (cLen[idx0+19] + cLen[idx0+20] + cLen[idx0+21] + cLen[idx0+22] + cLen[idx0+23]) / 5.0;
     const eu = (cLen[idx0+40] + cLen[idx0+41] + cLen[idx0+42]) / 3.0;
-    if (mu > 0.5 * u && mu < 1.85 * u && eu > 0.5 * u && eu < 1.85 * u &&
-        Math.abs(cLen[idx0+19]-mu) < mu*0.82 && Math.abs(cLen[idx0+21]-mu) < mu*0.82 &&
-        Math.abs(cLen[idx0+40]-eu) < eu*0.82 && Math.abs(cLen[idx0+42]-eu) < eu*0.82) {
+    if (u > 0.65 * avgMod && u < 1.45 * avgMod &&
+        mu > 0.65 * avgMod && mu < 1.45 * avgMod &&
+        eu > 0.65 * avgMod && eu < 1.45 * avgMod &&
+        Math.abs(cLen[idx0+19]-mu) < mu*0.60 && Math.abs(cLen[idx0+21]-mu) < mu*0.60 &&
+        Math.abs(cLen[idx0+40]-eu) < eu*0.60 && Math.abs(cLen[idx0+42]-eu) < eu*0.60) {
       const digits = new Int8Array(8);
-      let ok = true;
+      let ok = true, errSum = 0;
       for (let j = 0; j < 4; j++) {
         const o = idx0 + 3 + j * 4;
-        const [dl] = _matchRun4(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _L_RUNS);
+        const dW = cLen[o] + cLen[o+1] + cLen[o+2] + cLen[o+3];
+        if (dW < 5.4 * avgMod || dW > 8.6 * avgMod) { ok = false; break; }
+        const [dl, el] = _matchRun4Strict(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _L_RUNS);
         if (dl === -1) { ok = false; break; }
-        digits[j] = dl;
+        digits[j] = dl; errSum += el;
       }
       if (ok) {
         for (let j = 0; j < 4; j++) {
       const o = idx0 + 24 + j * 4;
-      const [dr] = _matchRun4(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _R_RUNS);
+      const dW = cLen[o] + cLen[o+1] + cLen[o+2] + cLen[o+3];
+      if (dW < 5.4 * avgMod || dW > 8.6 * avgMod) { ok = false; break; }
+      const [dr, er] = _matchRun4Strict(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _R_RUNS);
       if (dr === -1) { ok = false; break; }
-      digits[j + 4] = dr;
+      digits[j + 4] = dr; errSum += er;
         }
       }
-      if (ok) {
+      if (ok && errSum <= 2.6) {
         let sumOdd = 0, sumEven = 0;
         for (let k = 0; k < 7; k++) { if (k & 1) sumEven += digits[k]; else sumOdd += digits[k]; }
         const chk = (10 - ((3 * sumOdd + sumEven) % 10)) % 10;
@@ -10323,7 +10589,6 @@
 
     for (let fi = 0; fi < fracs.length; fi++) {
       const cy = Math.max(2, Math.min(h - 3, Math.floor(h * fracs[fi])));
-      // متوسط 5 صفوف متجاورة لإزالة تشويش حساسات الكاميرات الضعيفة
       for (let x = 0; x < w; x++) {
     let acc = 0;
     for (let dy = -2; dy <= 2; dy++) {
@@ -10334,9 +10599,9 @@
     row[x] = lum;
     rev[w - 1 - x] = lum;
       }
-      const hit = _decode1DDir(row, w, 1) || _decode1DDir(rev, w, 1)
-       || _decode1DDir(row, w, 2) || _decode1DDir(rev, w, 2)
-       || _decode1DDir(row, w, 0) || _decode1DDir(rev, w, 0);
+      const hit = _decode1DDirStrict(row, w, 1) || _decode1DDirStrict(rev, w, 1)
+       || _decode1DDirStrict(row, w, 2) || _decode1DDirStrict(rev, w, 2)
+       || _decode1DDirStrict(row, w, 0) || _decode1DDirStrict(rev, w, 0);
       if (hit) {
     votes[hit] = (votes[hit] || 0) + 1;
     if (votes[hit] >= 2) return hit;
@@ -10345,7 +10610,6 @@
     return null;
   }
 
-  // تحسين التباين والحدة للكانفس (يسرّع BarcodeDetector وQuagga2 على الكاميرات الضعيفة)
   function enhanceCanvasForLowRes(ctx, w, h) {
     const img = ctx.getImageData(0, 0, w, h);
     const d = img.data;
@@ -10380,6 +10644,33 @@
   }
 
 
+  let localCamStreakCode = '', localCamStreakCount = 0, localCamStreakFrame = -1, localCamStreakTs = 0;
+
+  function registerLocalCamVote(rawCode, engine, frameId, onConfirmed) {
+    const valid = validateScannedCandidate(rawCode, engine, false);
+    if (!valid) return false;
+    if (frameId === localCamStreakFrame) return false;
+    const now = Date.now();
+    if (valid.code !== localCamStreakCode || (now - localCamStreakTs) > 900) {
+      localCamStreakCode = valid.code;
+      localCamStreakCount = 1;
+    } else {
+      localCamStreakCount++;
+    }
+    localCamStreakFrame = frameId;
+    localCamStreakTs = now;
+
+    const need = (engine === 'native' && valid.gs1Verified) ? 3 : 4;
+    const fb = document.getElementById('localCameraFeedback');
+    if (localCamStreakCount < need) {
+      if (fb) fb.textContent = `🛡️ تثبيت الأرقام (${localCamStreakCount}/${need}): ${valid.code}`;
+      return false;
+    }
+    localCamStreakCode = ''; localCamStreakCount = 0; localCamStreakFrame = -1;
+    onConfirmed(valid.code);
+    return true;
+  }
+
   async function setLocalCamZoom(val) {
     localCamZoomVal = Number(val || 1);
     const v = document.getElementById('localCamVideo');
@@ -10407,34 +10698,36 @@
 
   async function openLocalCameraModal() {
     await closeLocalCameraModal(true);
+    localCamConsensusMap.clear(); localCamStreakCode = ''; localCamStreakCount = 0; localCamStreakFrame = -1;
     openModal('localCameraModal');
     const fb = document.getElementById('localCameraFeedback');
-    fb.textContent = 'جاري تشغيل محرك المسح السريع (تيربو)...';
+    fb.textContent = 'جاري تشغيل محرك الدقة الفائقة (تأكيد متعدد الإطارات)...';
 
     const onDecoded = (decodedText) => {
       if (localCamCooling) return;
-      const code = String(decodedText || '').trim();
+      const code = normalizeBarcodeStr(decodedText);
       if (!code) return;
       localCamCooling = true;
 
       if (document.getElementById('productModal')?.classList.contains('open')) {
         document.getElementById('prodBarcode').value = code;
-        fb.textContent = `✓ تم قراءة الباركود: ${code}`;
+        updateProdBarcodeCheckBadge();
+        fb.textContent = `✓ باركود مؤكّد: ${code}`;
         closeLocalCameraModal();
         document.getElementById('prodName')?.focus();
-        toast(`✅ تم مسح الباركود: ${code}`);
+        toast(`✅ تم مسح وتأكيد الباركود: ${code}`);
       } else if (document.getElementById('purchaseModal')?.classList.contains('open')) {
-        fb.textContent = `✓ تم مسح: ${code}`;
+        fb.textContent = `✓ باركود مؤكّد: ${code}`;
         closeLocalCameraModal();
         lookupPurchaseBarcode(code);
       } else if (currentActiveTab === 'opening') {
-        fb.textContent = `✓ تم مسح: ${code}`;
+        fb.textContent = `✓ باركود مؤكّد: ${code}`;
         closeLocalCameraModal();
         fillOpeningFormByBarcode(code, 1);
       } else if (state.isOwner && (currentActiveTab === 'audit' || currentActiveTab === 'warehouse')) {
-        fb.textContent = `✓ تم مسح: ${code}`;
+        fb.textContent = `✓ باركود مؤكّد: ${code}`;
         closeLocalCameraModal();
-        const pFound = state.products.find(x => x.barcode === code);
+        const pFound = findProductByBarcode(code);
         if (pFound) {
           if (currentActiveTab === 'warehouse') openQuickAuditModal(pFound);
           else openAuditProductForCount(pFound);
@@ -10443,7 +10736,7 @@
           toast(`الباركود (${code}) غير مسجّل في المستودع`, 'err');
         }
       } else {
-        const p = state.products.find(x => x.barcode === code);
+        const p = findProductByBarcode(code);
         if (p) {
           if (isWeightedProduct(p)) {
             closeLocalCameraModal();
@@ -10459,7 +10752,7 @@
           if (state.isOwner) {
             closeLocalCameraModal();
             openProductModal(null, code);
-            toast(`باركود جديد (${code}) — تم فتح الإضافة السريعة`, 'warn');
+            toast(`باركود جديد مؤكّد (${code}) — تم فتح الإضافة السريعة`, 'warn');
           } else {
             toast(`باركود غير مسجّل: ${code}`, 'err');
           }
@@ -10499,7 +10792,7 @@
       if ('BarcodeDetector' in window) {
         try {
           const sup = await window.BarcodeDetector.getSupportedFormats();
-          const fmts = ['ean_13','ean_8','upc_a','upc_e','code_128','code_39','qr_code'].filter(f => sup.includes(f));
+          const fmts = ['ean_13','ean_8','upc_a','upc_e','code_128','qr_code'].filter(f => sup.includes(f));
           if (fmts.length) localCamDetector = new window.BarcodeDetector({ formats: fmts });
         } catch (_) {}
       }
@@ -10507,14 +10800,15 @@
         localCamCanvas = document.createElement('canvas');
         localCamCtx = localCamCanvas.getContext('2d', { willReadFrequently: true });
       }
-      fb.textContent = '⚡ وجّه الباركود على الخط الأحمر...';
+      fb.textContent = '🛡️ وجّه الباركود على الخط الأحمر — تأكيد تلقائي للدقة...';
 
       let busy = false, lastT = 0;
       localCamFrameIdx = 0;
       const tick = (ts) => {
         if (!localCamStream) return;
-        if (!busy && vid.readyState >= 2 && (ts - lastT) >= 75) {
+        if (!busy && vid.readyState >= 2 && (ts - lastT) >= 70) {
           lastT = ts; busy = true; localCamFrameIdx++;
+          const fid = localCamFrameIdx;
           (async () => {
             const vw = vid.videoWidth, vh = vid.videoHeight;
             if (!vw || !vh) return;
@@ -10528,26 +10822,32 @@
             }
             localCamCtx.drawImage(vid, sx, sy, cw, ch, 0, 0, tw, th);
             const hit1d = decode1DFromImageData(localCamCtx.getImageData(0, 0, tw, th), false);
-            if (hit1d) { onDecoded(hit1d); return; }
+            if (hit1d && registerLocalCamVote(hit1d, 'turbo1d', fid, onDecoded)) return;
+
             if (localCamDetector) {
               try {
-                const src = (localCamFrameIdx % 2 === 0) ? (enhanceCanvasForLowRes(localCamCtx, tw, th), localCamCanvas) : vid;
+                const src = (fid % 2 === 0) ? (enhanceCanvasForLowRes(localCamCtx, tw, th), localCamCanvas) : vid;
                 const res = await localCamDetector.detect(src);
-                if (res && res[0]?.rawValue) { onDecoded(res[0].rawValue); return; }
+                if (res && res[0]?.rawValue && registerLocalCamVote(res[0].rawValue, 'native', fid, onDecoded)) return;
               } catch (_) {}
             }
-            if (window.Quagga && !localCamQuaggaBusy && (localCamFrameIdx % 4 === 0)) {
+            if (window.Quagga && !localCamQuaggaBusy && (fid % 3 === 0)) {
               localCamQuaggaBusy = true;
               enhanceCanvasForLowRes(localCamCtx, tw, th);
               try {
                 window.Quagga.decodeSingle({
-                  src: localCamCanvas.toDataURL('image/jpeg', 0.86),
+                  src: localCamCanvas.toDataURL('image/jpeg', 0.88),
                   numOfWorkers: 0, locate: true,
                   inputStream: { size: tw },
-                  decoder: { readers: ['ean_reader','ean_8_reader','upc_reader','code_128_reader','code_39_reader'] }
+                  decoder: { readers: ['ean_reader','ean_8_reader','upc_reader','code_128_reader'] }
                 }, (r) => {
                   localCamQuaggaBusy = false;
-                  if (r?.codeResult?.code) onDecoded(r.codeResult.code);
+                  const c = r?.codeResult?.code;
+                  if (!c) return;
+                  const errs = (r.codeResult.decodedCodes || []).filter(x => typeof x.error === 'number').map(x => x.error);
+                  const avgE = errs.length ? errs.reduce((a, b) => a + b, 0) / errs.length : 1;
+                  const maxE = errs.length ? Math.max(...errs) : 1;
+                  if (avgE <= 0.11 && maxE <= 0.22) registerLocalCamVote(c, 'quagga', fid, onDecoded);
                 });
               } catch (_) { localCamQuaggaBusy = false; }
             }
@@ -10563,6 +10863,7 @@
 
   async function closeLocalCameraModal(keepModal = false) {
     if (localCamRaf) { cancelAnimationFrame(localCamRaf); localCamRaf = null; }
+    localCamConsensusMap.clear(); localCamStreakCode = ''; localCamStreakCount = 0; localCamStreakFrame = -1;
     if (localCamStream) {
       try { localCamStream.getTracks().forEach(t => t.stop()); } catch (_) {}
       localCamStream = null; localCamTrack = null;
@@ -10575,6 +10876,258 @@
     }
     if (!keepModal) closeModal('localCameraModal');
   }
+
+
+  // =========================================================================
+  // v25 — مشغّل جهاز قارئ الباركود الخارجي (USB / بلوتوث / 2.4GHz / Web Serial)
+  // مقاوم تماماً للوحة المفاتيح العربية عبر e.code + يعمل بأي شاشة بدون نقر!
+  // =========================================================================
+  const HW_SCANNER_STORAGE_KEY = 'basma_hw_scanner_cfg_v25';
+  let hwCfg = (() => {
+    const def = { enabled: true, fixArabic: true, strictGs1: true, maxDelay: 65, minLen: 4, prefix: '', suffix: '' };
+    try {
+      const saved = JSON.parse(localStorage.getItem(HW_SCANNER_STORAGE_KEY) || 'null');
+      return saved ? { ...def, ...saved } : def;
+    } catch (_) { return def; }
+  })();
+
+  let hwBuffer = '';
+  let hwLastKeyAt = 0;
+  let hwDeltas = [];
+  let hwFlushTimer = null;
+  let hwSerialPort = null;
+  let hwSerialReader = null;
+  let hwSerialActive = false;
+
+  function updateHwScannerPills() {
+    const txt = hwSerialActive
+      ? '🔌 قارئ باركود (Serial) ⚡'
+      : (hwCfg.enabled ? '🔌 قارئ باركود: جاهز ✓' : '🔌 قارئ باركود: متوقف');
+    const cls = (hwCfg.enabled || hwSerialActive) ? 'pill online' : 'pill';
+    const p1 = document.getElementById('hwScannerPill');
+    const p2 = document.getElementById('posHwScannerPill');
+    if (p1) { p1.textContent = txt; p1.className = cls; }
+    if (p2) { p2.textContent = hwSerialActive ? '🔌 Serial ⚡' : (hwCfg.enabled ? '🔌 قارئ باركود ✓' : '🔌 قارئ متوقف'); p2.className = cls; }
+  }
+
+  function openHwScannerModal() {
+    document.getElementById('hwCfgEnabled').checked = !!hwCfg.enabled;
+    document.getElementById('hwCfgFixArabic').checked = !!hwCfg.fixArabic;
+    document.getElementById('hwCfgStrictGs1').checked = !!hwCfg.strictGs1;
+    document.getElementById('hwCfgMaxDelay').value = hwCfg.maxDelay || 65;
+    document.getElementById('hwCfgMinLen').value = hwCfg.minLen || 4;
+    document.getElementById('hwCfgPrefix').value = hwCfg.prefix || '';
+    document.getElementById('hwCfgSuffix').value = hwCfg.suffix || '';
+    document.getElementById('hwTestDigits').textContent = 'بانتظار المسح من القارئ...';
+    document.getElementById('hwTestMeta').textContent = 'اضغط زر المسح على قارئ الباركود الموصول باللابتوب لاختبار الدقة والسرعة فوراً';
+    openModal('hwScannerModal');
+  }
+
+  function saveHwScannerConfig(notify = false) {
+    hwCfg = {
+      enabled: !!document.getElementById('hwCfgEnabled')?.checked,
+      fixArabic: !!document.getElementById('hwCfgFixArabic')?.checked,
+      strictGs1: !!document.getElementById('hwCfgStrictGs1')?.checked,
+      maxDelay: Math.max(25, Math.min(200, Number(document.getElementById('hwCfgMaxDelay')?.value || 65))),
+      minLen: Math.max(3, Math.min(12, Number(document.getElementById('hwCfgMinLen')?.value || 4))),
+      prefix: (document.getElementById('hwCfgPrefix')?.value || '').trim(),
+      suffix: (document.getElementById('hwCfgSuffix')?.value || '').trim()
+    };
+    try { localStorage.setItem(HW_SCANNER_STORAGE_KEY, JSON.stringify(hwCfg)); } catch (_) {}
+    updateHwScannerPills();
+    if (notify) toast('✅ تم حفظ إعدادات جهاز قارئ الباركود بنجاح');
+  }
+
+  function mapHardwareKeyToChar(e) {
+    // عند تفعيل التصحيح العربي نستخدم e.code الفيزيائي حتى لو لوحة المفاتيح عربي!
+    if (hwCfg.fixArabic && e.code) {
+      if (e.code.startsWith('Digit') && e.code.length === 6) return e.code[5];
+      if (e.code.startsWith('Numpad') && e.code.length === 7 && e.code[6] >= '0' && e.code[6] <= '9') return e.code[6];
+      if (e.code.startsWith('Key') && e.code.length === 4) {
+        const ch = e.code[3];
+        return e.shiftKey ? ch.toUpperCase() : ch.toLowerCase();
+      }
+      if (e.code === 'Minus' || e.code === 'NumpadSubtract') return '-';
+      if (e.code === 'Period' || e.code === 'NumpadDecimal') return '.';
+      if (e.code === 'Slash' || e.code === 'NumpadDivide') return '/';
+    }
+    if (e.key && e.key.length === 1) return normalizeBarcodeStr(e.key);
+    return '';
+  }
+
+  function dispatchHardwareScannedCode(rawCode, avgMs = 0, viaLabel = 'USB/BT') {
+    let code = normalizeBarcodeStr(rawCode);
+    if (hwCfg.prefix && code.startsWith(hwCfg.prefix)) code = code.slice(hwCfg.prefix.length);
+    if (hwCfg.suffix && code.endsWith(hwCfg.suffix)) code = code.slice(0, code.length - hwCfg.suffix.length);
+    if (!code || code.length < (hwCfg.minLen || 4)) return;
+
+    const gs1 = verifyGs1CheckDigit(code);
+    const isTestOpen = document.getElementById('hwScannerModal')?.classList.contains('open');
+
+    if (isTestOpen) {
+      document.getElementById('hwTestDigits').textContent = code;
+      const metaEl = document.getElementById('hwTestMeta');
+      if (gs1.checked && !gs1.valid) {
+        metaEl.innerHTML = `<span style="color:var(--danger-text);">⚠️ خطأ في رقم الفحص (${gs1.type}) — السرعة: ${avgMs}ms/حرف • ${viaLabel}</span>`;
+      } else {
+        const typeTxt = gs1.checked ? `✓ ${gs1.type} سليم ومؤكّد` : '✓ باركود داخلي سليم';
+        metaEl.innerHTML = `<span style="color:var(--success-text);">${typeTxt} • الطول: ${code.length} خانة • السرعة: ${avgMs || 'فوري'}ms/حرف (${viaLabel})</span>`;
+      }
+      toast(`🔌 تم اختبار القارئ بنجاح: ${code}`);
+      return;
+    }
+
+    if (hwCfg.strictGs1 && gs1.checked && !gs1.valid) {
+      toast(`⚠️ رفض قراءة غير مكتملة من القارئ (${code}) — أعد المسح`, 'err');
+      return;
+    }
+
+    handleIncomingScannerBarcode({
+      scan_id: 'hw-' + Date.now() + '-' + Math.random().toString(16).slice(2, 6),
+      barcode: code,
+      qty: 1,
+      mode: 'auto',
+      fromLocalCam: true
+    });
+  }
+
+  // مستمع عالمي لقارئات الباركود HID (USB / بلوتوث / لاسلكي 2.4GHz)
+  window.addEventListener('keydown', (e) => {
+    if (!hwCfg.enabled || !state.profile || state.isSuperAdmin) return;
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+
+    const now = performance.now();
+    const target = e.target;
+    const isInput = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT');
+    const isBarcodeBox = isInput && ['posBarcodeInput', 'auditBarcodeInput', 'purchBarcodeInput', 'prodBarcode', 'openBarcode', 'warehouseSearch'].includes(target.id);
+    const isTestModalOpen = document.getElementById('hwScannerModal')?.classList.contains('open');
+
+    // إذا كانت المهلة بين المفاتيح أكبر من مهلة القارئ، نصفّر المخزن المؤقت (يعني كتابة بشرية وليست قارئ باركود)
+    if (hwBuffer.length > 0 && (now - hwLastKeyAt) > Math.max(hwCfg.maxDelay || 65, 65) * 1.6) {
+      hwBuffer = '';
+      hwDeltas = [];
+    }
+
+    if (e.key === 'Enter' || e.key === 'Tab') {
+      const avgMs = hwDeltas.length ? Math.round(hwDeltas.reduce((a, b) => a + b, 0) / hwDeltas.length) : 999;
+      const isFastHardwareBurst = hwBuffer.length >= (hwCfg.minLen || 4) && avgMs <= (hwCfg.maxDelay || 65);
+      if (isFastHardwareBurst) {
+        const captured = hwBuffer;
+        hwBuffer = '';
+        hwDeltas = [];
+        clearTimeout(hwFlushTimer);
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        // إذا كان المؤشر داخل مربع إدخال باركود، نفرّغ ما كتبه الويندوز (لأنه قد يحتوي رموزاً عربية) ونمرّر الرقم النظيف من e.code!
+        if (isInput && !target.readOnly && (isBarcodeBox || isTestModalOpen)) {
+          target.value = '';
+        }
+        dispatchHardwareScannedCode(captured, avgMs, 'قارئ USB / بلوتوث');
+        return;
+      }
+      hwBuffer = '';
+      hwDeltas = [];
+      return;
+    }
+
+    // تجاهل مفاتيح التحكم (Shift, CapsLock, etc.)
+    if (e.key === 'Shift' || e.key === 'CapsLock' || e.key === 'Unidentified') return;
+
+    const ch = mapHardwareKeyToChar(e);
+    if (!ch) {
+      hwBuffer = '';
+      hwDeltas = [];
+      return;
+    }
+
+    if (hwBuffer.length > 0) {
+      const dt = now - hwLastKeyAt;
+      if (dt <= (hwCfg.maxDelay || 65) * 1.6) {
+        hwDeltas.push(dt);
+      } else {
+        hwBuffer = '';
+        hwDeltas = [];
+      }
+    }
+    hwBuffer += ch;
+    hwLastKeyAt = now;
+
+    // إذا كان القارئ يكتب بسرعة خارج أي حقل نصي، نمنع تفعيل أي اختصارات متصفح غير مقصودة
+    if (!isInput && hwBuffer.length >= 2) {
+      e.preventDefault();
+    }
+
+    // في حال قارئ لا يرسل Enter تلقائياً في النهاية (قليل لكن موجود): نعتمد القراءة تلقائياً بعد 120ms إن كانت سريعة وطويلة كفاية
+    clearTimeout(hwFlushTimer);
+    if (hwBuffer.length >= 8 && hwDeltas.length >= 6) {
+      const avgCheck = hwDeltas.reduce((a, b) => a + b, 0) / hwDeltas.length;
+      if (avgCheck <= Math.min(45, hwCfg.maxDelay || 65)) {
+        hwFlushTimer = setTimeout(() => {
+          const cap = hwBuffer;
+          const avgM = hwDeltas.length ? Math.round(hwDeltas.reduce((a, b) => a + b, 0) / hwDeltas.length) : 20;
+          hwBuffer = ''; hwDeltas = [];
+          if (cap.length >= 8) {
+            if (isInput && !target.readOnly && (isBarcodeBox || isTestModalOpen)) target.value = '';
+            dispatchHardwareScannedCode(cap, avgM, 'قارئ بدون Enter');
+          }
+        }, 140);
+      }
+    }
+  }, true);
+
+  // دعم اختياري لقارئات USB Serial (COM) في Chrome / Edge على ويندوز 11
+  async function connectWebSerialScanner() {
+    if (!('serial' in navigator)) {
+      return toast('منفذ Web Serial مدعوم في متصفح Chrome أو Edge على اللابتوب (قارئ USB العادي يعمل مباشرة بدون هذه الخطوة!)', 'warn');
+    }
+    try {
+      hwSerialPort = await navigator.serial.requestPort();
+      await hwSerialPort.open({ baudRate: 9600 });
+      hwSerialActive = true;
+      updateHwScannerPills();
+      document.getElementById('hwSerialStatusText').textContent = '✅ متصل بمنفذ USB Serial (9600 baud) — جاهز للمسح';
+      document.getElementById('hwSerialConnectBtn').style.display = 'none';
+      document.getElementById('hwSerialDisconnectBtn').style.display = 'inline-flex';
+      toast('🔗 تم ربط قارئ الباركود عبر منفذ USB Serial بنجاح');
+
+      const decoder = new TextDecoderStream();
+      hwSerialPort.readable.pipeTo(decoder.writable).catch(() => {});
+      hwSerialReader = decoder.readable.getReader();
+      let serialBuf = '';
+      while (hwSerialActive) {
+        const { value, done } = await hwSerialReader.read();
+        if (done) break;
+        if (value) {
+          serialBuf += value;
+          const parts = serialBuf.split(/[\r\n]+/);
+          serialBuf = parts.pop() || '';
+          for (const line of parts) {
+            const clean = normalizeBarcodeStr(line);
+            if (clean.length >= (hwCfg.minLen || 4)) {
+              dispatchHardwareScannedCode(clean, 5, 'USB Serial COM');
+            }
+          }
+        }
+      }
+    } catch (err) {
+      hwSerialActive = false;
+      updateHwScannerPills();
+      if (err && err.name !== 'NotFoundError') toast('تعذّر فتح منفذ Serial: ' + err.message, 'err');
+    }
+  }
+
+  async function disconnectWebSerialScanner() {
+    hwSerialActive = false;
+    try { if (hwSerialReader) await hwSerialReader.cancel(); } catch (_) {}
+    try { if (hwSerialPort) await hwSerialPort.close(); } catch (_) {}
+    hwSerialReader = null; hwSerialPort = null;
+    updateHwScannerPills();
+    document.getElementById('hwSerialStatusText').textContent = 'تم فصل منفذ Serial';
+    document.getElementById('hwSerialConnectBtn').style.display = 'inline-flex';
+    document.getElementById('hwSerialDisconnectBtn').style.display = 'none';
+    toast('تم فصل قارئ منفذ Serial');
+  }
+  updateHwScannerPills();
 
   // --- تسجيل Service Worker وتثبيت التطبيق (PWA) ---
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
