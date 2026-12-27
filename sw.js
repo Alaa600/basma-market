@@ -1,5 +1,5 @@
-// Service Worker — منصة بصمة ماركت (v20 Network-First HTML/JS + Offline Fallback)
-const CACHE_NAME = 'basma-market-pwa-v20';
+// Service Worker — منصة بصمة ماركت (v21 Network-First HTML/JS + Offline Fallback)
+const CACHE_NAME = 'basma-market-pwa-v21';
 const APP_SHELL = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const APP_SHELL = [
 const CDN_ASSETS = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
   'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
+  'https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js',
   'https://unpkg.com/html5-qrcode',
   'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
   'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js'

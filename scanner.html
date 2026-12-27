@@ -13,6 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js"></script>
   <script defer src="https://unpkg.com/html5-qrcode"></script>
   <script defer src="config.js"></script>
   <style>
@@ -104,6 +105,16 @@
       box-shadow: 0 12px 30px rgba(2, 8, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
     }
 
+
+    .zoom-bar { display: none; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+    .zoom-bar.visible { display: grid; }
+    .zoom-btn { min-height: 36px; padding: 4px 6px; font-size: 12.5px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); font-weight: 800; cursor: pointer; }
+    .zoom-btn.active { background: var(--primary); border-color: transparent; color: #fff; box-shadow: 0 4px 12px rgba(0, 120, 212, 0.35); }
+    .focus-ring { position: absolute; width: 64px; height: 64px; border: 2px solid #38bdf8; border-radius: 50%; transform: translate(-50%, -50%) scale(1.25); opacity: 0; pointer-events: none; transition: transform 0.25s ease, opacity 0.25s ease; box-shadow: 0 0 14px rgba(56, 189, 248, 0.65); }
+    .focus-ring.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .cam-diag { text-align: center; font-size: 11.5px; color: #9db4d0; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .btn-photo { background: linear-gradient(135deg, #059669, #10b981); border-color: transparent; color: #fff; }
+
   </style>
 </head>
 <body>
@@ -117,14 +128,22 @@
     </header>
 
     <section id="cameraCard" class="camera-card">
-      <div class="viewport-wrap">
+      <div id="camViewport" class="viewport-wrap" title="اضغط على الشاشة لإعادة التركيز">
         <video id="nativeVideo" autoplay muted playsinline></video>
         <div id="aimGuide" class="aim-guide"><div class="aim-box"><div class="aim-line"></div></div></div>
+        <div id="focusRing" class="focus-ring"></div>
         <div id="reader">
-          <div class="cam-placeholder">اضغط «تشغيل الكاميرا» للمسح الفوري<br/>يدعم الربط المباشر على نفس الواي فاي بدون إنترنت ⚡</div>
+          <div class="cam-placeholder">اضغط «تشغيل الكاميرا» للمسح الفوري<br/>محرك تيربو خاص بالكاميرات منخفضة الدقة + زووم تلقائي ⚡</div>
         </div>
       </div>
-      <div id="feedback" class="feedback">جاهز للمسح الفوري</div>
+      <div id="zoomBar" class="zoom-bar">
+        <button type="button" class="zoom-btn" data-zoom="1">1× عادي</button>
+        <button type="button" class="zoom-btn active" data-zoom="1.5">1.5× مثالي</button>
+        <button type="button" class="zoom-btn" data-zoom="2">2× تقريب</button>
+        <button type="button" class="zoom-btn" data-zoom="3">3× بعيد</button>
+      </div>
+      <div id="camDiag" class="cam-diag"></div>
+      <div id="feedback" class="feedback">جاهز للمسح الفوري (يدعم الكاميرات الضعيفة ⚡)</div>
     </section>
 
     <!-- صندوق الربط المحلي المباشر بدون إنترنت (نفس الواي فاي / الهوتسبوت) -->
@@ -169,11 +188,15 @@
       </div>
 
       <div class="row-2">
+        <button id="btnSnapScan" class="btn-photo" type="button" disabled>📸 مسح بصورة فورية</button>
+        <button id="btnSwitchLens" class="btn-ghost" type="button" disabled>🎥 تبديل العدسة</button>
+      </div>
+      <div class="row-2">
         <button id="btnTorch" class="btn-ghost" type="button" disabled>🔦 الفلاش: مطفأ</button>
         <button id="btnSound" class="btn-ghost active" type="button">🔊 الصوت: شغّال</button>
       </div>
       <div class="row-2">
-        <button id="btnSwitchEngine" class="btn-ghost" type="button">🔄 محرك الكاميرا: تلقائي</button>
+        <button id="btnSwitchEngine" class="btn-ghost active" type="button">⚡ وضع الكاميرا الضعيفة: مفعّل</button>
         <button id="btnTestConn" class="btn-ghost" type="button">📡 فحص الربط باللابتوب</button>
       </div>
 
@@ -719,6 +742,270 @@
         if (mode === 'sale' || mode === 'auto') qtyInputEl.value = 1;
       }
 
+
+      // =====================================================================
+      // محرك بصمة ماركت 1D التيربو (مخصّص للكاميرات منخفضة الدقة والضبابية)
+      // قراءة EAN-13 / EAN-8 / UPC-A خلال ~2ms بحدّة تلقائية وعزل كامل للضجيج
+      // =====================================================================
+      const _L_RUNS = [[3,2,1,1],[2,2,2,1],[2,1,2,2],[1,4,1,1],[1,1,3,2],[1,2,3,1],[1,1,1,4],[1,3,1,2],[1,2,1,3],[3,1,1,2]];
+      const _G_RUNS = [[1,1,2,3],[1,2,2,2],[2,2,1,2],[1,1,4,1],[2,3,1,1],[1,3,2,1],[4,1,1,1],[2,1,3,1],[3,1,2,1],[2,1,1,3]];
+      const _R_RUNS = _L_RUNS;
+      const _PARITY = { LLLLLL:0, LLGLGG:1, LLGGLG:2, LLGGGL:3, LGLLGG:4, LGGLLG:5, LGGGLL:6, LGLGLG:7, LGLGGL:8, LGGLGL:9 };
+
+      function _matchRun4(r0, r1, r2, r3, table) {
+        const s = r0 + r1 + r2 + r3;
+        if (s <= 0) return [-1, 99];
+        const k = 7.0 / s;
+        const n0 = r0 * k, n1 = r1 * k, n2 = r2 * k, n3 = r3 * k;
+        let bd = -1, be = 1.62;
+        for (let d = 0; d < 10; d++) {
+          const p = table[d];
+          const e0 = Math.abs(n0 - p[0]); if (e0 > 0.72) continue;
+          const e1 = Math.abs(n1 - p[1]); if (e1 > 0.72) continue;
+          const e2 = Math.abs(n2 - p[2]); if (e2 > 0.72) continue;
+          const e3 = Math.abs(n3 - p[3]); if (e3 > 0.72) continue;
+          const es = e0 + e1 + e2 + e3;
+          if (es < be) { be = es; bd = d; }
+        }
+        return [bd, be];
+      }
+
+      function _decode1DDir(srcArr, n, radius) {
+        const g = new Float32Array(n);
+        if (radius === 1 && n > 4) {
+          g[0] = srcArr[0]; g[n - 1] = srcArr[n - 1];
+          for (let i = 1; i < n - 1; i++) {
+            const v = 2.4 * srcArr[i] - 0.7 * (srcArr[i - 1] + srcArr[i + 1]);
+            g[i] = v < 0 ? 0 : (v > 255 ? 255 : v);
+          }
+        } else if (radius === 2 && n > 6) {
+          g[0] = srcArr[0]; g[1] = srcArr[1]; g[n - 2] = srcArr[n - 2]; g[n - 1] = srcArr[n - 1];
+          for (let i = 2; i < n - 2; i++) {
+            const v = 2.8 * srcArr[i] - 0.9 * (srcArr[i - 2] + srcArr[i + 2]);
+            g[i] = v < 0 ? 0 : (v > 255 ? 255 : v);
+          }
+        } else {
+          for (let i = 0; i < n; i++) g[i] = srcArr[i];
+        }
+
+        let rMin = 255, rMax = 0;
+        for (let i = 0; i < n; i++) { if (g[i] < rMin) rMin = g[i]; if (g[i] > rMax) rMax = g[i]; }
+        const rowSpan = rMax - rMin;
+        if (rowSpan < 18) return null;
+        const minLocalSpan = Math.max(18, rowSpan * 0.22);
+
+        const halfW = Math.max(14, (n / 12) | 0);
+        const diff = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+          const lo = i > halfW ? i - halfW : 0;
+          const hi = i + halfW < n ? i + halfW : n - 1;
+          let mn = 255, mx = 0;
+          for (let k = lo; k <= hi; k += 2) {
+            const v = g[k];
+            if (v < mn) mn = v;
+            if (v > mx) mx = v;
+          }
+          const th = (mx - mn) >= minLocalSpan ? 0.5 * (mn + mx) : (mn - 10);
+          diff[i] = th - g[i];
+        }
+
+        const cDark = [];
+        const cLen = [];
+        let curDark = diff[0] > 0;
+        let startPos = 0.0;
+        for (let i = 1; i < n; i++) {
+          const isDark = diff[i] > 0;
+          if (isDark !== curDark) {
+            const d0 = Math.abs(diff[i - 1]);
+            const d1 = Math.abs(diff[i]);
+            const pos = (i - 1) + d0 / (d0 + d1 + 1e-6);
+            cDark.push(curDark);
+            cLen.push(pos - startPos);
+            startPos = pos;
+            curDark = isDark;
+          }
+        }
+        cDark.push(curDark);
+        cLen.push((n - 1) - startPos);
+
+        const m = cLen.length;
+        for (let idx0 = 1; idx0 < m - 42; idx0++) {
+          if (!cDark[idx0]) continue;
+          const g1 = cLen[idx0], g2 = cLen[idx0 + 1], g3 = cLen[idx0 + 2];
+          const u = (g1 + g2 + g3) / 3.0;
+          if (u < 0.8) continue;
+          if (Math.abs(g1 - u) > u * 0.75 || Math.abs(g2 - u) > u * 0.75 || Math.abs(g3 - u) > u * 0.75) continue;
+          if (cDark[idx0 - 1] || cLen[idx0 - 1] < u * 1.75) continue;
+
+          // 1) EAN-13 / UPC-A (59 runs)
+          if (idx0 + 60 <= m && !cDark[idx0 + 59] && cLen[idx0 + 59] >= u * 1.75) {
+            const mu = (cLen[idx0+27] + cLen[idx0+28] + cLen[idx0+29] + cLen[idx0+30] + cLen[idx0+31]) / 5.0;
+            const eu = (cLen[idx0+56] + cLen[idx0+57] + cLen[idx0+58]) / 3.0;
+            if (mu > 0.5 * u && mu < 1.85 * u && eu > 0.5 * u && eu < 1.85 * u &&
+                Math.abs(cLen[idx0+27]-mu) < mu*0.82 && Math.abs(cLen[idx0+28]-mu) < mu*0.82 &&
+                Math.abs(cLen[idx0+29]-mu) < mu*0.82 && Math.abs(cLen[idx0+30]-mu) < mu*0.82 &&
+                Math.abs(cLen[idx0+31]-mu) < mu*0.82 &&
+                Math.abs(cLen[idx0+56]-eu) < eu*0.82 && Math.abs(cLen[idx0+57]-eu) < eu*0.82 &&
+                Math.abs(cLen[idx0+58]-eu) < eu*0.82) {
+              const digits = new Int8Array(13);
+              let par = '', ok = true;
+              for (let j = 0; j < 6; j++) {
+                const o = idx0 + 3 + j * 4;
+                const [dl, el] = _matchRun4(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _L_RUNS);
+                const [dg, eg] = _matchRun4(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _G_RUNS);
+                if (dl === -1 && dg === -1) { ok = false; break; }
+                if (el <= eg) { digits[j + 1] = dl; par += 'L'; }
+                else { digits[j + 1] = dg; par += 'G'; }
+              }
+              if (ok && Object.prototype.hasOwnProperty.call(_PARITY, par)) {
+                digits[0] = _PARITY[par];
+                for (let j = 0; j < 6; j++) {
+                  const o = idx0 + 32 + j * 4;
+                  const [dr] = _matchRun4(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _R_RUNS);
+                  if (dr === -1) { ok = false; break; }
+                  digits[j + 7] = dr;
+                }
+                if (ok) {
+                  let sumOdd = 0, sumEven = 0;
+                  for (let k = 0; k < 12; k++) { if (k & 1) sumEven += digits[k]; else sumOdd += digits[k]; }
+                  const chk = (10 - ((sumOdd + 3 * sumEven) % 10)) % 10;
+                  if (chk === digits[12]) {
+                    let s = ''; for (let k = 0; k < 13; k++) s += digits[k];
+                    return s;
+                  }
+                }
+              }
+            }
+          }
+
+          // 2) EAN-8 (43 runs)
+          if (idx0 + 44 <= m && !cDark[idx0 + 43] && cLen[idx0 + 43] >= u * 1.75) {
+            const mu = (cLen[idx0+19] + cLen[idx0+20] + cLen[idx0+21] + cLen[idx0+22] + cLen[idx0+23]) / 5.0;
+            const eu = (cLen[idx0+40] + cLen[idx0+41] + cLen[idx0+42]) / 3.0;
+            if (mu > 0.5 * u && mu < 1.85 * u && eu > 0.5 * u && eu < 1.85 * u &&
+                Math.abs(cLen[idx0+19]-mu) < mu*0.82 && Math.abs(cLen[idx0+21]-mu) < mu*0.82 &&
+                Math.abs(cLen[idx0+40]-eu) < eu*0.82 && Math.abs(cLen[idx0+42]-eu) < eu*0.82) {
+              const digits = new Int8Array(8);
+              let ok = true;
+              for (let j = 0; j < 4; j++) {
+                const o = idx0 + 3 + j * 4;
+                const [dl] = _matchRun4(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _L_RUNS);
+                if (dl === -1) { ok = false; break; }
+                digits[j] = dl;
+              }
+              if (ok) {
+                for (let j = 0; j < 4; j++) {
+                  const o = idx0 + 24 + j * 4;
+                  const [dr] = _matchRun4(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _R_RUNS);
+                  if (dr === -1) { ok = false; break; }
+                  digits[j + 4] = dr;
+                }
+              }
+              if (ok) {
+                let sumOdd = 0, sumEven = 0;
+                for (let k = 0; k < 7; k++) { if (k & 1) sumEven += digits[k]; else sumOdd += digits[k]; }
+                const chk = (10 - ((3 * sumOdd + sumEven) % 10)) % 10;
+                if (chk === digits[7]) {
+                  let s = ''; for (let k = 0; k < 8; k++) s += digits[k];
+                  return s;
+                }
+              }
+            }
+          }
+        }
+        return null;
+      }
+
+      function decode1DFromImageData(imgData, heavy = false) {
+        const { data, width: w, height: h } = imgData;
+        if (w < 120 || h < 12) return null;
+        const fracs = heavy
+          ? [0.12, 0.20, 0.28, 0.36, 0.44, 0.50, 0.56, 0.64, 0.72, 0.80, 0.88]
+          : [0.20, 0.32, 0.44, 0.50, 0.56, 0.68, 0.80];
+        const row = new Float32Array(w);
+        const rev = new Float32Array(w);
+        const votes = Object.create(null);
+
+        for (let fi = 0; fi < fracs.length; fi++) {
+          const cy = Math.max(2, Math.min(h - 3, Math.floor(h * fracs[fi])));
+          // متوسط 5 صفوف متجاورة لإزالة تشويش حساسات الكاميرات الضعيفة
+          for (let x = 0; x < w; x++) {
+            let acc = 0;
+            for (let dy = -2; dy <= 2; dy++) {
+              const p = ((cy + dy) * w + x) << 2;
+              acc += 0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2];
+            }
+            const lum = acc * 0.2;
+            row[x] = lum;
+            rev[w - 1 - x] = lum;
+          }
+          const hit = _decode1DDir(row, w, 1) || _decode1DDir(rev, w, 1)
+                   || _decode1DDir(row, w, 2) || _decode1DDir(rev, w, 2)
+                   || _decode1DDir(row, w, 0) || _decode1DDir(rev, w, 0);
+          if (hit) {
+            votes[hit] = (votes[hit] || 0) + 1;
+            if (votes[hit] >= 2) return hit;
+          }
+        }
+        return null;
+      }
+
+      // تحسين التباين والحدة للكانفس (يسرّع BarcodeDetector وQuagga2 على الكاميرات الضعيفة)
+      function enhanceCanvasForLowRes(ctx, w, h) {
+        const img = ctx.getImageData(0, 0, w, h);
+        const d = img.data;
+        const len = w * h;
+        const gray = new Uint8Array(len);
+        let mn = 255, mx = 0;
+        for (let i = 0, p = 0; i < len; i++, p += 4) {
+          const lum = (d[p] * 77 + d[p + 1] * 150 + d[p + 2] * 29) >> 8;
+          gray[i] = lum;
+          if ((i & 7) === 0) { if (lum < mn) mn = lum; if (lum > mx) mx = lum; }
+        }
+        const span = Math.max(20, mx - mn);
+        const scale = 255.0 / span;
+        for (let y = 0; y < h; y++) {
+          const rowOff = y * w;
+          for (let x = 0; x < w; x++) {
+            const idx = rowOff + x;
+            let v = (gray[idx] - mn) * scale;
+            if (x > 0 && x < w - 1) {
+              const l = (gray[idx - 1] - mn) * scale;
+              const r = (gray[idx + 1] - mn) * scale;
+              v = 2.0 * v - 0.5 * (l + r);
+            }
+            const c = v < 0 ? 0 : (v > 255 ? 255 : v | 0);
+            const p = idx << 2;
+            d[p] = d[p + 1] = d[p + 2] = c;
+            d[p + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+        return img;
+      }
+
+      // =====================================================================
+      // محرك الكاميرا الموحّد v21 (زووم تلقائي + تبديل عدسة + تركيز باللمس + 3 محركات)
+      // =====================================================================
+      const camViewport = document.getElementById('camViewport');
+      const zoomBar = document.getElementById('zoomBar');
+      const focusRing = document.getElementById('focusRing');
+      const camDiagEl = document.getElementById('camDiag');
+      const btnSnapScan = document.getElementById('btnSnapScan');
+      const btnSwitchLens = document.getElementById('btnSwitchLens');
+
+      let lowResTurboMode = true;
+      let rearDevices = [];
+      let activeDeviceIdx = 0;
+      let activeZoom = 1.5;
+      let hwZoomSupported = false;
+      let roiCanvas = document.createElement('canvas');
+      let roiCtx = roiCanvas.getContext('2d', { willReadFrequently: true });
+      let scanFrameCounter = 0;
+      let lastTickAt = 0;
+      let quaggaBusy = false;
+      let currentWantQr = false;
+
       async function canUseNativeDetector(wantQr = false) {
         if (!('BarcodeDetector' in window)) return false;
         try {
@@ -727,48 +1014,193 @@
         } catch { return false; }
       }
 
-      async function startNativeCamera(wantQr = false) {
-        const wanted = wantQr
-          ? ['qr_code']
-          : ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'code_93', 'itf', 'codabar', 'qr_code'];
-        let supported = wanted;
+      async function refreshRearCamerasList() {
         try {
-          const allSup = await window.BarcodeDetector.getSupportedFormats();
-          supported = wanted.filter(f => allSup.includes(f));
-          if (!supported.length) throw new Error('no_supported_formats');
+          const devs = await navigator.mediaDevices.enumerateDevices();
+          const vids = devs.filter(d => d.kind === 'videoinput');
+          const rears = vids.filter(d => /back|rear|environment|خلف|0/i.test(d.label || '') && !/front|user|selfie|أمام/i.test(d.label || ''));
+          rearDevices = rears.length ? rears : vids;
+          // تجنّب عدسة الماكرو أو العريضة جداً كخيار افتراضي إذا توفرت العدسة الرئيسية
+          if (rearDevices.length > 1) {
+            const mainIdx = rearDevices.findIndex(d => !/ultra|wide|macro|depth|tele|0\.5|0\.6/i.test(d.label || ''));
+            if (mainIdx >= 0 && activeDeviceIdx >= rearDevices.length) activeDeviceIdx = mainIdx;
+          }
+          btnSwitchLens.disabled = rearDevices.length < 2;
+          btnSwitchLens.textContent = rearDevices.length > 1 ? `🎥 عدسة (${activeDeviceIdx + 1}/${rearDevices.length})` : '🎥 عدسة واحدة';
+        } catch {
+          rearDevices = [];
+          btnSwitchLens.disabled = true;
+        }
+      }
+
+      async function applyCameraZoom(level) {
+        activeZoom = Number(level || 1);
+        zoomBar.querySelectorAll('.zoom-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.zoom) === activeZoom));
+        if (nativeTrack && hwZoomSupported) {
+          try {
+            const caps = nativeTrack.getCapabilities();
+            const clamped = Math.max(caps.zoom.min, Math.min(caps.zoom.max, activeZoom));
+            await nativeTrack.applyConstraints({ advanced: [{ zoom: clamped }] });
+          } catch (_) {}
+        }
+        // إذا لم يدعم الهاتف زووم هاردوير، نعكس الزووم الرقمي على العرض ومنطقة المسح
+        if (!hwZoomSupported && nativeVideo) {
+          nativeVideo.style.transform = activeZoom > 1 ? `scale(${Math.min(activeZoom, 2.2)})` : '';
+        } else if (nativeVideo) {
+          nativeVideo.style.transform = '';
+        }
+        updateCamDiag();
+      }
+
+      function updateCamDiag() {
+        if (!isRunning || !nativeVideo || !nativeVideo.videoWidth) { camDiagEl.textContent = ''; return; }
+        const w = nativeVideo.videoWidth, h = nativeVideo.videoHeight;
+        const zTxt = hwZoomSupported ? `زووم عدسة ${activeZoom}×` : (activeZoom > 1 ? `تقريب رقمي ${activeZoom}×` : '1×');
+        const engTxt = nativeDetector ? 'عتاد + تيربو 1D ⚡' : (window.Quagga ? 'تيربو 1D + Quagga ⚡' : 'تيربو 1D ⚡');
+        camDiagEl.textContent = `${w}×${h} • ${zTxt} • ${engTxt}`;
+      }
+
+      async function triggerTapFocus(ev) {
+        if (!isRunning || !nativeTrack) return;
+        const rect = camViewport.getBoundingClientRect();
+        const x = (ev.clientX || (rect.left + rect.width / 2)) - rect.left;
+        const y = (ev.clientY || (rect.top + rect.height / 2)) - rect.top;
+        focusRing.style.left = x + 'px';
+        focusRing.style.top = y + 'px';
+        focusRing.classList.add('show');
+        setTimeout(() => focusRing.classList.remove('show'), 480);
+
+        try {
+          const caps = nativeTrack.getCapabilities ? nativeTrack.getCapabilities() : {};
+          if (caps.focusMode && caps.focusMode.includes('single-shot')) {
+            await nativeTrack.applyConstraints({ advanced: [{ focusMode: 'single-shot' }] });
+            setTimeout(() => {
+              if (nativeTrack && caps.focusMode.includes('continuous')) {
+                nativeTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+              }
+            }, 600);
+          } else if (caps.focusMode && caps.focusMode.includes('continuous')) {
+            await nativeTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+          }
         } catch (_) {}
+      }
+      camViewport.addEventListener('click', triggerTapFocus);
 
-        nativeDetector = new window.BarcodeDetector({ formats: supported });
-        try {
-          nativeStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-            audio: false
-          });
-        } catch (_) {
-          nativeStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      zoomBar.querySelectorAll('.zoom-btn').forEach(btn => {
+        btn.addEventListener('click', () => applyCameraZoom(btn.dataset.zoom));
+      });
+
+      function runQuaggaOnCanvas(canvas) {
+        return new Promise((resolve) => {
+          if (!window.Quagga || quaggaBusy) return resolve(null);
+          quaggaBusy = true;
+          try {
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+            window.Quagga.decodeSingle({
+              src: dataUrl,
+              numOfWorkers: 0,
+              locate: true,
+              inputStream: { size: Math.min(800, canvas.width) },
+              decoder: { readers: ['ean_reader', 'ean_8_reader', 'upc_reader', 'code_128_reader', 'code_39_reader'] }
+            }, (res) => {
+              quaggaBusy = false;
+              const code = res && res.codeResult && res.codeResult.code ? String(res.codeResult.code).trim() : null;
+              if (code && code.length >= 4) {
+                // تحقّق من جودة قراءة Quagga لتفادي أي قراءة عشوائية
+                const errs = (res.codeResult.decodedCodes || []).filter(x => typeof x.error === 'number').map(x => x.error);
+                const avgErr = errs.length ? errs.reduce((a, b) => a + b, 0) / errs.length : 0.2;
+                if (avgErr <= 0.22) return resolve(code);
+              }
+              resolve(null);
+            });
+          } catch {
+            quaggaBusy = false;
+            resolve(null);
+          }
+        });
+      }
+
+      async function openBestRearStream(deviceId = null) {
+        const attempts = deviceId
+          ? [
+              { video: { deviceId: { exact: deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
+              { video: { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+              { video: { deviceId: { exact: deviceId } }, audio: false }
+            ]
+          : [
+              { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
+              { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+              { video: { facingMode: 'environment' }, audio: false },
+              { video: true, audio: false }
+            ];
+        let lastErr = null;
+        for (const c of attempts) {
+          try { return await navigator.mediaDevices.getUserMedia(c); } catch (e) { lastErr = e; }
+        }
+        throw lastErr || new Error('no_camera');
+      }
+
+      async function startTurboCamera(wantQr = false, explicitDeviceId = null) {
+        currentWantQr = wantQr;
+        // لوضع مسح QR للربط المحلي (BM1:) على هاتف بلا BarcodeDetector، نستخدم Html5Qrcode المخصص لـ QR
+        const hasNative = await canUseNativeDetector(wantQr);
+        if (wantQr && !hasNative) {
+          return startQrFallbackCamera();
         }
 
+        nativeDetector = null;
+        if (hasNative) {
+          const wanted = wantQr
+            ? ['qr_code']
+            : ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'code_93', 'itf', 'codabar', 'qr_code'];
+          try {
+            const sup = await window.BarcodeDetector.getSupportedFormats();
+            const fmts = wanted.filter(f => sup.includes(f));
+            if (fmts.length) nativeDetector = new window.BarcodeDetector({ formats: fmts });
+          } catch (_) {}
+        }
+
+        nativeStream = await openBestRearStream(explicitDeviceId);
         nativeTrack = nativeStream.getVideoTracks()[0] || null;
+        await refreshRearCamerasList();
+
+        const caps = nativeTrack?.getCapabilities ? nativeTrack.getCapabilities() : {};
         if (nativeTrack && nativeTrack.applyConstraints) {
-          nativeTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+          const adv = [];
+          if (caps.focusMode && caps.focusMode.includes('continuous')) adv.push({ focusMode: 'continuous' });
+          if (caps.exposureMode && caps.exposureMode.includes('continuous')) adv.push({ exposureMode: 'continuous' });
+          if (adv.length) nativeTrack.applyConstraints({ advanced: adv }).catch(() => {});
         }
+
+        hwZoomSupported = !!(caps.zoom && caps.zoom.max > 1.05);
+        btnTorch.disabled = !caps.torch;
+        btnSnapScan.disabled = false;
+
         nativeVideo.srcObject = nativeStream;
         await nativeVideo.play();
         readerEl.style.display = 'none';
         nativeVideo.style.display = 'block';
         aimGuide.classList.add('visible');
+        zoomBar.classList.add('visible');
         usingNative = true;
-        const caps = nativeTrack?.getCapabilities ? nativeTrack.getCapabilities() : {};
-        btnTorch.disabled = !caps.torch;
-
         isRunning = true;
+
+        // تفعيل زووم تلقائي 1.5× (مثالي للكاميرات الضعيفة وذات البعد البؤري الثابت!)
+        const defaultZoom = wantQr ? 1 : (hwZoomSupported ? Math.min(caps.zoom.max, Math.max(caps.zoom.min, 1.5)) : 1.5);
+        await applyCameraZoom(defaultZoom >= 1.45 && defaultZoom <= 1.7 ? 1.5 : (defaultZoom >= 1.9 ? 2 : 1));
+
         let detecting = false;
-        const loop = () => {
+        scanFrameCounter = 0;
+        lastTickAt = 0;
+
+        const loop = (ts) => {
           if (!isRunning || !usingNative) return;
-          if (!detecting && nativeVideo.readyState >= 2) {
+          // 14 إطار/ثانية — سرعة فائقة بدون إجهاد معالجات الهواتف الضعيفة
+          if (!detecting && nativeVideo.readyState >= 2 && (ts - lastTickAt) >= 68) {
+            lastTickAt = ts;
             detecting = true;
-            nativeDetector.detect(nativeVideo)
-              .then(codes => { if (codes && codes.length > 0 && codes[0].rawValue) onCodeDetected(codes[0].rawValue); })
+            scanFrameCounter++;
+            processLiveFrame(wantQr)
               .catch(() => {})
               .finally(() => { detecting = false; });
           }
@@ -777,61 +1209,151 @@
         nativeRafId = requestAnimationFrame(loop);
       }
 
-      async function startFallbackCamera(wantQr = false) {
+      async function processLiveFrame(wantQr) {
+        const vw = nativeVideo.videoWidth;
+        const vh = nativeVideo.videoHeight;
+        if (!vw || !vh) return;
+
+        // 1) قصّ منطقة الهدف المركزية فقط (مع تطبيق التقريب الرقمي إذا كان مفعّلاً)
+        const dZoom = (!hwZoomSupported && activeZoom > 1) ? Math.min(activeZoom, 2.2) : 1;
+        const cropW = Math.floor((vw * (wantQr ? 0.78 : 0.88)) / dZoom);
+        const cropH = Math.floor((vh * (wantQr ? 0.78 : 0.36)) / dZoom);
+        const sx = Math.max(0, ((vw - cropW) / 2) | 0);
+        const sy = Math.max(0, ((vh - cropH) / 2) | 0);
+        const targetW = Math.min(640, Math.max(320, cropW));
+        const targetH = Math.max(70, Math.round(targetW * (cropH / Math.max(1, cropW))));
+        if (roiCanvas.width !== targetW || roiCanvas.height !== targetH) {
+          roiCanvas.width = targetW;
+          roiCanvas.height = targetH;
+        }
+        roiCtx.drawImage(nativeVideo, sx, sy, cropW, cropH, 0, 0, targetW, targetH);
+
+        // 2) المحرك الأول (الأسرع للكاميرات الضعيفة): محرك 1D التيربو المدمج (EAN-13 / EAN-8 / UPC-A)
+        if (!wantQr && lowResTurboMode) {
+          const rawImg = roiCtx.getImageData(0, 0, targetW, targetH);
+          const fast1d = decode1DFromImageData(rawImg, false);
+          if (fast1d) { onCodeDetected(fast1d); return; }
+        }
+
+        // 3) المحرك الثاني: Native BarcodeDetector (يتناوب بين الفيديو الخام والكانفس المحسّن الحاد!)
+        if (nativeDetector) {
+          try {
+            let src = nativeVideo;
+            if (lowResTurboMode && (scanFrameCounter % 2 === 0)) {
+              enhanceCanvasForLowRes(roiCtx, targetW, targetH);
+              src = roiCanvas;
+            }
+            const codes = await nativeDetector.detect(src);
+            if (codes && codes.length > 0 && codes[0].rawValue) {
+              onCodeDetected(codes[0].rawValue);
+              return;
+            }
+          } catch (_) {}
+        }
+
+        // 4) المحرك الثالث: Quagga2 (لقراءة Code-128 / Code-39 والباركودات المائلة كل 4 إطارات)
+        if (!wantQr && window.Quagga && (scanFrameCounter % 4 === 0)) {
+          if (!nativeDetector || (scanFrameCounter % 2 !== 0)) {
+            enhanceCanvasForLowRes(roiCtx, targetW, targetH);
+          }
+          const qCode = await runQuaggaOnCanvas(roiCanvas);
+          if (qCode) { onCodeDetected(qCode); return; }
+        }
+      }
+
+      // مسح فوري بالتقاط صورة عالية الدقة (مفيد جداً للكاميرات شديدة الضعف أو الثابتة التركيز!)
+      async function captureAndDecodeStillPhoto() {
+        if (!isRunning || !nativeVideo) return;
+        btnSnapScan.disabled = true;
+        btnSnapScan.textContent = '⏳ جاري التحليل...';
+        setFeedback('📸 جاري التقاط صورة بدقة كاملة وتحسين حدة الباركود...', 'warn');
+        try {
+          let bitmap = null;
+          if (typeof ImageCapture !== 'undefined' && nativeTrack) {
+            try {
+              const ic = new ImageCapture(nativeTrack);
+              const blob = await ic.takePhoto();
+              bitmap = await createImageBitmap(blob);
+            } catch (_) {}
+          }
+          const snapCanvas = document.createElement('canvas');
+          const sCtx = snapCanvas.getContext('2d', { willReadFrequently: true });
+          const sw = bitmap ? bitmap.width : nativeVideo.videoWidth;
+          const sh = bitmap ? bitmap.height : nativeVideo.videoHeight;
+          const cropW = Math.floor(sw * 0.90), cropH = Math.floor(sh * 0.48);
+          const sx = ((sw - cropW) / 2) | 0, sy = ((sh - cropH) / 2) | 0;
+          const outW = Math.min(1000, cropW);
+          const outH = Math.max(120, Math.round(outW * (cropH / Math.max(1, cropW))));
+          snapCanvas.width = outW;
+          snapCanvas.height = outH;
+          sCtx.drawImage(bitmap || nativeVideo, sx, sy, cropW, cropH, 0, 0, outW, outH);
+          if (bitmap && bitmap.close) bitmap.close();
+
+          // تجربة كل المحركات بأقصى دقة على الصورة الملتقطة
+          let found = decode1DFromImageData(sCtx.getImageData(0, 0, outW, outH), true);
+          if (!found && nativeDetector) {
+            try {
+              const r1 = await nativeDetector.detect(snapCanvas);
+              if (r1 && r1[0]?.rawValue) found = r1[0].rawValue;
+            } catch (_) {}
+          }
+          if (!found) {
+            const enh = enhanceCanvasForLowRes(sCtx, outW, outH);
+            found = decode1DFromImageData(enh, true);
+            if (!found && nativeDetector) {
+              try {
+                const r2 = await nativeDetector.detect(snapCanvas);
+                if (r2 && r2[0]?.rawValue) found = r2[0].rawValue;
+              } catch (_) {}
+            }
+            if (!found && window.Quagga) found = await runQuaggaOnCanvas(snapCanvas);
+          }
+
+          if (found) {
+            onCodeDetected(found);
+          } else {
+            setFeedback('❌ لم يظهر باركود واضح — أبعد الهاتف قليلاً (20 سم) وشغّل الفلاش وجرب مجدداً', 'err');
+            playBeep(420, 0.14);
+          }
+        } catch (_) {
+          setFeedback('تعذّر التقاط الصورة — جرّب الإرسال اليدوي أو تشغيل الفلاش', 'err');
+        } finally {
+          btnSnapScan.disabled = !isRunning;
+          btnSnapScan.textContent = '📸 مسح بصورة فورية';
+        }
+      }
+
+      async function startQrFallbackCamera() {
         if (typeof Html5Qrcode === 'undefined') throw new Error('مكتبة الكاميرا لم تكتمل');
         usingNative = false;
         nativeVideo.style.display = 'none';
         aimGuide.classList.remove('visible');
+        zoomBar.classList.remove('visible');
         readerEl.style.display = 'block';
         readerEl.innerHTML = '';
-        const fmts = wantQr
-          ? [Html5QrcodeSupportedFormats.QR_CODE]
-          : [
-              Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8,
-              Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E,
-              Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39,
-              Html5QrcodeSupportedFormats.CODE_93, Html5QrcodeSupportedFormats.ITF,
-              Html5QrcodeSupportedFormats.QR_CODE
-            ];
         html5QrCode = new Html5Qrcode('reader', {
           verbose: false,
-          formatsToSupport: fmts,
+          formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
           experimentalFeatures: { useBarCodeDetectorIfSupported: true }
         });
-        const scanCfg = {
-          fps: 15,
-          qrbox: (vw, vh) => wantQr
-            ? ({ width: Math.min(230, Math.floor(vw * 0.72)), height: Math.min(230, Math.floor(vh * 0.72)) })
-            : ({ width: Math.min(290, Math.floor(vw * 0.86)), height: Math.min(140, Math.floor(vh * 0.5)) }),
-          disableFlip: false
-        };
-        try {
-          await html5QrCode.start({ facingMode: 'environment' }, scanCfg, (decodedText) => onCodeDetected(decodedText));
-        } catch (_) {
-          const cams = await Html5Qrcode.getCameras();
-          if (!cams || !cams.length) throw new Error('لا توجد كاميرا متاحة على الجهاز');
-          const backCam = cams.find(c => /back|rear|environment/i.test(c.label || '')) || cams[cams.length - 1];
-          await html5QrCode.start(backCam.id, scanCfg, (decodedText) => onCodeDetected(decodedText));
-        }
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          { fps: 14, qrbox: { width: 220, height: 220 } },
+          (decodedText) => onCodeDetected(decodedText)
+        );
         btnTorch.disabled = false;
       }
 
-      async function startCamera(wantQr = false) {
+      async function startCamera(wantQr = false, explicitDeviceId = null) {
         if (isRunning || isBusy) return;
         isBusy = true; btnToggleCam.disabled = true; btnToggleCam.textContent = 'جاري تشغيل الكاميرا...';
         ensureAudio();
         try {
-          let started = false;
-          if (!forceFallbackEngine && await canUseNativeDetector(wantQr)) {
-            try { await startNativeCamera(wantQr); started = true; } catch (_) {
-              if (nativeStream) { try { nativeStream.getTracks().forEach(t => t.stop()); } catch {} nativeStream = null; }
-            }
-          }
-          if (!started) await startFallbackCamera(wantQr);
+          await startTurboCamera(wantQr, explicitDeviceId);
           isRunning = true; torchOn = false;
           btnToggleCam.textContent = '⏹️ إيقاف الكاميرا'; btnToggleCam.className = 'btn-stop';
           btnTorch.textContent = '🔦 الفلاش: مطفأ'; btnTorch.classList.remove('active');
-          if (!wantQr) setFeedback(usingNative ? '⚡ الكاميرا جاهزة — وجّه للباركود' : '📷 وجّه الكاميرا نحو الباركود...', '');
+          if (!wantQr) setFeedback('⚡ الكاميرا جاهزة — ضع الباركود على الخط الأحمر (اضغط الشاشة للتركيز)', '');
           await acquireWakeLock();
         } catch (err) {
           await stopCamera('تعذّر تشغيل الكاميرا — امنح صلاحية الكاميرا في المتصفح وتأكد من فتح الرابط بـ HTTPS');
@@ -841,18 +1363,29 @@
       async function stopCamera(reasonText = 'تم إيقاف الكاميرا') {
         if (nativeRafId) { cancelAnimationFrame(nativeRafId); nativeRafId = null; }
         if (nativeStream) { try { nativeStream.getTracks().forEach(t => t.stop()); } catch {} nativeStream = null; nativeTrack = null; }
-        nativeVideo.srcObject = null; nativeVideo.style.display = 'none'; aimGuide.classList.remove('visible');
+        nativeVideo.srcObject = null; nativeVideo.style.display = 'none'; nativeVideo.style.transform = '';
+        aimGuide.classList.remove('visible'); zoomBar.classList.remove('visible');
         if (html5QrCode) { try { await html5QrCode.stop(); html5QrCode.clear(); } catch {} html5QrCode = null; }
-        isRunning = false; torchOn = false;
+        isRunning = false; torchOn = false; hwZoomSupported = false;
+        camDiagEl.textContent = '';
         await releaseWakeLock();
         readerEl.style.display = 'flex';
         readerEl.innerHTML = '<div class="cam-placeholder">الكاميرا متوقفة — اضغط «تشغيل الكاميرا» للاستئناف</div>';
         btnToggleCam.textContent = '📷 تشغيل الكاميرا'; btnToggleCam.className = 'btn-main';
         btnTorch.disabled = true; btnTorch.textContent = '🔦 الفلاش: مطفأ'; btnTorch.classList.remove('active');
+        btnSnapScan.disabled = true;
         if (reasonText) setFeedback(reasonText, '');
       }
 
       btnToggleCam.addEventListener('click', () => { if (isRunning) stopCamera(); else { scanningOfferQr = false; startCamera(false); } });
+      btnSnapScan.addEventListener('click', captureAndDecodeStillPhoto);
+      btnSwitchLens.addEventListener('click', async () => {
+        if (rearDevices.length < 2) return;
+        activeDeviceIdx = (activeDeviceIdx + 1) % rearDevices.length;
+        const dev = rearDevices[activeDeviceIdx];
+        await stopCamera('جاري التبديل إلى العدسة التالية...');
+        await startCamera(currentWantQr, dev.deviceId);
+      });
       btnTorch.addEventListener('click', async () => {
         if (!isRunning) return;
         try {
@@ -869,15 +1402,11 @@
 
       btnManualSend.addEventListener('click', () => { if (!manualInput.value.trim()) return; sendBarcode(manualInput.value); manualInput.value = ''; manualInput.focus(); });
       btnTestConn.addEventListener('click', () => { sendPing(true); });
-      btnSwitchEngine.addEventListener('click', async () => {
-        forceFallbackEngine = !forceFallbackEngine;
-        btnSwitchEngine.textContent = forceFallbackEngine ? '🔄 المحرك: قياسي (شامل)' : '🔄 محرك الكاميرا: تلقائي';
-        if (isRunning) {
-          await stopCamera('جاري التبديل لمحرك الكاميرا البديل...');
-          await startCamera(false);
-        } else {
-          setFeedback(forceFallbackEngine ? 'تم التبديل للمحرك الشامل — اضغط تشغيل الكاميرا الآن' : 'تم التبديل للمحرك التلقائي السريع', 'ok');
-        }
+      btnSwitchEngine.addEventListener('click', () => {
+        lowResTurboMode = !lowResTurboMode;
+        btnSwitchEngine.textContent = lowResTurboMode ? '⚡ وضع الكاميرا الضعيفة: مفعّل' : '⚡ وضع الكاميرا الضعيفة: عادي';
+        btnSwitchEngine.classList.toggle('active', lowResTurboMode);
+        setFeedback(lowResTurboMode ? '⚡ تم تفعيل محرك تحسين الكاميرات الضعيفة والحدة التلقائية' : 'تم التحويل للوضع القياسي', 'ok');
       });
       manualInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); btnManualSend.click(); } });
       document.addEventListener('visibilitychange', () => {

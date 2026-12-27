@@ -15,6 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
@@ -4976,14 +4977,28 @@
   </div>
 </div>
 
-<!-- 13. نافذة مسح الباركود بكاميرا الجهاز نفسه (تعمل 100% أوفلاين) -->
+<!-- 13. نافذة مسح الباركود بكاميرا الجهاز نفسه (محرك تيربو للكاميرات الضعيفة + أوفلاين) -->
 <div id="localCameraModal" class="modal-backdrop">
-  <div class="modal" style="text-align:center;">
+  <div class="modal" style="text-align:center; max-width:480px;">
     <div class="modal-header">
-      <h3>ماسح الباركود بكاميرا الجهاز (يعمل أوفلاين)</h3>
+      <h3>📷 ماسح الباركود السريع (تيربو للكاميرات الضعيفة)</h3>
       <button class="btn btn-sm" onclick="closeLocalCameraModal()">إغلاق</button>
     </div>
-    <div id="localCameraReader" style="width:100%; border-radius:14px; overflow:hidden; background:#020617; min-height:240px;"></div>
+    <div style="position:relative; width:100%; border-radius:14px; overflow:hidden; background:#020617; min-height:240px;">
+      <video id="localCamVideo" autoplay muted playsinline style="width:100%; max-height:290px; object-fit:cover; display:block;"></video>
+      <div style="position:absolute; inset:0; pointer-events:none; display:flex; align-items:center; justify-content:center;">
+        <div style="width:84%; height:44%; border:2px solid #38bdf8; border-radius:12px; position:relative; box-shadow:0 0 0 999px rgba(2,6,23,0.38);">
+          <div style="position:absolute; left:6%; right:6%; top:50%; height:2px; background:#ef4444; box-shadow:0 0 8px #ef4444;"></div>
+        </div>
+      </div>
+      <div id="localCameraReader" style="display:none;"></div>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:10px;">
+      <button type="button" class="btn btn-sm" onclick="setLocalCamZoom(1)">1×</button>
+      <button type="button" class="btn btn-sm btn-primary" onclick="setLocalCamZoom(1.5)">1.5× مثالي</button>
+      <button type="button" class="btn btn-sm" onclick="setLocalCamZoom(2)">2× تقريب</button>
+      <button type="button" class="btn btn-sm btn-warning" id="localCamTorchBtn" onclick="toggleLocalCamTorch()" disabled>🔦 فلاش</button>
+    </div>
     <div id="localCameraFeedback" style="margin-top:10px; font-weight:700; color:#93c5fd;">وجّه الكاميرا نحو باركود المنتج...</div>
   </div>
 </div>
@@ -10176,121 +10191,455 @@
   }
 
   // --- ماسح الباركود بكاميرا الجهاز نفسه (100% أوفلاين) ---
-  async function openLocalCameraModal() {
-    if (typeof Html5Qrcode === 'undefined') {
-      return toast('مكتبة الكاميرا غير محمّلة — افتح المنصة مرة بالإنترنت لتخزينها أوفلاين', 'err');
+  let localCamStream = null;
+  let localCamTrack = null;
+  let localCamRaf = null;
+  let localCamDetector = null;
+  let localCamZoomVal = 1.5;
+  let localCamHwZoom = false;
+  let localCamTorchOn = false;
+  let localCamCanvas = null;
+  let localCamCtx = null;
+  let localCamFrameIdx = 0;
+  let localCamQuaggaBusy = false;
+
+  
+  // =====================================================================
+  // محرك بصمة ماركت 1D التيربو (مخصّص للكاميرات منخفضة الدقة والضبابية)
+  // قراءة EAN-13 / EAN-8 / UPC-A خلال ~2ms بحدّة تلقائية وعزل كامل للضجيج
+  // =====================================================================
+  const _L_RUNS = [[3,2,1,1],[2,2,2,1],[2,1,2,2],[1,4,1,1],[1,1,3,2],[1,2,3,1],[1,1,1,4],[1,3,1,2],[1,2,1,3],[3,1,1,2]];
+  const _G_RUNS = [[1,1,2,3],[1,2,2,2],[2,2,1,2],[1,1,4,1],[2,3,1,1],[1,3,2,1],[4,1,1,1],[2,1,3,1],[3,1,2,1],[2,1,1,3]];
+  const _R_RUNS = _L_RUNS;
+  const _PARITY = { LLLLLL:0, LLGLGG:1, LLGGLG:2, LLGGGL:3, LGLLGG:4, LGGLLG:5, LGGGLL:6, LGLGLG:7, LGLGGL:8, LGGLGL:9 };
+
+  function _matchRun4(r0, r1, r2, r3, table) {
+    const s = r0 + r1 + r2 + r3;
+    if (s <= 0) return [-1, 99];
+    const k = 7.0 / s;
+    const n0 = r0 * k, n1 = r1 * k, n2 = r2 * k, n3 = r3 * k;
+    let bd = -1, be = 1.62;
+    for (let d = 0; d < 10; d++) {
+      const p = table[d];
+      const e0 = Math.abs(n0 - p[0]); if (e0 > 0.72) continue;
+      const e1 = Math.abs(n1 - p[1]); if (e1 > 0.72) continue;
+      const e2 = Math.abs(n2 - p[2]); if (e2 > 0.72) continue;
+      const e3 = Math.abs(n3 - p[3]); if (e3 > 0.72) continue;
+      const es = e0 + e1 + e2 + e3;
+      if (es < be) { be = es; bd = d; }
     }
-    if (localCameraScanner) {
-      try { await localCameraScanner.stop(); localCameraScanner.clear(); } catch (_) {}
-      localCameraScanner = null;
+    return [bd, be];
+  }
+
+  function _decode1DDir(srcArr, n, radius) {
+    const g = new Float32Array(n);
+    if (radius === 1 && n > 4) {
+      g[0] = srcArr[0]; g[n - 1] = srcArr[n - 1];
+      for (let i = 1; i < n - 1; i++) {
+    const v = 2.4 * srcArr[i] - 0.7 * (srcArr[i - 1] + srcArr[i + 1]);
+    g[i] = v < 0 ? 0 : (v > 255 ? 255 : v);
+      }
+    } else if (radius === 2 && n > 6) {
+      g[0] = srcArr[0]; g[1] = srcArr[1]; g[n - 2] = srcArr[n - 2]; g[n - 1] = srcArr[n - 1];
+      for (let i = 2; i < n - 2; i++) {
+    const v = 2.8 * srcArr[i] - 0.9 * (srcArr[i - 2] + srcArr[i + 2]);
+    g[i] = v < 0 ? 0 : (v > 255 ? 255 : v);
+      }
+    } else {
+      for (let i = 0; i < n; i++) g[i] = srcArr[i];
     }
-    openModal('localCameraModal');
-    const fb = document.getElementById('localCameraFeedback');
-    fb.textContent = 'جاري تشغيل الكاميرا...';
 
-    try {
-      localCameraScanner = new Html5Qrcode('localCameraReader', {
-        verbose: false,
-        formatsToSupport: [
-          Html5QrcodeSupportedFormats.EAN_13,
-          Html5QrcodeSupportedFormats.EAN_8,
-          Html5QrcodeSupportedFormats.UPC_A,
-          Html5QrcodeSupportedFormats.UPC_E,
-          Html5QrcodeSupportedFormats.CODE_128,
-          Html5QrcodeSupportedFormats.CODE_39,
-          Html5QrcodeSupportedFormats.CODE_93,
-          Html5QrcodeSupportedFormats.ITF,
-          Html5QrcodeSupportedFormats.QR_CODE
-        ],
-        experimentalFeatures: { useBarCodeDetectorIfSupported: true }
-      });
+    let rMin = 255, rMax = 0;
+    for (let i = 0; i < n; i++) { if (g[i] < rMin) rMin = g[i]; if (g[i] > rMax) rMax = g[i]; }
+    const rowSpan = rMax - rMin;
+    if (rowSpan < 18) return null;
+    const minLocalSpan = Math.max(18, rowSpan * 0.22);
 
-      const onDecoded = (decodedText) => {
-        if (localCamCooling) return;
-        const code = String(decodedText || '').trim();
-        if (!code) return;
-        localCamCooling = true;
+    const halfW = Math.max(14, (n / 12) | 0);
+    const diff = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const lo = i > halfW ? i - halfW : 0;
+      const hi = i + halfW < n ? i + halfW : n - 1;
+      let mn = 255, mx = 0;
+      for (let k = lo; k <= hi; k += 2) {
+    const v = g[k];
+    if (v < mn) mn = v;
+    if (v > mx) mx = v;
+      }
+      const th = (mx - mn) >= minLocalSpan ? 0.5 * (mn + mx) : (mn - 10);
+      diff[i] = th - g[i];
+    }
 
-        if (document.getElementById('productModal')?.classList.contains('open')) {
-          document.getElementById('prodBarcode').value = code;
-          fb.textContent = `✓ تم قراءة الباركود: ${code}`;
-          closeLocalCameraModal();
-          document.getElementById('prodName')?.focus();
-          toast(`✅ تم مسح الباركود: ${code}`);
-        } else if (document.getElementById('purchaseModal')?.classList.contains('open')) {
-          fb.textContent = `✓ تم مسح: ${code}`;
-          closeLocalCameraModal();
-          lookupPurchaseBarcode(code);
-        } else if (currentActiveTab === 'opening') {
-          fb.textContent = `✓ تم مسح: ${code}`;
-          closeLocalCameraModal();
-          fillOpeningFormByBarcode(code, 1);
-        } else if (state.isOwner && (currentActiveTab === 'audit' || currentActiveTab === 'warehouse')) {
-          fb.textContent = `✓ تم مسح: ${code}`;
-          closeLocalCameraModal();
-          const pFound = state.products.find(x => x.barcode === code);
-          if (pFound) {
-            if (currentActiveTab === 'warehouse') openQuickAuditModal(pFound);
-            else openAuditProductForCount(pFound);
-            toast(`📋 تم فتح «${pFound.name}» — أدخل العدد الموجود الآن`);
-          } else {
-            toast(`الباركود (${code}) غير مسجّل في المستودع`, 'err');
-          }
-        } else {
-          const p = state.products.find(x => x.barcode === code);
-          if (p) {
-            if (isWeightedProduct(p)) {
-              closeLocalCameraModal();
-              openWeightCalcModal(p, null);
-              toast(`مادة موزونة: ${p.name} — أدخل الوزن أو المبلغ`);
-            } else {
-              addToCart(p, 1);
-              fb.textContent = `✓ أُضيفت: ${p.name} (${fmt(getProductActivePrice(p))})`;
-              toast(`تم مسح: ${p.name}`);
-            }
-          } else {
-            fb.textContent = `✗ باركود غير مسجّل: ${code}`;
-            if (state.isOwner) {
-              closeLocalCameraModal();
-              openProductModal(null, code);
-              toast(`باركود جديد (${code}) — تم فتح الإضافة السريعة`, 'warn');
-            } else {
-              toast(`باركود غير مسجّل: ${code}`, 'err');
-            }
-          }
+    const cDark = [];
+    const cLen = [];
+    let curDark = diff[0] > 0;
+    let startPos = 0.0;
+    for (let i = 1; i < n; i++) {
+      const isDark = diff[i] > 0;
+      if (isDark !== curDark) {
+    const d0 = Math.abs(diff[i - 1]);
+    const d1 = Math.abs(diff[i]);
+    const pos = (i - 1) + d0 / (d0 + d1 + 1e-6);
+    cDark.push(curDark);
+    cLen.push(pos - startPos);
+    startPos = pos;
+    curDark = isDark;
+      }
+    }
+    cDark.push(curDark);
+    cLen.push((n - 1) - startPos);
+
+    const m = cLen.length;
+    for (let idx0 = 1; idx0 < m - 42; idx0++) {
+      if (!cDark[idx0]) continue;
+      const g1 = cLen[idx0], g2 = cLen[idx0 + 1], g3 = cLen[idx0 + 2];
+      const u = (g1 + g2 + g3) / 3.0;
+      if (u < 0.8) continue;
+      if (Math.abs(g1 - u) > u * 0.75 || Math.abs(g2 - u) > u * 0.75 || Math.abs(g3 - u) > u * 0.75) continue;
+      if (cDark[idx0 - 1] || cLen[idx0 - 1] < u * 1.75) continue;
+
+      // 1) EAN-13 / UPC-A (59 runs)
+      if (idx0 + 60 <= m && !cDark[idx0 + 59] && cLen[idx0 + 59] >= u * 1.75) {
+    const mu = (cLen[idx0+27] + cLen[idx0+28] + cLen[idx0+29] + cLen[idx0+30] + cLen[idx0+31]) / 5.0;
+    const eu = (cLen[idx0+56] + cLen[idx0+57] + cLen[idx0+58]) / 3.0;
+    if (mu > 0.5 * u && mu < 1.85 * u && eu > 0.5 * u && eu < 1.85 * u &&
+        Math.abs(cLen[idx0+27]-mu) < mu*0.82 && Math.abs(cLen[idx0+28]-mu) < mu*0.82 &&
+        Math.abs(cLen[idx0+29]-mu) < mu*0.82 && Math.abs(cLen[idx0+30]-mu) < mu*0.82 &&
+        Math.abs(cLen[idx0+31]-mu) < mu*0.82 &&
+        Math.abs(cLen[idx0+56]-eu) < eu*0.82 && Math.abs(cLen[idx0+57]-eu) < eu*0.82 &&
+        Math.abs(cLen[idx0+58]-eu) < eu*0.82) {
+      const digits = new Int8Array(13);
+      let par = '', ok = true;
+      for (let j = 0; j < 6; j++) {
+        const o = idx0 + 3 + j * 4;
+        const [dl, el] = _matchRun4(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _L_RUNS);
+        const [dg, eg] = _matchRun4(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _G_RUNS);
+        if (dl === -1 && dg === -1) { ok = false; break; }
+        if (el <= eg) { digits[j + 1] = dl; par += 'L'; }
+        else { digits[j + 1] = dg; par += 'G'; }
+      }
+      if (ok && Object.prototype.hasOwnProperty.call(_PARITY, par)) {
+        digits[0] = _PARITY[par];
+        for (let j = 0; j < 6; j++) {
+      const o = idx0 + 32 + j * 4;
+      const [dr] = _matchRun4(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _R_RUNS);
+      if (dr === -1) { ok = false; break; }
+      digits[j + 7] = dr;
         }
-        setTimeout(() => { localCamCooling = false; }, 1200);
-      };
-
-      const scanOpts = {
-        fps: 12,
-        qrbox: (vw, vh) => ({ width: Math.min(280, Math.floor(vw * 0.85)), height: Math.min(140, Math.floor(vh * 0.55)) }),
-        disableFlip: false
-      };
-
-      try {
-        await localCameraScanner.start({ facingMode: 'environment' }, scanOpts, onDecoded);
-      } catch (_) {
-        try {
-          await localCameraScanner.start({ facingMode: 'user' }, scanOpts, onDecoded);
-        } catch (__) {
-          const cams = await Html5Qrcode.getCameras();
-          if (!cams || !cams.length) throw new Error('no_camera');
-          await localCameraScanner.start(cams[0].id, scanOpts, onDecoded);
+        if (ok) {
+      let sumOdd = 0, sumEven = 0;
+      for (let k = 0; k < 12; k++) { if (k & 1) sumEven += digits[k]; else sumOdd += digits[k]; }
+      const chk = (10 - ((sumOdd + 3 * sumEven) % 10)) % 10;
+      if (chk === digits[12]) {
+        let s = ''; for (let k = 0; k < 13; k++) s += digits[k];
+        return s;
+      }
         }
       }
-      fb.textContent = '📷 وجّه الكاميرا نحو باركود المنتج...';
+    }
+      }
+
+      // 2) EAN-8 (43 runs)
+      if (idx0 + 44 <= m && !cDark[idx0 + 43] && cLen[idx0 + 43] >= u * 1.75) {
+    const mu = (cLen[idx0+19] + cLen[idx0+20] + cLen[idx0+21] + cLen[idx0+22] + cLen[idx0+23]) / 5.0;
+    const eu = (cLen[idx0+40] + cLen[idx0+41] + cLen[idx0+42]) / 3.0;
+    if (mu > 0.5 * u && mu < 1.85 * u && eu > 0.5 * u && eu < 1.85 * u &&
+        Math.abs(cLen[idx0+19]-mu) < mu*0.82 && Math.abs(cLen[idx0+21]-mu) < mu*0.82 &&
+        Math.abs(cLen[idx0+40]-eu) < eu*0.82 && Math.abs(cLen[idx0+42]-eu) < eu*0.82) {
+      const digits = new Int8Array(8);
+      let ok = true;
+      for (let j = 0; j < 4; j++) {
+        const o = idx0 + 3 + j * 4;
+        const [dl] = _matchRun4(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _L_RUNS);
+        if (dl === -1) { ok = false; break; }
+        digits[j] = dl;
+      }
+      if (ok) {
+        for (let j = 0; j < 4; j++) {
+      const o = idx0 + 24 + j * 4;
+      const [dr] = _matchRun4(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _R_RUNS);
+      if (dr === -1) { ok = false; break; }
+      digits[j + 4] = dr;
+        }
+      }
+      if (ok) {
+        let sumOdd = 0, sumEven = 0;
+        for (let k = 0; k < 7; k++) { if (k & 1) sumEven += digits[k]; else sumOdd += digits[k]; }
+        const chk = (10 - ((3 * sumOdd + sumEven) % 10)) % 10;
+        if (chk === digits[7]) {
+      let s = ''; for (let k = 0; k < 8; k++) s += digits[k];
+      return s;
+        }
+      }
+    }
+      }
+    }
+    return null;
+  }
+
+  function decode1DFromImageData(imgData, heavy = false) {
+    const { data, width: w, height: h } = imgData;
+    if (w < 120 || h < 12) return null;
+    const fracs = heavy
+      ? [0.12, 0.20, 0.28, 0.36, 0.44, 0.50, 0.56, 0.64, 0.72, 0.80, 0.88]
+      : [0.20, 0.32, 0.44, 0.50, 0.56, 0.68, 0.80];
+    const row = new Float32Array(w);
+    const rev = new Float32Array(w);
+    const votes = Object.create(null);
+
+    for (let fi = 0; fi < fracs.length; fi++) {
+      const cy = Math.max(2, Math.min(h - 3, Math.floor(h * fracs[fi])));
+      // متوسط 5 صفوف متجاورة لإزالة تشويش حساسات الكاميرات الضعيفة
+      for (let x = 0; x < w; x++) {
+    let acc = 0;
+    for (let dy = -2; dy <= 2; dy++) {
+      const p = ((cy + dy) * w + x) << 2;
+      acc += 0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2];
+    }
+    const lum = acc * 0.2;
+    row[x] = lum;
+    rev[w - 1 - x] = lum;
+      }
+      const hit = _decode1DDir(row, w, 1) || _decode1DDir(rev, w, 1)
+       || _decode1DDir(row, w, 2) || _decode1DDir(rev, w, 2)
+       || _decode1DDir(row, w, 0) || _decode1DDir(rev, w, 0);
+      if (hit) {
+    votes[hit] = (votes[hit] || 0) + 1;
+    if (votes[hit] >= 2) return hit;
+      }
+    }
+    return null;
+  }
+
+  // تحسين التباين والحدة للكانفس (يسرّع BarcodeDetector وQuagga2 على الكاميرات الضعيفة)
+  function enhanceCanvasForLowRes(ctx, w, h) {
+    const img = ctx.getImageData(0, 0, w, h);
+    const d = img.data;
+    const len = w * h;
+    const gray = new Uint8Array(len);
+    let mn = 255, mx = 0;
+    for (let i = 0, p = 0; i < len; i++, p += 4) {
+      const lum = (d[p] * 77 + d[p + 1] * 150 + d[p + 2] * 29) >> 8;
+      gray[i] = lum;
+      if ((i & 7) === 0) { if (lum < mn) mn = lum; if (lum > mx) mx = lum; }
+    }
+    const span = Math.max(20, mx - mn);
+    const scale = 255.0 / span;
+    for (let y = 0; y < h; y++) {
+      const rowOff = y * w;
+      for (let x = 0; x < w; x++) {
+    const idx = rowOff + x;
+    let v = (gray[idx] - mn) * scale;
+    if (x > 0 && x < w - 1) {
+      const l = (gray[idx - 1] - mn) * scale;
+      const r = (gray[idx + 1] - mn) * scale;
+      v = 2.0 * v - 0.5 * (l + r);
+    }
+    const c = v < 0 ? 0 : (v > 255 ? 255 : v | 0);
+    const p = idx << 2;
+    d[p] = d[p + 1] = d[p + 2] = c;
+    d[p + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return img;
+  }
+
+
+  async function setLocalCamZoom(val) {
+    localCamZoomVal = Number(val || 1);
+    const v = document.getElementById('localCamVideo');
+    if (localCamTrack && localCamHwZoom) {
+      try {
+        const caps = localCamTrack.getCapabilities();
+        const z = Math.max(caps.zoom.min, Math.min(caps.zoom.max, localCamZoomVal));
+        await localCamTrack.applyConstraints({ advanced: [{ zoom: z }] });
+      } catch (_) {}
+      if (v) v.style.transform = '';
+    } else if (v) {
+      v.style.transform = localCamZoomVal > 1 ? `scale(${Math.min(localCamZoomVal, 2.2)})` : '';
+    }
+  }
+
+  async function toggleLocalCamTorch() {
+    if (!localCamTrack) return;
+    try {
+      localCamTorchOn = !localCamTorchOn;
+      await localCamTrack.applyConstraints({ advanced: [{ torch: localCamTorchOn }] });
+      const b = document.getElementById('localCamTorchBtn');
+      if (b) b.textContent = localCamTorchOn ? '🔦 مطفأ' : '🔦 فلاش';
+    } catch (_) { localCamTorchOn = false; }
+  }
+
+  async function openLocalCameraModal() {
+    await closeLocalCameraModal(true);
+    openModal('localCameraModal');
+    const fb = document.getElementById('localCameraFeedback');
+    fb.textContent = 'جاري تشغيل محرك المسح السريع (تيربو)...';
+
+    const onDecoded = (decodedText) => {
+      if (localCamCooling) return;
+      const code = String(decodedText || '').trim();
+      if (!code) return;
+      localCamCooling = true;
+
+      if (document.getElementById('productModal')?.classList.contains('open')) {
+        document.getElementById('prodBarcode').value = code;
+        fb.textContent = `✓ تم قراءة الباركود: ${code}`;
+        closeLocalCameraModal();
+        document.getElementById('prodName')?.focus();
+        toast(`✅ تم مسح الباركود: ${code}`);
+      } else if (document.getElementById('purchaseModal')?.classList.contains('open')) {
+        fb.textContent = `✓ تم مسح: ${code}`;
+        closeLocalCameraModal();
+        lookupPurchaseBarcode(code);
+      } else if (currentActiveTab === 'opening') {
+        fb.textContent = `✓ تم مسح: ${code}`;
+        closeLocalCameraModal();
+        fillOpeningFormByBarcode(code, 1);
+      } else if (state.isOwner && (currentActiveTab === 'audit' || currentActiveTab === 'warehouse')) {
+        fb.textContent = `✓ تم مسح: ${code}`;
+        closeLocalCameraModal();
+        const pFound = state.products.find(x => x.barcode === code);
+        if (pFound) {
+          if (currentActiveTab === 'warehouse') openQuickAuditModal(pFound);
+          else openAuditProductForCount(pFound);
+          toast(`📋 تم فتح «${pFound.name}» — أدخل العدد الموجود الآن`);
+        } else {
+          toast(`الباركود (${code}) غير مسجّل في المستودع`, 'err');
+        }
+      } else {
+        const p = state.products.find(x => x.barcode === code);
+        if (p) {
+          if (isWeightedProduct(p)) {
+            closeLocalCameraModal();
+            openWeightCalcModal(p, null);
+            toast(`مادة موزونة: ${p.name} — أدخل الوزن أو المبلغ`);
+          } else {
+            addToCart(p, 1);
+            fb.textContent = `✓ أُضيفت: ${p.name} (${fmt(getProductActivePrice(p))})`;
+            toast(`تم مسح: ${p.name}`);
+          }
+        } else {
+          fb.textContent = `✗ باركود غير مسجّل: ${code}`;
+          if (state.isOwner) {
+            closeLocalCameraModal();
+            openProductModal(null, code);
+            toast(`باركود جديد (${code}) — تم فتح الإضافة السريعة`, 'warn');
+          } else {
+            toast(`باركود غير مسجّل: ${code}`, 'err');
+          }
+        }
+      }
+      setTimeout(() => { localCamCooling = false; }, 1100);
+    };
+
+    try {
+      const tries = [
+        { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
+        { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+        { video: { facingMode: 'environment' }, audio: false },
+        { video: true, audio: false }
+      ];
+      for (const c of tries) {
+        try { localCamStream = await navigator.mediaDevices.getUserMedia(c); break; } catch (_) {}
+      }
+      if (!localCamStream) throw new Error('no_camera');
+
+      localCamTrack = localCamStream.getVideoTracks()[0] || null;
+      const caps = localCamTrack?.getCapabilities ? localCamTrack.getCapabilities() : {};
+      if (localCamTrack && localCamTrack.applyConstraints && caps.focusMode?.includes('continuous')) {
+        localCamTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+      }
+      localCamHwZoom = !!(caps.zoom && caps.zoom.max > 1.05);
+      const tBtn = document.getElementById('localCamTorchBtn');
+      if (tBtn) { tBtn.disabled = !caps.torch; tBtn.textContent = '🔦 فلاش'; }
+      localCamTorchOn = false;
+
+      const vid = document.getElementById('localCamVideo');
+      vid.srcObject = localCamStream;
+      await vid.play();
+      await setLocalCamZoom(1.5);
+
+      localCamDetector = null;
+      if ('BarcodeDetector' in window) {
+        try {
+          const sup = await window.BarcodeDetector.getSupportedFormats();
+          const fmts = ['ean_13','ean_8','upc_a','upc_e','code_128','code_39','qr_code'].filter(f => sup.includes(f));
+          if (fmts.length) localCamDetector = new window.BarcodeDetector({ formats: fmts });
+        } catch (_) {}
+      }
+      if (!localCamCanvas) {
+        localCamCanvas = document.createElement('canvas');
+        localCamCtx = localCamCanvas.getContext('2d', { willReadFrequently: true });
+      }
+      fb.textContent = '⚡ وجّه الباركود على الخط الأحمر...';
+
+      let busy = false, lastT = 0;
+      localCamFrameIdx = 0;
+      const tick = (ts) => {
+        if (!localCamStream) return;
+        if (!busy && vid.readyState >= 2 && (ts - lastT) >= 75) {
+          lastT = ts; busy = true; localCamFrameIdx++;
+          (async () => {
+            const vw = vid.videoWidth, vh = vid.videoHeight;
+            if (!vw || !vh) return;
+            const dz = (!localCamHwZoom && localCamZoomVal > 1) ? Math.min(localCamZoomVal, 2.2) : 1;
+            const cw = Math.floor((vw * 0.88) / dz), ch = Math.floor((vh * 0.38) / dz);
+            const sx = ((vw - cw) / 2) | 0, sy = ((vh - ch) / 2) | 0;
+            const tw = Math.min(640, Math.max(320, cw));
+            const th = Math.max(70, Math.round(tw * (ch / Math.max(1, cw))));
+            if (localCamCanvas.width !== tw || localCamCanvas.height !== th) {
+              localCamCanvas.width = tw; localCamCanvas.height = th;
+            }
+            localCamCtx.drawImage(vid, sx, sy, cw, ch, 0, 0, tw, th);
+            const hit1d = decode1DFromImageData(localCamCtx.getImageData(0, 0, tw, th), false);
+            if (hit1d) { onDecoded(hit1d); return; }
+            if (localCamDetector) {
+              try {
+                const src = (localCamFrameIdx % 2 === 0) ? (enhanceCanvasForLowRes(localCamCtx, tw, th), localCamCanvas) : vid;
+                const res = await localCamDetector.detect(src);
+                if (res && res[0]?.rawValue) { onDecoded(res[0].rawValue); return; }
+              } catch (_) {}
+            }
+            if (window.Quagga && !localCamQuaggaBusy && (localCamFrameIdx % 4 === 0)) {
+              localCamQuaggaBusy = true;
+              enhanceCanvasForLowRes(localCamCtx, tw, th);
+              try {
+                window.Quagga.decodeSingle({
+                  src: localCamCanvas.toDataURL('image/jpeg', 0.86),
+                  numOfWorkers: 0, locate: true,
+                  inputStream: { size: tw },
+                  decoder: { readers: ['ean_reader','ean_8_reader','upc_reader','code_128_reader','code_39_reader'] }
+                }, (r) => {
+                  localCamQuaggaBusy = false;
+                  if (r?.codeResult?.code) onDecoded(r.codeResult.code);
+                });
+              } catch (_) { localCamQuaggaBusy = false; }
+            }
+          })().catch(() => {}).finally(() => { busy = false; });
+        }
+        localCamRaf = requestAnimationFrame(tick);
+      };
+      localCamRaf = requestAnimationFrame(tick);
     } catch (err) {
       fb.textContent = 'تعذّر تشغيل الكاميرا — امنح صلاحية الكاميرا في المتصفح وتأكد أن الرابط يبدأ بـ HTTPS';
     }
   }
 
-  async function closeLocalCameraModal() {
+  async function closeLocalCameraModal(keepModal = false) {
+    if (localCamRaf) { cancelAnimationFrame(localCamRaf); localCamRaf = null; }
+    if (localCamStream) {
+      try { localCamStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+      localCamStream = null; localCamTrack = null;
+    }
+    const vid = document.getElementById('localCamVideo');
+    if (vid) { vid.srcObject = null; vid.style.transform = ''; }
     if (localCameraScanner) {
       try { await localCameraScanner.stop(); localCameraScanner.clear(); } catch (_) {}
       localCameraScanner = null;
     }
-    closeModal('localCameraModal');
+    if (!keepModal) closeModal('localCameraModal');
   }
 
   // --- تسجيل Service Worker وتثبيت التطبيق (PWA) ---
