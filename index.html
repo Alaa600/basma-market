@@ -2297,6 +2297,69 @@
       font-weight: 800;
     }
 
+
+    /* ========================================================================
+       v30 — نظام الوحدات المتعددة (طرد / علبة / قطعة) والأوزان (كغ / غرام)
+       ======================================================================== */
+    .unit-pack-card {
+      background: linear-gradient(135deg, rgba(0, 120, 212, 0.12), rgba(56, 189, 248, 0.06));
+      border: 1.5px solid rgba(56, 189, 248, 0.36);
+      border-radius: 14px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .unit-split-preview {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      background: var(--input-bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .usp-cell { display: flex; flex-direction: column; gap: 3px; }
+    .usp-lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .usp-val { font-size: 14px; font-weight: 800; color: var(--success-text); font-family: 'Plus Jakarta Sans', 'Tajawal', sans-serif; }
+    .usp-cell.accent .usp-val { color: var(--blue-accent); }
+    .usp-cell.warn .usp-val { color: var(--warning-text); }
+    .purch-unit-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 0.85fr 1fr auto;
+      gap: 8px;
+      align-items: end;
+      margin-bottom: 10px;
+    }
+    .cart-unit-pills {
+      display: inline-flex;
+      gap: 4px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+    .cart-unit-pill {
+      padding: 2px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.14s ease;
+    }
+    .cart-unit-pill:hover { border-color: var(--blue-accent); color: var(--text); }
+    .cart-unit-pill.active {
+      background: var(--primary);
+      border-color: transparent;
+      color: #fff;
+    }
+    @media (max-width: 820px) {
+      .purch-unit-grid { grid-template-columns: 1fr 1fr; }
+      .unit-split-preview { grid-template-columns: 1fr; }
+    }
+
   </style>
 </head>
 <body>
@@ -3504,8 +3567,21 @@
               </select>
             </div>
             <div>
-              <label>الوحدة</label>
-              <input id="openUnit" type="text" value="قطعة" oninput="autoCheckWeighted('openUnit','openIsWeighted')" />
+              <label>الوحدة (قطعة / علبة / طرد / كغ)</label>
+              <select id="openUnit" onchange="autoCheckWeighted('openUnit','openIsWeighted')">
+                <option value="قطعة">🔹 قطعة</option>
+                <option value="علبة">🗃️ علبة</option>
+                <option value="طرد">📦 طرد</option>
+                <option value="كغ">⚖️ كيلو غرام (كغ / غرام)</option>
+              </select>
+            </div>
+            <div>
+              <label>عدد العلب في الطرد</label>
+              <input id="openBoxesPerPack" type="number" min="1" step="any" value="1" />
+            </div>
+            <div>
+              <label>عدد القطع في العلبة</label>
+              <input id="openPiecesPerBox" type="number" min="1" step="any" value="1" />
             </div>
             <div class="full">
               <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; color:var(--text); margin:0;">
@@ -4541,9 +4617,9 @@
   </div>
 </div>
 
-<!-- 2. إضافة / تعديل مادة -->
+<!-- 2. إضافة / تعديل مادة (يدعم: قطعة / علبة / طرد + كغ / غرام) -->
 <div id="productModal" class="modal-backdrop">
-  <div class="modal">
+  <div class="modal" style="max-width:680px;">
     <div class="modal-header">
       <h3 id="productModalTitle">إضافة مادة جديدة</h3>
       <button class="btn btn-sm" onclick="closeModal('productModal')">إغلاق</button>
@@ -4572,22 +4648,78 @@
           <option value="منظفات">منظفات</option>
         </select>
       </div>
-      <div><label>وحدة القياس (اكتب «كغ» للموزونات)</label><input id="prodUnit" type="text" value="قطعة" oninput="autoCheckWeighted('prodUnit','prodIsWeighted')" /></div>
+      <div>
+        <label>وحدة القياس الأساسية</label>
+        <select id="prodUnitSelect" onchange="onProdUnitSelectChange()">
+          <option value="قطعة">🔹 قطعة (عدد — يدعم علبة وطرد)</option>
+          <option value="علبة">🗃️ علبة (عدد — يدعم طرد)</option>
+          <option value="طرد">📦 طرد (عدد)</option>
+          <option value="كغ">⚖️ كيلو غرام (كغ / غرام — للموزونات)</option>
+        </select>
+        <input id="prodUnit" type="hidden" value="قطعة" />
+      </div>
+
       <div class="full">
         <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; color:var(--text); margin:0;">
-          <input id="prodIsWeighted" type="checkbox" style="width:auto; min-height:auto;" />
-          ⚖️ مادة تُباع بالوزن (تفتح حاسبة الوزن والمبلغ تلقائياً في نقطة البيع)
+          <input id="prodIsWeighted" type="checkbox" style="width:auto; min-height:auto;" onchange="toggleProdUnitMode()" />
+          ⚖️ مادة تُباع بالوزن (كيلو غرام / غرام — تفتح حاسبة الوزن والمبلغ تلقائياً في الكاشير)
         </label>
       </div>
+
+      <!-- صندوق التعبئة والوحدات المتعددة (للمواد بالعدد: طرد -> علب -> قطع) -->
+      <div id="prodPackagingBox" class="full unit-pack-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:13.5px; color:var(--text);">📦 تعبئة المادة (طرد / علبة / قطعة — للتقسيم التلقائي عند الشراء والبيع)</strong>
+          <span id="prodPackSummaryTag" class="tag tag-ok">1 طرد = 1 علبة = 1 قطعة</span>
+        </div>
+        <div class="form-grid" style="gap:10px;">
+          <div>
+            <label>عدد العلب في الطرد الواحد</label>
+            <input id="prodBoxesPerPack" type="number" inputmode="decimal" min="1" step="any" value="1" oninput="updateProdPackCalc()" />
+          </div>
+          <div>
+            <label>عدد القطع في العلبة الواحدة</label>
+            <input id="prodPiecesPerBox" type="number" inputmode="decimal" min="1" step="any" value="1" oninput="updateProdPackCalc()" />
+          </div>
+          <div class="full">
+            <label style="color:var(--blue-accent);">⚡ حاسبة سريعة: أدخل سعر الطرد هنا ليُقسّم تلقائياً على العلب والقطع (اختياري)</label>
+            <input id="prodQuickPackCost" type="number" inputmode="decimal" min="0" step="any" placeholder="مثال: 10 — يتقسّم تلقائياً على عدد العلب والقطع ويملأ سعر التكلفة" oninput="applyProdQuickPackCost()" />
+          </div>
+        </div>
+        <div id="prodPackCostSplitPreview" class="unit-split-preview" style="display:none;">
+          <div class="usp-cell accent"><span class="usp-lbl">سعر الطرد</span><span id="prodSplitPackVal" class="usp-val">0</span></div>
+          <div class="usp-cell warn"><span class="usp-lbl">سعر العلبة تلقائياً</span><span id="prodSplitBoxVal" class="usp-val">0</span></div>
+          <div class="usp-cell"><span class="usp-lbl">سعر القطعة تلقائياً</span><span id="prodSplitPieceVal" class="usp-val">0</span></div>
+        </div>
+      </div>
+
+      <!-- شريط معاينة الأوزان (للمواد بالوزن: كغ / غرام) -->
+      <div id="prodWeightInfoBox" class="full unit-pack-card" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <strong style="font-size:13.5px;">⚖️ وحدة الوزن: 1 كيلو غرام (كغ) = 1,000 غرام (غ)</strong>
+          <span class="tag tag-purple">الأسعار أدناه لكل 1 كيلو غرام</span>
+        </div>
+        <div class="unit-split-preview">
+          <div class="usp-cell accent"><span class="usp-lbl">تكلفة 100 غرام</span><span id="prodWeightCost100g" class="usp-val">0</span></div>
+          <div class="usp-cell"><span class="usp-lbl">مبيع 100 غرام</span><span id="prodWeightSell100g" class="usp-val">0</span></div>
+          <div class="usp-cell warn"><span class="usp-lbl">مبيع 250 غ (ربع كيلو)</span><span id="prodWeightSell250g" class="usp-val">0</span></div>
+        </div>
+      </div>
+
       <div class="full" id="prodSerialPreviewWrap" style="margin-bottom:-4px;">
         <span class="serial-pill" id="prodSerialPreview">الرقم التسلسلي: يُولّد تلقائياً</span>
       </div>
-      <div><label>سعر التكلفة</label><input id="prodCost" type="number" inputmode="decimal" min="0" step="any" placeholder="اكتب السعر..." /></div>
-      <div><label>سعر الجملة</label><input id="prodWholesale" type="number" inputmode="decimal" min="0" step="any" placeholder="اكتب السعر..." /></div>
-      <div><label>سعر المفرّق (للزبون)</label><input id="prodSell" type="number" inputmode="decimal" min="0" step="any" placeholder="اكتب السعر..." /></div>
-      <div id="prodQtyWrap"><label id="prodQtyLabel">الرصيد الافتتاحي</label><input id="prodQty" type="number" inputmode="decimal" min="0" step="any" placeholder="0" /></div>
+      <div><label id="prodCostLabel">سعر التكلفة (للقطعة الواحدة)</label><input id="prodCost" type="number" inputmode="decimal" min="0" step="any" placeholder="اكتب السعر..." oninput="updateProdPackCalc()" /></div>
+      <div><label id="prodWholesaleLabel">سعر الجملة (للوحدة الأساسية)</label><input id="prodWholesale" type="number" inputmode="decimal" min="0" step="any" placeholder="اكتب السعر..." /></div>
+      <div><label id="prodSellLabel">سعر المفرّق للزبون (للوحدة الأساسية)</label><input id="prodSell" type="number" inputmode="decimal" min="0" step="any" placeholder="اكتب السعر..." oninput="updateProdPackCalc()" /></div>
+      <div id="prodQtyWrap"><label id="prodQtyLabel">الرصيد الافتتاحي (بالوحدة الأساسية)</label><input id="prodQty" type="number" inputmode="decimal" min="0" step="any" placeholder="0" /></div>
+
+      <!-- أسعار بيع العلبة والطرد الاختيارية (تظهر للمواد بالعدد عند وجود تعبئة) -->
+      <div id="prodBoxSellWrap" style="display:none;"><label>سعر بيع العلبة الكاملة (اختياري)</label><input id="prodBoxSell" type="number" inputmode="decimal" min="0" step="any" placeholder="تلقائي = القطعة × العدد" /></div>
+      <div id="prodPackSellWrap" style="display:none;"><label>سعر بيع الطرد الكامل (اختياري)</label><input id="prodPackSell" type="number" inputmode="decimal" min="0" step="any" placeholder="تلقائي = العلب × السعر" /></div>
+
       <div><label>الحد الأدنى للتنبيه</label><input id="prodMin" type="number" inputmode="decimal" min="0" step="any" value="5" /></div>
-      <div class="full"><label>تاريخ الصلاحية (اختياري)</label><input id="prodExpiry" type="date" /></div>
+      <div><label>تاريخ الصلاحية (اختياري)</label><input id="prodExpiry" type="date" /></div>
     </div>
     <button id="saveProdBtn" class="btn btn-success" style="width:100%; margin-top:16px;" onclick="saveProduct()">حفظ المادة</button>
   </div>
@@ -4627,16 +4759,61 @@
       </div>
     </div>
 
-    <div class="inline-add-row">
-      <div><label>المادة</label><select id="purchProdSelect" onchange="syncPurchItemCost()"></select></div>
-      <div><label>العدد / الكمية المشتراة</label><input id="purchItemQty" type="number" min="0.001" step="any" value="1" onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('purchItemCost').focus();}" /></div>
-      <div><label>سعر الشراء (التكلفة)</label><input id="purchItemCost" type="number" inputmode="decimal" min="0" step="any" placeholder="0" onkeydown="if(event.key==='Enter'){event.preventDefault(); addPurchaseDraftItem();}" /></div>
+    <div class="purch-unit-grid">
+      <div>
+        <label>المادة</label>
+        <select id="purchProdSelect" onchange="syncPurchItemCost()"></select>
+      </div>
+      <div>
+        <label>وحدة الشراء</label>
+        <select id="purchUnitMode" onchange="onPurchUnitModeChange()">
+          <option value="pack">📦 طرد</option>
+          <option value="box">🗃️ علبة</option>
+          <option value="piece" selected>🔹 قطعة</option>
+        </select>
+      </div>
+      <div>
+        <label id="purchQtyLabel">العدد</label>
+        <input id="purchItemQty" type="number" min="0.001" step="any" value="1" oninput="updatePurchSplitPreview()" onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('purchItemCost').focus();}" />
+      </div>
+      <div>
+        <label id="purchCostLabel">سعر الوحدة</label>
+        <input id="purchItemCost" type="number" inputmode="decimal" min="0" step="any" placeholder="0" oninput="updatePurchSplitPreview()" onkeydown="if(event.key==='Enter'){event.preventDefault(); addPurchaseDraftItem();}" />
+      </div>
       <button class="btn btn-primary" onclick="addPurchaseDraftItem()">+ إضافة</button>
+    </div>
+
+    <!-- حقول تقسيم الطرد / العلبة / الغرام التلقائي في فاتورة الشراء -->
+    <div id="purchPackCalcBox" class="unit-pack-card" style="margin-bottom:12px; display:none;">
+      <div id="purchPackInputsRow" class="form-grid" style="gap:10px;">
+        <div id="purchBoxesPerPackWrap">
+          <label>📦 عدد العلب في الطرد الواحد</label>
+          <input id="purchBoxesPerPack" type="number" inputmode="decimal" min="1" step="any" value="1" oninput="updatePurchSplitPreview()" />
+        </div>
+        <div id="purchPiecesPerBoxWrap">
+          <label>🗃️ عدد القطع في العلبة الواحدة</label>
+          <input id="purchPiecesPerBox" type="number" inputmode="decimal" min="1" step="any" value="1" oninput="updatePurchSplitPreview()" />
+        </div>
+      </div>
+      <div class="unit-split-preview">
+        <div class="usp-cell accent">
+          <span id="purchSplitLbl1" class="usp-lbl">سعر العلبة تلقائياً</span>
+          <span id="purchSplitVal1" class="usp-val">0</span>
+        </div>
+        <div class="usp-cell">
+          <span id="purchSplitLbl2" class="usp-lbl">سعر القطعة تلقائياً</span>
+          <span id="purchSplitVal2" class="usp-val">0</span>
+        </div>
+        <div class="usp-cell warn">
+          <span id="purchSplitLbl3" class="usp-lbl">إجمالي الكمية للمستودع</span>
+          <span id="purchSplitVal3" class="usp-val">0</span>
+        </div>
+      </div>
     </div>
 
     <div class="table-wrap">
       <table>
-        <thead><tr><th>الباركود</th><th>المادة</th><th>العدد</th><th>سعر الشراء</th><th>الإجمالي</th><th></th></tr></thead>
+        <thead><tr><th>الباركود</th><th>المادة وتفاصيل التعبئة</th><th>الكمية للمستودع</th><th>تكلفة الوحدة الأساسية</th><th>الإجمالي</th><th></th></tr></thead>
         <tbody id="purchDraftBody"></tbody>
       </table>
     </div>
@@ -5044,25 +5221,29 @@
 
     <div class="form-grid">
       <div>
-        <label>الوزن الظاهر على الميزان (بالكيلو — كغ)</label>
+        <label>⚖️ الوزن بالكيلو غرام (كغ)</label>
         <input id="wcWeightInput" type="number" min="0.001" step="0.001" placeholder="مثال: 1.350" oninput="onWeightInputChanged()" style="font-size:20px; font-weight:800; text-align:center;" />
       </div>
       <div>
-        <label>أو أدخل المبلغ المطلوب (يحسب الوزن تلقائياً)</label>
-        <input id="wcAmountInput" type="number" min="0" step="any" placeholder="مثال: 250" oninput="onAmountInputChanged()" style="font-size:20px; font-weight:800; text-align:center;" />
+        <label>⚖️ أو بالغرام (غ — 1000غ = 1 كغ)</label>
+        <input id="wcGramsInput" type="number" min="1" step="1" placeholder="مثال: 250" oninput="onGramsInputChanged()" style="font-size:20px; font-weight:800; text-align:center; border-color:var(--blue-accent);" />
+      </div>
+      <div class="full">
+        <label>💵 أو أدخل المبلغ المطلوب (يحسب الوزن بالكغ والغرام تلقائياً)</label>
+        <input id="wcAmountInput" type="number" min="0" step="any" placeholder="مثال: 25" oninput="onAmountInputChanged()" style="font-size:20px; font-weight:800; text-align:center;" />
       </div>
     </div>
 
-    <div style="margin-top:10px; font-size:12.5px; color:var(--muted); font-weight:700;">أوزان سريعة بلمسة واحدة:</div>
+    <div style="margin-top:10px; font-size:12.5px; color:var(--muted); font-weight:700;">أوزان سريعة بلمسة واحدة (غرام / كيلو غرام):</div>
     <div class="weight-presets">
+      <button type="button" class="btn" onclick="setWeightPreset(0.05)">50 غرام</button>
       <button type="button" class="btn" onclick="setWeightPreset(0.1)">100 غرام</button>
-      <button type="button" class="btn" onclick="setWeightPreset(0.25)">ربع كيلو</button>
-      <button type="button" class="btn" onclick="setWeightPreset(0.5)">نص كيلو</button>
-      <button type="button" class="btn" onclick="setWeightPreset(0.75)">ثلاث أرباع</button>
-      <button type="button" class="btn" onclick="setWeightPreset(1)">1 كيلو</button>
-      <button type="button" class="btn" onclick="setWeightPreset(1.5)">كيلو ونص</button>
-      <button type="button" class="btn" onclick="setWeightPreset(2)">2 كيلو</button>
-      <button type="button" class="btn" onclick="setWeightPreset(3)">3 كيلو</button>
+      <button type="button" class="btn" onclick="setWeightPreset(0.25)">250 غ (ربع)</button>
+      <button type="button" class="btn" onclick="setWeightPreset(0.5)">500 غ (نص)</button>
+      <button type="button" class="btn" onclick="setWeightPreset(0.75)">750 غ</button>
+      <button type="button" class="btn" onclick="setWeightPreset(1)">1 كيلو غرام</button>
+      <button type="button" class="btn" onclick="setWeightPreset(1.5)">1.5 كغ</button>
+      <button type="button" class="btn" onclick="setWeightPreset(2)">2 كيلو غرام</button>
     </div>
 
     <div class="summary-line summary-total">
@@ -5697,6 +5878,43 @@
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   const fmt = (n) => `${Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })} ${CURRENCY}`;
+  const fmtCost = (n) => {
+    const num = Number(n || 0);
+    const dec = (num !== 0 && Math.abs(num) < 10) ? 4 : 2;
+    return `${num.toLocaleString('en-US', { maximumFractionDigits: dec })} ${CURRENCY}`;
+  };
+  function getProductPackMeta(p) {
+    if (!p || isWeightedProduct(p)) return { weighted: true, boxesPerPack: 1, piecesPerBox: 1, piecesPerPack: 1, hasMultiUnit: false };
+    const bpp = Math.max(1, Number(p.boxes_per_pack || 1));
+    const ppb = Math.max(1, Number(p.pieces_per_box || 1));
+    const ppp = Math.round(bpp * ppb * 1000) / 1000;
+    return { weighted: false, boxesPerPack: bpp, piecesPerBox: ppb, piecesPerPack: ppp, hasMultiUnit: (bpp > 1 || ppb > 1) };
+  }
+  function formatStockBreakdown(p) {
+    const qty = Number(p?.stock_qty || 0);
+    if (!p) return '0';
+    if (isWeightedProduct(p)) {
+      const grams = Math.round(qty * 1000);
+      if (qty > 0 && qty < 1) return `${qty} كغ (${grams.toLocaleString()} غرام)`;
+      return `${qty} كغ`;
+    }
+    const m = getProductPackMeta(p);
+    if (!m.hasMultiUnit || qty <= 0) return '';
+    const parts = [];
+    let rem = qty;
+    if (m.piecesPerPack > 1 && rem >= m.piecesPerPack) {
+      const packs = Math.floor(rem / m.piecesPerPack);
+      rem = Math.round((rem - packs * m.piecesPerPack) * 1000) / 1000;
+      parts.push(`${packs} طرد`);
+    }
+    if (m.piecesPerBox > 1 && rem >= m.piecesPerBox) {
+      const boxes = Math.floor(rem / m.piecesPerBox);
+      rem = Math.round((rem - boxes * m.piecesPerBox) * 1000) / 1000;
+      parts.push(`${boxes} علبة`);
+    }
+    if (rem > 0) parts.push(`${rem} ${p.unit || 'قطعة'}`);
+    return parts.length ? `= ${parts.join(' + ')}` : '';
+  }
   const fmtSerial = (n) => n ? '#' + String(n).padStart(4, '0') : '—';
 
   // تنظيف ذكي لحقول الأرقام والأسعار: إزالة الصفر/النقطة تلقائياً عند النقر للكتابة السريعة بدون مسح
@@ -6123,8 +6341,10 @@
             <strong>${isWeightedProduct(p) ? '⚖️ ' : ''}${esc(p.name)}</strong>
             <div style="font-size:11.5px; color:var(--muted);">${esc(p.category || 'عام')}</div>
           </td>
-          <td>${esc(p.unit)}${isWeightedProduct(p) ? ' <span class="tag tag-purple">ميزان</span>' : ''}</td>
-          <td>${fmt(cost)}</td>
+          <td>
+            ${esc(p.unit)}${isWeightedProduct(p) ? ' <span class="tag tag-purple">كغ / غرام</span>' : (getProductPackMeta(p).hasMultiUnit ? `<div style="font-size:11px; color:var(--blue-accent);">📦 ${p.boxes_per_pack} علب × ${p.pieces_per_box} قطعة</div>` : '')}
+          </td>
+          <td>${fmtCost(cost)}</td>
           <td>${fmt(wh)}</td>
           <td><strong>${fmt(sell)}</strong></td>
           <td><span class="tag ${mPct >= 15 ? 'tag-ok' : (mPct > 0 ? 'tag-warn' : 'tag-err')}">${mPct}%</span></td>
@@ -6572,6 +6792,76 @@
     closeModal('qrModal');
   }
 
+  // =========================================================================
+  // v29 — ناقل التبويبات الفوري (يمنع تبويب المدير الخلفي من سرقة مسحات الكاشير!)
+  // =========================================================================
+  const APP_TAB_ID = 'tab-' + Date.now() + '-' + Math.random().toString(16).slice(2, 7);
+  const ACTIVE_TAB_KEY = 'basma_active_visible_tab_v29';
+  const appTabBus = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('basma_market_tab_bus_v29') : null;
+
+  function markThisTabVisibleIfActive() {
+    if (!document.hidden && state.profile) {
+      try {
+        localStorage.setItem(ACTIVE_TAB_KEY, JSON.stringify({
+          id: APP_TAB_ID,
+          tab: currentActiveTab,
+          ts: Date.now()
+        }));
+      } catch (_) {}
+    }
+  }
+
+  function hasAnotherVisibleTab() {
+    if (!document.hidden) return false;
+    try {
+      const rec = JSON.parse(localStorage.getItem(ACTIVE_TAB_KEY) || 'null');
+      if (rec && rec.id !== APP_TAB_ID && (Date.now() - Number(rec.ts || 0)) < 6000) {
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  setInterval(markThisTabVisibleIfActive, 2000);
+  document.addEventListener('visibilitychange', () => {
+    markThisTabVisibleIfActive();
+    if (!document.hidden && state.profile && navigator.onLine) {
+      pollHttpScannerRelayOnce();
+    }
+  });
+  window.addEventListener('focus', markThisTabVisibleIfActive);
+
+  if (appTabBus) {
+    appTabBus.onmessage = (ev) => {
+      const msg = ev && ev.data;
+      if (!msg || msg.from === APP_TAB_ID) return;
+      if (msg.type === 'forward_scan' && msg.payload && !document.hidden) {
+        handleIncomingScannerBarcode({ ...msg.payload, _forwarded: true });
+      } else if (msg.type === 'cart_sync' && msg.storeId === state.storeId && Array.isArray(msg.cart)) {
+        // مزامنة السلة فوراً بين التبويبات بدون الحاجة لتحديث الصفحة
+        const synced = [];
+        for (const it of msg.cart) {
+          const p = state.products.find(x => x.id === it.product_id);
+          if (p) synced.push({ product: p, qty: Number(it.qty), unit_price: Number(it.unit_price) });
+        }
+        state.cart = synced;
+        renderCart(true);
+      }
+    };
+  }
+
+  function broadcastCartToOtherTabs() {
+    if (!appTabBus || !state.storeId) return;
+    try {
+      appTabBus.postMessage({
+        from: APP_TAB_ID,
+        type: 'cart_sync',
+        storeId: state.storeId,
+        cart: state.cart.map(i => ({ product_id: i.product.id, qty: i.qty, unit_price: i.unit_price }))
+      });
+    } catch (_) {}
+  }
+
   function claimGlobalScanId(scanId) {
     if (!scanId) return true;
     if (processedScanIds.has(scanId)) return false;
@@ -6579,10 +6869,10 @@
       const key = 'basma_claimed_scan_' + scanId;
       if (localStorage.getItem(key)) { processedScanIds.add(scanId); return false; }
       localStorage.setItem(key, String(Date.now()));
-      setTimeout(() => { try { localStorage.removeItem(key); } catch (_) {} }, 15000);
+      setTimeout(() => { try { localStorage.removeItem(key); } catch (_) {} }, 25000);
     } catch (_) {}
     processedScanIds.add(scanId);
-    if (processedScanIds.size > 500) processedScanIds.clear();
+    if (processedScanIds.size > 800) processedScanIds.clear();
     return true;
   }
 
@@ -6619,7 +6909,15 @@
     if (!cleanCode) return;
 
     if (!fromLocalCam && document.hidden) {
-      await new Promise(r => setTimeout(r, 140));
+      // إذا كان هناك تبويب ظاهر آخر (مثل الكاشير المفتوح أمامك): نحوّل له المسح فوراً ولا نسرقه هنا!
+      if (hasAnotherVisibleTab()) {
+        if (appTabBus && !payload._forwarded) {
+          try { appTabBus.postMessage({ from: APP_TAB_ID, type: 'forward_scan', payload }); } catch (_) {}
+        }
+        return;
+      }
+      await new Promise(r => setTimeout(r, 220));
+      if (hasAnotherVisibleTab()) return;
     }
     if (!claimGlobalScanId(scan_id)) return;
 
@@ -6767,6 +7065,7 @@
   let httpRelayAvailable = true;
   let httpRelayRoomBound = '';
   let wsLaptopReceivedAt = 0;
+  const seenRelayEventIds = new Set();
 
   function onScannerPhoneConnected(viaLabel = '') {
     const pill = document.getElementById('scannerStatusPill');
@@ -6789,7 +7088,7 @@
         p_room: scannerRoomToken,
         p_event: eventType,
         p_payload: payload || {}
-      }), 3200, 'relay_push_timeout');
+      }), 2600, 'relay_push_timeout');
       if (error) {
         if (String(error.message || '').includes('rpc_scanner_push')) httpRelayAvailable = false;
         return false;
@@ -6800,41 +7099,45 @@
 
   async function pollHttpScannerRelayOnce() {
     if (!sb || !navigator.onLine || !state.profile || !httpRelayAvailable || !scannerRoomToken) return;
-    // إذا كان الربط المحلي شغّالاً لا نحتاج استعلامات سحابية
     if (isLanScannerOpen || win11BridgePhoneOnline) return;
-    // حارس فك التعليق: إذا تأخر استعلام سابق أكثر من 4.5 ثانية نفك القفل فوراً
-    if (httpRelayInFlight && (Date.now() - httpRelayStartedAt) < 4500) return;
-    // إذا كانت قناة WebSocket شغّالة ونشطة خلال آخر 25 ثانية، نكتفي باستعلام خفيف كل 2.4 ثانية فقط
-    if (wsLaptopReceivedAt && (Date.now() - wsLaptopReceivedAt) < 25000 && (Date.now() - httpRelayStartedAt) < 2400) return;
+    // إذا كان هذا التبويب في الخلفية وهناك تبويب ظاهر آخر (مثل الكاشير)، نترك التبويب الظاهر يستقبل لوحده بدون تزاحم
+    if (hasAnotherVisibleTab()) return;
+    if (httpRelayInFlight && (Date.now() - httpRelayStartedAt) < 3500) return;
 
     if (httpRelayRoomBound !== scannerRoomToken) {
       httpRelayRoomBound = scannerRoomToken;
       httpRelayLastId = 0;
+      seenRelayEventIds.clear();
     }
     httpRelayInFlight = true;
     httpRelayStartedAt = Date.now();
     try {
+      // نافذة رجوع ذكية (-15 معرّف) تمنع تماماً ضياع أي مسحة متزامنة بسبب فجوات تسلسل PostgreSQL عند المسح السريع!
+      const queryAfterId = Math.max(0, httpRelayLastId - 15);
       const { data, error } = await withTimeout(sb.rpc('rpc_scanner_poll', {
         p_room: scannerRoomToken,
-        p_after_id: httpRelayLastId,
+        p_after_id: queryAfterId,
         p_events: ['scanner_ping', 'barcode_scanned', 'rtc_answer']
-      }), 3200, 'relay_poll_timeout');
+      }), 2600, 'relay_poll_timeout');
       if (error) {
         if (String(error.message || '').includes('rpc_scanner_poll')) httpRelayAvailable = false;
         return;
       }
       if (!data) return;
-      if (typeof data.max_id === 'number' && data.max_id > httpRelayLastId) {
-        httpRelayLastId = data.max_id;
-      }
       const events = Array.isArray(data.events) ? data.events : [];
       for (const ev of events) {
-        if (ev.id && ev.id > httpRelayLastId) httpRelayLastId = ev.id;
+        const eid = Number(ev.id || 0);
+        if (eid > httpRelayLastId) httpRelayLastId = eid;
+        if (eid && seenRelayEventIds.has(eid)) continue;
+        if (eid) {
+          seenRelayEventIds.add(eid);
+          if (seenRelayEventIds.size > 600) seenRelayEventIds.clear();
+        }
         if (ev.event === 'scanner_ping') {
-          onScannerPhoneConnected('HTTPS');
+          onScannerPhoneConnected('فوري ⚡');
           pushHttpRelayEvent('laptop_pong', { ts: ev.payload?.ts || Date.now(), shop: SHOP_NAME });
         } else if (ev.event === 'barcode_scanned') {
-          onScannerPhoneConnected('HTTPS');
+          onScannerPhoneConnected('فوري ⚡');
           await handleIncomingScannerBarcode({ ...(ev.payload || {}), _viaHttp: true });
         } else if (ev.event === 'rtc_answer' && ev.payload?.sdp && laptopRtcPc && !isLanScannerOpen) {
           try { await laptopRtcPc.setRemoteDescription({ type: 'answer', sdp: ev.payload.sdp }); } catch (_) {}
@@ -6850,21 +7153,33 @@
     clearInterval(httpRelayTimer);
     httpRelayAvailable = true;
     httpRelayInFlight = false;
+    seenRelayEventIds.clear();
     if (!sb || !navigator.onLine || !state.profile) return;
-    withTimeout(sb.rpc('rpc_scanner_poll', { p_room: scannerRoomToken, p_after_id: 0, p_events: ['scanner_ping'] }), 3500)
+    withTimeout(sb.rpc('rpc_scanner_poll', { p_room: scannerRoomToken, p_after_id: 0, p_events: ['scanner_ping', 'barcode_scanned'] }), 3000)
       .then(({ data, error }) => {
         if (error) {
           if (String(error.message || '').includes('rpc_scanner_poll')) httpRelayAvailable = false;
           return;
         }
         httpRelayRoomBound = scannerRoomToken;
-        if (data && typeof data.max_id === 'number') httpRelayLastId = Math.max(0, data.max_id - 1);
+        if (data && Array.isArray(data.events)) {
+          data.events.forEach(ev => {
+            const eid = Number(ev.id || 0);
+            if (eid > httpRelayLastId) httpRelayLastId = eid;
+            if (eid) seenRelayEventIds.add(eid);
+          });
+        }
+        if (data && typeof data.max_id === 'number' && data.max_id > httpRelayLastId) {
+          httpRelayLastId = data.max_id;
+        }
         pollHttpScannerRelayOnce();
       }).catch(() => {});
-    httpRelayTimer = setInterval(pollHttpScannerRelayOnce, 650);
+    // استعلام سريع وخفيف كل 320ms لضمان ظهور المواد المتتالية فوراً بدون أي تأخير
+    httpRelayTimer = setInterval(pollHttpScannerRelayOnce, 320);
   }
 
   function initRealtimeScanner() {
+    markThisTabVisibleIfActive();
     if (!sb || !navigator.onLine) return;
     startHttpScannerRelay();
     if (posChannel) { try { sb.removeChannel(posChannel); } catch (_) {} }
@@ -6874,8 +7189,7 @@
       .on('broadcast', { event: 'scanner_ping' }, ({ payload }) => {
         wsLaptopReceivedAt = Date.now();
         posChannel.send({ type: 'broadcast', event: 'laptop_pong', payload: { ts: payload?.ts || Date.now(), shop: SHOP_NAME } }).catch(() => {});
-        onScannerPhoneConnected('سحابي');
-        if (!isLanScannerOpen) initiateAutoLanUpgradeOverCloud();
+        onScannerPhoneConnected('فوري ⚡');
       })
       .on('broadcast', { event: 'rtc_answer' }, async ({ payload }) => {
         wsLaptopReceivedAt = Date.now();
@@ -6911,11 +7225,8 @@
       try { laptopRtcDc.send(JSON.stringify({ event: 'scan_ack', payload })); return; } catch (_) {}
     }
     if (posChannel) posChannel.send({ type: 'broadcast', event: 'scan_ack', payload }).catch(() => {});
-    // إرسال الرد عبر HTTPS فقط إذا لم تكن قناة WebSocket نشطة أو جاءت المسحة عبر HTTPS
-    const wsHot = wsLaptopReceivedAt && (Date.now() - wsLaptopReceivedAt) < 25000;
-    if (!wsHot || payload?._viaHttp) {
-      pushHttpRelayEvent('scan_ack', payload);
-    }
+    // إرسال الرد عبر HTTPS أيضاً لضمان وصول اسم وسعر المادة للهاتف دائماً
+    pushHttpRelayEvent('scan_ack', payload);
   }
 
   // =========================================================================
@@ -7112,7 +7423,16 @@
   // =========================================================================
   // 5. شاشة نقطة البيع (POS — مستهلك وجملة + منع التكرار + حفظ ذري)
   // =========================================================================
-  function getProductActivePrice(product, tier = state.priceTier) {
+  function getProductActivePrice(product, tier = state.priceTier, saleUnit = 'piece') {
+    const m = getProductPackMeta(product);
+    if (!m.weighted) {
+      if (saleUnit === 'pack' && Number(product.pack_sell_price || 0) > 0 && m.piecesPerPack > 0) {
+        return Math.round((Number(product.pack_sell_price) / m.piecesPerPack) * 10000) / 10000;
+      }
+      if (saleUnit === 'box' && Number(product.box_sell_price || 0) > 0 && m.piecesPerBox > 0) {
+        return Math.round((Number(product.box_sell_price) / m.piecesPerBox) * 10000) / 10000;
+      }
+    }
     if (tier === 'wholesale') {
       const wp = Number(product.wholesale_price || 0);
       return wp > 0 ? wp : Number(product.sell_price || 0);
@@ -7120,10 +7440,31 @@
     return Number(product.sell_price || 0);
   }
 
+  function getCartUnitFactor(product, saleUnit = 'piece') {
+    const m = getProductPackMeta(product);
+    if (m.weighted) return 1;
+    if (saleUnit === 'pack') return m.piecesPerPack;
+    if (saleUnit === 'box') return m.piecesPerBox;
+    return 1;
+  }
+
+  function setCartItemSaleUnit(idx, newUnit) {
+    const it = state.cart[idx];
+    if (!it) return;
+    const oldFactor = getCartUnitFactor(it.product, it.sale_unit || 'piece');
+    const displayUnits = Math.max(1, Math.round((Number(it.qty) / oldFactor) * 1000) / 1000);
+    const newFactor = getCartUnitFactor(it.product, newUnit);
+    it.sale_unit = newUnit;
+    it.qty = Math.round(displayUnits * newFactor * 1000) / 1000;
+    it.unit_price = getProductActivePrice(it.product, state.priceTier, newUnit);
+    state.pendingSaleTxId = null;
+    renderCart();
+  }
+
   function setPosPriceTier(tier, silent = false) {
     state.priceTier = tier;
     document.querySelectorAll('#posPriceTierTabs .pay-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.tier === tier));
-    state.cart.forEach(item => { item.unit_price = getProductActivePrice(item.product, tier); });
+    state.cart.forEach(item => { item.unit_price = getProductActivePrice(item.product, tier, item.sale_unit || 'piece'); });
     renderQuickProducts(document.getElementById('posBarcodeInput').value);
     renderCart();
     if (!silent) toast(tier === 'wholesale' ? 'تم التحويل إلى سعر الجملة' : 'تم التحويل إلى سعر المفرّق');
@@ -7219,7 +7560,7 @@
     if (!p) return false;
     if (p.is_weighted) return true;
     const u = String(p.unit || '').trim().toLowerCase();
-    return ['كغ', 'كيلو', 'كيلوغرام', 'kg'].includes(u);
+    return ['كغ', 'كيلو', 'كيلوغرام', 'كيلو غرام', 'غرام', 'جرام', 'غ', 'kg', 'g'].includes(u);
   }
 
   function normalizeBarcodeStr(raw) {
@@ -7390,23 +7731,28 @@
   }
 
   function setCartExactQty(idx, val) {
-    const num = Math.round(Number(val || 0) * 1000) / 1000;
+    const it = state.cart[idx];
+    if (!it) return;
+    const factor = getCartUnitFactor(it.product, it.sale_unit || 'piece');
+    const num = Math.round(Number(val || 0) * factor * 1000) / 1000;
     state.pendingSaleTxId = null;
-    if (!state.cart[idx]) return;
     if (num <= 0) state.cart.splice(idx, 1);
     else {
-      state.cart[idx].qty = num;
-      lastAddedProductId = state.cart[idx].product.id;
+      it.qty = num;
+      lastAddedProductId = it.product.id;
     }
     renderCart();
   }
 
   function updateCartQty(idx, delta) {
+    const it = state.cart[idx];
+    if (!it) return;
+    const factor = getCartUnitFactor(it.product, it.sale_unit || 'piece');
+    const baseDelta = delta <= -9999 ? -999999 : (Number(delta) * factor);
     state.pendingSaleTxId = null;
-    if (!state.cart[idx]) return;
-    state.cart[idx].qty = Math.round((Number(state.cart[idx].qty) + Number(delta)) * 1000) / 1000;
-    if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1);
-    else lastAddedProductId = state.cart[idx].product.id;
+    it.qty = Math.round((Number(it.qty) + baseDelta) * 1000) / 1000;
+    if (it.qty <= 0) state.cart.splice(idx, 1);
+    else lastAddedProductId = it.product.id;
     renderCart();
   }
 
@@ -7575,36 +7921,49 @@
     return { sub: Math.round(sub * 100) / 100, discount, net: Math.max(0, Math.round((sub - discount) * 100) / 100) };
   }
 
-  function renderCart() {
+  function renderCart(skipBroadcast = false) {
     const tbody = document.getElementById('cartTableBody');
     tbody.innerHTML = state.cart.length ? state.cart.map((it, idx) => {
       const weighted = isWeightedProduct(it.product);
+      const pm = getProductPackMeta(it.product);
+      const sUnit = it.sale_unit || 'piece';
+      const factor = getCartUnitFactor(it.product, sUnit);
+      const shownQty = weighted ? Number(it.qty) : Math.round((Number(it.qty) / factor) * 1000) / 1000;
       const step = weighted ? 0.25 : 1;
-      const qtyFmt = weighted ? `${Number(it.qty).toFixed(3).replace(/\.0+$/, '').replace(/(\.\d*?[1-9])0+$/, '$1')} ${esc(it.product.unit)}` : it.qty;
+      const gramsTxt = weighted && it.qty < 1 ? ` (${Math.round(it.qty * 1000)} غ)` : '';
+      const qtyFmt = weighted ? `${Number(it.qty).toFixed(3).replace(/\.0+$/, '').replace(/(\.\d*?[1-9])0+$/, '$1')} كغ${gramsTxt}` : shownQty;
+      const shownUnitPrice = Math.round(it.unit_price * factor * 100) / 100;
       const lineTotal = Math.round(it.qty * it.unit_price * 100) / 100;
       const isLatest = (it.product.id === lastAddedProductId);
+      const unitPills = (!weighted && pm.hasMultiUnit) ? `
+        <div class="cart-unit-pills">
+          <button type="button" class="cart-unit-pill ${sUnit === 'piece' ? 'active' : ''}" onclick="setCartItemSaleUnit(${idx}, 'piece')">قطعة</button>
+          ${pm.piecesPerBox > 1 ? `<button type="button" class="cart-unit-pill ${sUnit === 'box' ? 'active' : ''}" onclick="setCartItemSaleUnit(${idx}, 'box')">علبة (×${pm.piecesPerBox})</button>` : ''}
+          ${pm.piecesPerPack > 1 ? `<button type="button" class="cart-unit-pill ${sUnit === 'pack' ? 'active' : ''}" onclick="setCartItemSaleUnit(${idx}, 'pack')">طرد (×${pm.piecesPerPack})</button>` : ''}
+        </div>` : '';
       return `
       <tr class="${isLatest ? 'latest-row' : ''}">
         <td><span class="cashier-row-num">${idx + 1}</span></td>
         <td>
           <div style="font-weight:800; font-size:15px; color:var(--text);">
             ${esc(it.product.name)}
-            ${weighted ? `<button type="button" class="btn btn-sm" style="margin-right:6px; padding:2px 8px; min-height:26px; font-size:11.5px;" onclick="openWeightCalcForCartIdx(${idx})">⚖️ وزن</button>` : ''}
+            ${weighted ? `<button type="button" class="btn btn-sm" style="margin-right:6px; padding:2px 8px; min-height:26px; font-size:11.5px;" onclick="openWeightCalcForCartIdx(${idx})">⚖️ كغ / غرام</button>` : ''}
           </div>
           <div style="font-size:12px; color:var(--muted); margin-top:2px;">
-            ${esc(it.product.unit || 'قطعة')} • <span style="direction:ltr; display:inline-block;">${esc(it.product.barcode || '')}</span>
+            ${sUnit === 'pack' ? `طرد (${it.qty} قطعة)` : (sUnit === 'box' ? `علبة (${it.qty} قطعة)` : esc(it.product.unit || 'قطعة'))} • <span style="direction:ltr; display:inline-block;">${esc(it.product.barcode || '')}</span>
           </div>
+          ${unitPills}
         </td>
         <td>
           <div class="qty-control">
             <button type="button" class="btn" onclick="updateCartQty(${idx}, ${step})">+</button>
             ${weighted
-              ? `<strong style="min-width:60px; text-align:center;">${qtyFmt}</strong>`
-              : `<input type="number" class="cashier-qty-input" min="1" step="1" value="${it.qty}" onchange="setCartExactQty(${idx}, this.value)" />`}
+              ? `<strong style="min-width:72px; text-align:center; font-size:13px;">${qtyFmt}</strong>`
+              : `<input type="number" class="cashier-qty-input" min="1" step="1" value="${shownQty}" onchange="setCartExactQty(${idx}, this.value)" />`}
             <button type="button" class="btn" onclick="updateCartQty(${idx}, ${-step})">-</button>
           </div>
         </td>
-        <td style="font-weight:700;">${Number(it.unit_price).toLocaleString()}</td>
+        <td style="font-weight:700;">${shownUnitPrice.toLocaleString()}</td>
         <td><strong style="font-size:15.5px; color:var(--success-text);">${lineTotal.toLocaleString()}</strong></td>
         <td><button type="button" class="btn btn-sm btn-danger" style="min-height:32px; padding:3px 10px;" onclick="updateCartQty(${idx}, -99999)">✕</button></td>
       </tr>
@@ -7682,6 +8041,7 @@
     onPosCustomerChange(false);
     updatePosNextRefBadge();
     persistDraftCartToDB();
+    if (!skipBroadcast) broadcastCartToOtherTabs();
   }
 
   document.addEventListener('keydown', (e) => {
@@ -7771,7 +8131,7 @@
       p_paid_amount: paidAmount,
       p_pay_method: method,
       p_note: note,
-      p_items: state.cart.map(i => ({ product_id: i.product.id, qty: i.qty })),
+      p_items: state.cart.map(i => ({ product_id: i.product.id, qty: i.qty, sale_unit: i.sale_unit || 'piece' })),
       p_override_credit_limit: overrideLimit
     };
 
@@ -8131,8 +8491,11 @@
             <strong>${isWeightedProduct(p) ? '⚖️ ' : ''}${esc(p.name)}</strong>
             <div style="font-size:11.5px; color:var(--muted);">${esc(p.category || 'عام')}${p.expiry_date ? ' | صلاحية: ' + esc(p.expiry_date) : ''}</div>
           </td>
-          <td><strong>${qty}</strong> <small style="color:var(--muted);">${esc(p.unit)}</small></td>
-          <td>${fmt(cost)}</td>
+          <td>
+            <strong>${qty}</strong> <small style="color:var(--muted);">${esc(p.unit)}</small>
+            ${formatStockBreakdown(p) ? `<div style="font-size:11px; color:var(--blue-accent);">${esc(formatStockBreakdown(p))}</div>` : ''}
+          </td>
+          <td>${fmtCost(cost)}</td>
           <td>${fmt(wh)}</td>
           <td>${fmt(sell)}</td>
           <td><strong style="color:var(--warning-text);">${fmt(lineCost)}</strong></td>
@@ -8184,6 +8547,89 @@
     window.print();
   }
 
+  function onProdUnitSelectChange() {
+    const sel = document.getElementById('prodUnitSelect');
+    const val = sel ? sel.value : 'قطعة';
+    document.getElementById('prodUnit').value = val;
+    document.getElementById('prodIsWeighted').checked = (val === 'كغ');
+    toggleProdUnitMode();
+  }
+
+  function toggleProdUnitMode() {
+    const isW = !!document.getElementById('prodIsWeighted')?.checked;
+    const sel = document.getElementById('prodUnitSelect');
+    if (isW) {
+      if (sel) sel.value = 'كغ';
+      document.getElementById('prodUnit').value = 'كغ';
+    } else if (sel && sel.value === 'كغ') {
+      sel.value = 'قطعة';
+      document.getElementById('prodUnit').value = 'قطعة';
+    }
+    const unitLabel = isW ? 'للكيلو غرام (1 كغ)' : `للـ${document.getElementById('prodUnit').value || 'قطعة'} الواحدة`;
+    document.getElementById('prodPackagingBox').style.display = isW ? 'none' : 'flex';
+    document.getElementById('prodWeightInfoBox').style.display = isW ? 'flex' : 'none';
+    const cLbl = document.getElementById('prodCostLabel');
+    const wLbl = document.getElementById('prodWholesaleLabel');
+    const sLbl = document.getElementById('prodSellLabel');
+    if (cLbl) cLbl.textContent = `سعر التكلفة (${unitLabel})`;
+    if (wLbl) wLbl.textContent = `سعر الجملة (${unitLabel})`;
+    if (sLbl) sLbl.textContent = `سعر المفرّق للزبون (${unitLabel})`;
+    updateProdPackCalc();
+  }
+
+  function applyProdQuickPackCost() {
+    const packCost = Number(document.getElementById('prodQuickPackCost')?.value || 0);
+    const bpp = Math.max(1, Number(document.getElementById('prodBoxesPerPack')?.value || 1));
+    const ppb = Math.max(1, Number(document.getElementById('prodPiecesPerBox')?.value || 1));
+    const totalPieces = bpp * ppb;
+    if (packCost > 0 && totalPieces > 0) {
+      const pieceCost = Math.round((packCost / totalPieces) * 10000) / 10000;
+      document.getElementById('prodCost').value = pieceCost;
+    }
+    updateProdPackCalc();
+  }
+
+  function updateProdPackCalc() {
+    const isW = !!document.getElementById('prodIsWeighted')?.checked;
+    const cost = Number(document.getElementById('prodCost')?.value || 0);
+    const sell = Number(document.getElementById('prodSell')?.value || 0);
+    if (isW) {
+      const c100 = document.getElementById('prodWeightCost100g');
+      const s100 = document.getElementById('prodWeightSell100g');
+      const s250 = document.getElementById('prodWeightSell250g');
+      if (c100) c100.textContent = fmtCost(cost * 0.1);
+      if (s100) s100.textContent = fmtCost(sell * 0.1);
+      if (s250) s250.textContent = fmt(sell * 0.25);
+      document.getElementById('prodBoxSellWrap').style.display = 'none';
+      document.getElementById('prodPackSellWrap').style.display = 'none';
+      return;
+    }
+    const bpp = Math.max(1, Number(document.getElementById('prodBoxesPerPack')?.value || 1));
+    const ppb = Math.max(1, Number(document.getElementById('prodPiecesPerBox')?.value || 1));
+    const totalPieces = Math.round(bpp * ppb * 1000) / 1000;
+    const tag = document.getElementById('prodPackSummaryTag');
+    if (tag) tag.textContent = `1 طرد = ${bpp} علبة = ${totalPieces} قطعة`;
+
+    const hasBox = ppb > 1;
+    const hasPack = totalPieces > 1;
+    document.getElementById('prodBoxSellWrap').style.display = hasBox ? 'block' : 'none';
+    document.getElementById('prodPackSellWrap').style.display = hasPack ? 'block' : 'none';
+
+    const quickPack = Number(document.getElementById('prodQuickPackCost')?.value || 0);
+    const packCost = quickPack > 0 ? quickPack : (cost * totalPieces);
+    const splitBox = document.getElementById('prodPackCostSplitPreview');
+    if (splitBox) {
+      if (packCost > 0 && hasPack) {
+        splitBox.style.display = 'grid';
+        document.getElementById('prodSplitPackVal').textContent = fmt(packCost);
+        document.getElementById('prodSplitBoxVal').textContent = fmtCost(packCost / bpp);
+        document.getElementById('prodSplitPieceVal').textContent = fmtCost(packCost / totalPieces);
+      } else {
+        splitBox.style.display = 'none';
+      }
+    }
+  }
+
   function openProductModal(id = null, presetBarcode = '', fromPurchase = false) {
     const p = id ? state.products.find(x => x.id === id) : null;
     const nextSer = state.products.reduce((m, x) => Math.max(m, Number(x.serial_no || 0)), 0) + 1;
@@ -8194,18 +8640,28 @@
     updateProdBarcodeCheckBadge();
     document.getElementById('prodName').value = p ? p.name : '';
     document.getElementById('prodCategory').value = p ? (p.category || 'عام') : 'عام';
-    document.getElementById('prodUnit').value = p ? p.unit : 'قطعة';
-    document.getElementById('prodIsWeighted').checked = p ? isWeightedProduct(p) : false;
+    const isW = p ? isWeightedProduct(p) : false;
+    const uVal = isW ? 'كغ' : (p && ['قطعة', 'علبة', 'طرد'].includes(p.unit) ? p.unit : (p?.unit || 'قطعة'));
+    document.getElementById('prodUnit').value = uVal;
+    const uSel = document.getElementById('prodUnitSelect');
+    if (uSel) uSel.value = ['قطعة', 'علبة', 'طرد', 'كغ'].includes(uVal) ? uVal : 'قطعة';
+    document.getElementById('prodIsWeighted').checked = isW;
+    document.getElementById('prodBoxesPerPack').value = p ? (Number(p.boxes_per_pack || 1)) : 1;
+    document.getElementById('prodPiecesPerBox').value = p ? (Number(p.pieces_per_box || 1)) : 1;
+    document.getElementById('prodBoxSell').value = p && Number(p.box_sell_price || 0) > 0 ? p.box_sell_price : '';
+    document.getElementById('prodPackSell').value = p && Number(p.pack_sell_price || 0) > 0 ? p.pack_sell_price : '';
+    document.getElementById('prodQuickPackCost').value = '';
     document.getElementById('prodCost').value = p ? (p.cost_price || '') : '';
     document.getElementById('prodWholesale').value = p ? (p.wholesale_price || p.sell_price || '') : '';
     document.getElementById('prodSell').value = p ? (p.sell_price || '') : '';
     document.getElementById('prodQty').value = p ? p.stock_qty : (fromPurchase ? 0 : '');
     const qLbl = document.getElementById('prodQtyLabel');
-    if (qLbl) qLbl.textContent = fromPurchase ? 'الرصيد الافتتاحي (اتركه 0 — سيُضاف العدد من فاتورة الشراء)' : 'الرصيد الافتتاحي';
+    if (qLbl) qLbl.textContent = fromPurchase ? 'الرصيد الافتتاحي (اتركه 0 — سيُضاف العدد من فاتورة الشراء)' : 'الرصيد الافتتاحي (بالوحدة الأساسية)';
     if (!fromPurchase) window._returnToPurchaseAfterSave = false;
     document.getElementById('prodQtyWrap').style.display = p ? 'none' : 'block';
     document.getElementById('prodMin').value = p ? p.min_stock : 5;
     document.getElementById('prodExpiry').value = p?.expiry_date || '';
+    toggleProdUnitMode();
     openModal('productModal');
     if (fromPurchase) setTimeout(() => document.getElementById('prodName')?.focus(), 70);
   }
@@ -8216,11 +8672,16 @@
     btn.disabled = true;
     try {
       const id = document.getElementById('prodEditId').value || null;
+      const isW = !!document.getElementById('prodIsWeighted').checked;
+      const bpp = isW ? 1 : Math.max(1, Number(document.getElementById('prodBoxesPerPack')?.value || 1));
+      const ppb = isW ? 1 : Math.max(1, Number(document.getElementById('prodPiecesPerBox')?.value || 1));
+      const boxSell = isW ? 0 : Math.max(0, Number(document.getElementById('prodBoxSell')?.value || 0));
+      const packSell = isW ? 0 : Math.max(0, Number(document.getElementById('prodPackSell')?.value || 0));
       const { error } = await sb.rpc('rpc_upsert_product', {
         p_id: id,
         p_barcode: normalizeBarcodeStr(document.getElementById('prodBarcode').value),
         p_name: document.getElementById('prodName').value.trim(),
-        p_unit: document.getElementById('prodUnit').value.trim() || 'قطعة',
+        p_unit: isW ? 'كغ' : (document.getElementById('prodUnit').value.trim() || 'قطعة'),
         p_cost_price: Number(document.getElementById('prodCost').value || 0),
         p_wholesale_price: Number(document.getElementById('prodWholesale').value || 0),
         p_sell_price: Number(document.getElementById('prodSell').value || 0),
@@ -8228,7 +8689,11 @@
         p_min_stock: Number(document.getElementById('prodMin').value || 5),
         p_expiry_date: document.getElementById('prodExpiry').value || null,
         p_category: document.getElementById('prodCategory').value || 'عام',
-        p_is_weighted: !!document.getElementById('prodIsWeighted').checked
+        p_is_weighted: isW,
+        p_boxes_per_pack: bpp,
+        p_pieces_per_box: ppb,
+        p_box_sell_price: boxSell,
+        p_pack_sell_price: packSell
       });
       if (error) throw error;
       const savedBarcode = document.getElementById('prodBarcode').value.trim();
@@ -8296,8 +8761,8 @@
     const stTag = document.getElementById('purchBarcodeStatus');
     if (p) {
       document.getElementById('purchProdSelect').value = p.id;
-      document.getElementById('purchItemCost').value = p.cost_price || 0;
       document.getElementById('purchItemQty').value = 1;
+      syncPurchItemCost(false);
       if (stTag) {
         stTag.textContent = `✓ موجودة: ${p.name} (المتوفر: ${p.stock_qty})`;
         stTag.className = 'tag tag-ok';
@@ -8317,39 +8782,211 @@
     }
   }
 
-  function syncPurchItemCost() {
+  function syncPurchItemCost(keepMode = false) {
     const p = state.products.find(x => x.id === document.getElementById('purchProdSelect').value);
-    if (p) document.getElementById('purchItemCost').value = p.cost_price || 0;
+    const modeSel = document.getElementById('purchUnitMode');
+    if (!p || !modeSel) return;
+
+    const isW = isWeightedProduct(p);
+    const m = getProductPackMeta(p);
+    if (isW) {
+      modeSel.innerHTML = `
+        <option value="kg">⚖️ كيلو غرام (كغ)</option>
+        <option value="gram">⚖️ غرام (غ)</option>
+      `;
+      if (!keepMode) modeSel.value = 'kg';
+    } else {
+      modeSel.innerHTML = `
+        <option value="pack">📦 طرد</option>
+        <option value="box">🗃️ علبة</option>
+        <option value="piece">🔹 قطعة</option>
+      `;
+      if (!keepMode) {
+        // إذا كانت المادة لها تعبئة محفوظة نختار الطرد أو العلبة تلقائياً، وإلا قطعة
+        modeSel.value = m.boxesPerPack > 1 ? 'pack' : (m.piecesPerBox > 1 ? 'box' : 'piece');
+      }
+      document.getElementById('purchBoxesPerPack').value = m.boxesPerPack;
+      document.getElementById('purchPiecesPerBox').value = m.piecesPerBox;
+    }
+    onPurchUnitModeChange(true);
   }
+
+  function onPurchUnitModeChange(prefillCost = false) {
+    const p = state.products.find(x => x.id === document.getElementById('purchProdSelect').value);
+    const mode = document.getElementById('purchUnitMode')?.value || 'piece';
+    const qLbl = document.getElementById('purchQtyLabel');
+    const cLbl = document.getElementById('purchCostLabel');
+    const calcBox = document.getElementById('purchPackCalcBox');
+    const inputsRow = document.getElementById('purchPackInputsRow');
+    const bppWrap = document.getElementById('purchBoxesPerPackWrap');
+    const ppbWrap = document.getElementById('purchPiecesPerBoxWrap');
+    const baseCost = Number(p?.cost_price || 0);
+    const bpp = Math.max(1, Number(document.getElementById('purchBoxesPerPack')?.value || 1));
+    const ppb = Math.max(1, Number(document.getElementById('purchPiecesPerBox')?.value || 1));
+
+    if (mode === 'pack') {
+      qLbl.textContent = 'عدد الطرود';
+      cLbl.textContent = 'سعر الطرد الواحد';
+      calcBox.style.display = 'flex';
+      inputsRow.style.display = 'grid';
+      bppWrap.style.display = 'block';
+      ppbWrap.style.display = 'block';
+      if (prefillCost) document.getElementById('purchItemCost').value = baseCost > 0 ? Math.round(baseCost * bpp * ppb * 100) / 100 : '';
+    } else if (mode === 'box') {
+      qLbl.textContent = 'عدد العلب';
+      cLbl.textContent = 'سعر العلبة الواحدة';
+      calcBox.style.display = 'flex';
+      inputsRow.style.display = 'grid';
+      bppWrap.style.display = 'none';
+      ppbWrap.style.display = 'block';
+      if (prefillCost) document.getElementById('purchItemCost').value = baseCost > 0 ? Math.round(baseCost * ppb * 100) / 100 : '';
+    } else if (mode === 'kg') {
+      qLbl.textContent = 'الوزن (كغ)';
+      cLbl.textContent = 'سعر 1 كيلو غرام';
+      calcBox.style.display = 'flex';
+      inputsRow.style.display = 'none';
+      if (prefillCost) document.getElementById('purchItemCost').value = baseCost || '';
+    } else if (mode === 'gram') {
+      qLbl.textContent = 'الوزن (غرام)';
+      cLbl.textContent = 'إجمالي سعر هذه الكمية';
+      calcBox.style.display = 'flex';
+      inputsRow.style.display = 'none';
+      if (prefillCost) {
+        const gQty = Number(document.getElementById('purchItemQty')?.value || 500);
+        if (gQty <= 1) document.getElementById('purchItemQty').value = 500;
+        const curG = Number(document.getElementById('purchItemQty')?.value || 500);
+        document.getElementById('purchItemCost').value = baseCost > 0 ? Math.round((curG / 1000) * baseCost * 100) / 100 : '';
+      }
+    } else {
+      qLbl.textContent = 'عدد القطع';
+      cLbl.textContent = 'سعر القطعة الواحدة';
+      calcBox.style.display = 'none';
+      if (prefillCost) document.getElementById('purchItemCost').value = baseCost || '';
+    }
+    updatePurchSplitPreview();
+  }
+
+  function computePurchaseLineCalc() {
+    const p = state.products.find(x => x.id === document.getElementById('purchProdSelect').value);
+    const mode = document.getElementById('purchUnitMode')?.value || 'piece';
+    const rawQty = Math.max(0, Number(document.getElementById('purchItemQty')?.value || 0));
+    const rawCost = Math.max(0, Number(document.getElementById('purchItemCost')?.value || 0));
+    const bpp = Math.max(1, Number(document.getElementById('purchBoxesPerPack')?.value || 1));
+    const ppb = Math.max(1, Number(document.getElementById('purchPiecesPerBox')?.value || 1));
+
+    if (mode === 'pack') {
+      const piecesPerPack = bpp * ppb;
+      const baseQty = Math.round(rawQty * piecesPerPack * 1000) / 1000;
+      const lineTotal = Math.round(rawQty * rawCost * 100) / 100;
+      const boxCost = rawCost / bpp;
+      const pieceCost = piecesPerPack > 0 ? Math.round((rawCost / piecesPerPack) * 10000) / 10000 : 0;
+      const packNote = `${rawQty} طرد (${bpp} علب × ${ppb} قطعة = ${baseQty} قطعة)`;
+      return { p, mode, baseQty, unitCost: pieceCost, lineTotal, boxCost, packCost: rawCost, bpp, ppb, packNote };
+    }
+    if (mode === 'box') {
+      const baseQty = Math.round(rawQty * ppb * 1000) / 1000;
+      const lineTotal = Math.round(rawQty * rawCost * 100) / 100;
+      const pieceCost = ppb > 0 ? Math.round((rawCost / ppb) * 10000) / 10000 : 0;
+      const packNote = `${rawQty} علبة × ${ppb} قطعة = ${baseQty} قطعة`;
+      return { p, mode, baseQty, unitCost: pieceCost, lineTotal, boxCost: rawCost, packCost: rawCost * bpp, bpp: null, ppb, packNote };
+    }
+    if (mode === 'kg') {
+      const baseQty = Math.round(rawQty * 1000) / 1000;
+      const lineTotal = Math.round(rawQty * rawCost * 100) / 100;
+      const packNote = `${baseQty} كغ (${Math.round(baseQty * 1000).toLocaleString()} غرام)`;
+      return { p, mode, baseQty, unitCost: Math.round(rawCost * 10000) / 10000, lineTotal, bpp: null, ppb: null, packNote };
+    }
+    if (mode === 'gram') {
+      const baseQty = Math.round((rawQty / 1000) * 1000) / 1000;
+      const lineTotal = Math.round(rawCost * 100) / 100;
+      const kgCost = baseQty > 0 ? Math.round((lineTotal / baseQty) * 10000) / 10000 : 0;
+      const packNote = `${rawQty} غرام (${baseQty} كغ)`;
+      return { p, mode, baseQty, unitCost: kgCost, lineTotal, bpp: null, ppb: null, packNote };
+    }
+    // piece
+    const baseQty = Math.round(rawQty * 1000) / 1000;
+    const lineTotal = Math.round(rawQty * rawCost * 100) / 100;
+    return { p, mode, baseQty, unitCost: Math.round(rawCost * 10000) / 10000, lineTotal, bpp: null, ppb: null, packNote: `${baseQty} ${p?.unit || 'قطعة'}` };
+  }
+
+  function updatePurchSplitPreview() {
+    const calc = computePurchaseLineCalc();
+    const l1 = document.getElementById('purchSplitLbl1'), v1 = document.getElementById('purchSplitVal1');
+    const l2 = document.getElementById('purchSplitLbl2'), v2 = document.getElementById('purchSplitVal2');
+    const l3 = document.getElementById('purchSplitLbl3'), v3 = document.getElementById('purchSplitVal3');
+    if (!l1 || !v1) return;
+
+    if (calc.mode === 'pack') {
+      l1.textContent = '🗃️ سعر العلبة تلقائياً';
+      v1.textContent = fmtCost(calc.boxCost);
+      l2.textContent = '🔹 سعر القطعة تلقائياً';
+      v2.textContent = fmtCost(calc.unitCost);
+      l3.textContent = '📦 الكمية الداخلة للمستودع';
+      v3.textContent = `${calc.baseQty} قطعة (الإجمالي: ${fmt(calc.lineTotal)})`;
+    } else if (calc.mode === 'box') {
+      l1.textContent = '🗃️ سعر العلبة';
+      v1.textContent = fmtCost(calc.boxCost);
+      l2.textContent = '🔹 سعر القطعة تلقائياً';
+      v2.textContent = fmtCost(calc.unitCost);
+      l3.textContent = '📦 الكمية الداخلة للمستودع';
+      v3.textContent = `${calc.baseQty} قطعة (الإجمالي: ${fmt(calc.lineTotal)})`;
+    } else if (calc.mode === 'kg' || calc.mode === 'gram') {
+      l1.textContent = '⚖️ تكلفة 1 كيلو غرام';
+      v1.textContent = fmtCost(calc.unitCost);
+      l2.textContent = '⚖️ تكلفة 100 غرام';
+      v2.textContent = fmtCost(calc.unitCost * 0.1);
+      l3.textContent = '📦 الوزن الداخل للمستودع';
+      v3.textContent = `${calc.baseQty} كغ (الإجمالي: ${fmt(calc.lineTotal)})`;
+    }
+  }
+
   function togglePurchPaid() {
     document.getElementById('purchPaidWrap').style.display = document.getElementById('purchPayMode').value === 'partial' ? 'block' : 'none';
   }
+
   function addPurchaseDraftItem() {
-    const p = state.products.find(x => x.id === document.getElementById('purchProdSelect').value);
-    const qty = Number(document.getElementById('purchItemQty').value || 0);
-    const cost = Number(document.getElementById('purchItemCost').value || 0);
-    if (!p || qty <= 0) return toast('حدد المادة والعدد بشكل صحيح', 'warn');
-    const existing = state.purchaseDraft.find(it => it.product.id === p.id && Number(it.unit_cost) === cost);
-    if (existing) {
-      existing.qty = Math.round((Number(existing.qty) + qty) * 1000) / 1000;
-    } else {
-      state.purchaseDraft.push({ product: p, qty, unit_cost: cost });
-    }
+    const calc = computePurchaseLineCalc();
+    if (!calc.p || calc.baseQty <= 0) return toast('حدد المادة والكمية بشكل صحيح', 'warn');
+
+    state.purchaseDraft.push({
+      product: calc.p,
+      qty: calc.baseQty,
+      unit_cost: calc.unitCost,
+      line_total: calc.lineTotal,
+      boxes_per_pack: calc.bpp,
+      pieces_per_box: calc.ppb,
+      pack_note: calc.packNote
+    });
+
     renderPurchaseDraft();
     const bcInp = document.getElementById('purchBarcodeInput');
     if (bcInp) { bcInp.value = ''; bcInp.focus(); }
-    document.getElementById('purchItemQty').value = 1;
+    document.getElementById('purchItemQty').value = (calc.mode === 'gram') ? 500 : 1;
+    updatePurchSplitPreview();
     const stTag = document.getElementById('purchBarcodeStatus');
-    if (stTag) { stTag.textContent = `✓ أُضيفت ${p.name} — امسح المادة التالية`; stTag.className = 'tag tag-ok'; }
+    if (stTag) { stTag.textContent = `✓ أُضيفت ${calc.p.name} (${calc.packNote}) — امسح المادة التالية`; stTag.className = 'tag tag-ok'; }
   }
+
   function renderPurchaseDraft() {
     let total = 0;
     document.getElementById('purchDraftBody').innerHTML = state.purchaseDraft.map((it, i) => {
-      total += it.qty * it.unit_cost;
-      return `<tr><td style="direction:ltr; text-align:right; color:var(--muted);">${esc(it.product.barcode || '—')}</td><td><strong>${esc(it.product.name)}</strong></td><td>${it.qty}</td><td>${fmt(it.unit_cost)}</td><td><strong>${fmt(it.qty * it.unit_cost)}</strong></td><td><button class="btn btn-sm btn-danger" onclick="state.purchaseDraft.splice(${i},1); renderPurchaseDraft();">×</button></td></tr>`;
-    }).join('') || `<tr><td colspan="6" style="text-align:center; color:var(--muted);">امسح باركود أي قطعة أو اختر مادة من الأعلى لإضافتها لفاتورة الشراء</td></tr>`;
+      const lineTot = it.line_total !== undefined ? Number(it.line_total) : Math.round(it.qty * it.unit_cost * 100) / 100;
+      total += lineTot;
+      return `<tr>
+        <td style="direction:ltr; text-align:right; color:var(--muted);">${esc(it.product.barcode || '—')}</td>
+        <td>
+          <strong>${esc(it.product.name)}</strong>
+          ${it.pack_note ? `<div style="font-size:11.5px; color:var(--blue-accent);">${esc(it.pack_note)}</div>` : ''}
+        </td>
+        <td><strong>${it.qty}</strong> <small style="color:var(--muted);">${esc(it.product.unit || 'قطعة')}</small></td>
+        <td>${fmtCost(it.unit_cost)}</td>
+        <td><strong>${fmt(lineTot)}</strong></td>
+        <td><button class="btn btn-sm btn-danger" onclick="state.purchaseDraft.splice(${i},1); renderPurchaseDraft();">×</button></td>
+      </tr>`;
+    }).join('') || `<tr><td colspan="6" style="text-align:center; color:var(--muted);">امسح باركود أي قطعة أو اختر مادة من الأعلى وحدد (طرد / علبة / قطعة أو كغ / غرام)</td></tr>`;
     document.getElementById('purchTotalDisplay').textContent = fmt(total);
   }
+
   async function savePurchaseInvoice() {
     if (!requireOnline('فاتورة الشراء')) return;
     const supplierId = document.getElementById('purchSupplierSelect').value;
@@ -8365,7 +9002,15 @@
         p_pay_method: 'نقدي',
         p_due_date: document.getElementById('purchDueDate').value || null,
         p_note: '',
-        p_items: state.purchaseDraft.map(it => ({ product_id: it.product.id, qty: it.qty, unit_cost: it.unit_cost }))
+        p_items: state.purchaseDraft.map(it => ({
+          product_id: it.product.id,
+          qty: it.qty,
+          unit_cost: it.unit_cost,
+          line_total: it.line_total,
+          boxes_per_pack: it.boxes_per_pack,
+          pieces_per_box: it.pieces_per_box,
+          pack_note: it.pack_note
+        }))
       });
       if (error) throw error;
       state.purchaseDraft = [];
@@ -9393,7 +10038,9 @@
     if (p) {
       document.getElementById('openName').value = p.name;
       document.getElementById('openCategory').value = p.category || 'عام';
-      document.getElementById('openUnit').value = p.unit || 'قطعة';
+      document.getElementById('openUnit').value = ['قطعة','علبة','طرد','كغ'].includes(p.unit) ? p.unit : (isWeightedProduct(p) ? 'كغ' : 'قطعة');
+      document.getElementById('openBoxesPerPack').value = p.boxes_per_pack || 1;
+      document.getElementById('openPiecesPerBox').value = p.pieces_per_box || 1;
       document.getElementById('openIsWeighted').checked = isWeightedProduct(p);
       document.getElementById('openCost').value = p.cost_price || 0;
       document.getElementById('openWholesale').value = p.wholesale_price || p.sell_price || 0;
@@ -9433,6 +10080,8 @@
     const category = document.getElementById('openCategory').value || 'عام';
     const unit = document.getElementById('openUnit').value.trim() || 'قطعة';
     const is_weighted = !!document.getElementById('openIsWeighted').checked;
+    const boxes_per_pack = is_weighted ? 1 : Math.max(1, Number(document.getElementById('openBoxesPerPack')?.value || 1));
+    const pieces_per_box = is_weighted ? 1 : Math.max(1, Number(document.getElementById('openPiecesPerBox')?.value || 1));
     const qty = Number(document.getElementById('openQty').value || 0);
     const cost_price = Number(document.getElementById('openCost').value || 0);
     const sell_price = Number(document.getElementById('openSell').value || 0);
@@ -9445,7 +10094,7 @@
 
     const existsInDb = state.products.some(p => p.barcode === barcode);
     const exIdx = state.openingDraft.findIndex(x => x.barcode === barcode);
-    const item = { barcode, name, category, unit, is_weighted, qty, cost_price, wholesale_price, sell_price, min_stock, expiry_date, existsInDb };
+    const item = { barcode, name, category, unit, is_weighted, boxes_per_pack, pieces_per_box, qty, cost_price, wholesale_price, sell_price, min_stock, expiry_date, existsInDb };
 
     if (exIdx >= 0) {
       state.openingDraft[exIdx] = item;
@@ -10875,77 +11524,54 @@
       }
       fb.textContent = '🛡️ وجّه الباركود على الخط الأحمر — تأكيد تلقائي للدقة...';
 
-      let busy = false, busyAt = 0, lastT = 0;
       localCamFrameIdx = 0;
-      const tick = (ts) => {
+      let missStreak = 0;
+      const runTick = async () => {
         if (!localCamStream) return;
-        if (busy && (ts - busyAt) > 1100) { busy = false; localCamQuaggaBusy = false; }
-        if (!busy && vid.readyState >= 2 && (ts - lastT) >= 85) {
-          lastT = ts; busy = true; busyAt = ts; localCamFrameIdx++;
-          const fid = localCamFrameIdx;
-          withScanTimeout((async () => {
-            const vw = vid.videoWidth, vh = vid.videoHeight;
-            if (!vw || !vh) return;
-            const dz = (!localCamHwZoom && localCamZoomVal > 1) ? Math.min(localCamZoomVal, 2.2) : 1;
-            const cw = Math.floor((vw * 0.86) / dz), ch = Math.floor((vh * 0.35) / dz);
-            const sx = ((vw - cw) / 2) | 0, sy = ((vh - ch) / 2) | 0;
-            const tw = Math.min(480, Math.max(300, cw));
-            const th = Math.max(64, Math.round(tw * (ch / Math.max(1, cw))));
-            if (localCamCanvas.width !== tw || localCamCanvas.height !== th) {
-              localCamCanvas.width = tw; localCamCanvas.height = th;
-            }
-            localCamCtx.drawImage(vid, sx, sy, cw, ch, 0, 0, tw, th);
-
+        localCamFrameIdx++;
+        const fid = localCamFrameIdx;
+        try {
+          if (vid.readyState >= 2 && vid.videoWidth > 0) {
             if (localCamDetector) {
-              try {
-                if (fid % 2 === 0) enhanceCanvasForLowRes(localCamCtx, tw, th);
-                const res = await withScanTimeout(localCamDetector.detect(localCamCanvas), 500);
-                if (res && res[0]?.rawValue && registerLocalCamVote(res[0].rawValue, 'native', fid, onDecoded)) return;
-              } catch (_) {}
-              if (fid % 2 === 1) {
-                const hit1d = decode1DFromImageData(localCamCtx.getImageData(0, 0, tw, th), false, (fid % 4 === 1) ? 1 : 2);
-                if (hit1d) registerLocalCamVote(hit1d, 'turbo1d', fid, onDecoded);
+              // مسح عتادي مباشر بدون نسخ للكانفس (Zero-Copy — أسرع 10 مرات وبلا تعليق!)
+              const res = await withScanTimeout(localCamDetector.detect(vid), 450);
+              if (res && res[0]?.rawValue) {
+                missStreak = 0;
+                registerLocalCamVote(res[0].rawValue, 'native', fid, onDecoded);
+              } else {
+                missStreak++;
+                // شريط 1D خفيف جداً (384×20) فقط إذا لم يلتقط العتاد بعد 6 إطارات
+                if (missStreak >= 6 && (missStreak % 4 === 0)) {
+                  const vw = vid.videoWidth, vh = vid.videoHeight;
+                  const cw = Math.floor(vw * 0.86), ch = Math.max(24, Math.floor(vh * 0.18));
+                  const sx = ((vw - cw) / 2) | 0, sy = ((vh - ch) / 2) | 0;
+                  if (localCamCanvas.width !== 384 || localCamCanvas.height !== 20) { localCamCanvas.width = 384; localCamCanvas.height = 20; }
+                  localCamCtx.drawImage(vid, sx, sy, cw, ch, 0, 0, 384, 20);
+                  const hit1d = decode1DFromImageData(localCamCtx.getImageData(0, 0, 384, 20), false, (fid % 2 === 0) ? 1 : 2);
+                  if (hit1d) { missStreak = 0; registerLocalCamVote(hit1d, 'turbo1d', fid, onDecoded); }
+                }
               }
-              return;
+            } else {
+              const vw = vid.videoWidth, vh = vid.videoHeight;
+              const cw = Math.floor(vw * 0.86), ch = Math.max(24, Math.floor(vh * 0.24));
+              const sx = ((vw - cw) / 2) | 0, sy = ((vh - ch) / 2) | 0;
+              if (localCamCanvas.width !== 400 || localCamCanvas.height !== 24) { localCamCanvas.width = 400; localCamCanvas.height = 24; }
+              localCamCtx.drawImage(vid, sx, sy, cw, ch, 0, 0, 400, 24);
+              const hit1d = decode1DFromImageData(localCamCtx.getImageData(0, 0, 400, 24), false, (fid % 2 === 0) ? 1 : 2);
+              if (hit1d) registerLocalCamVote(hit1d, 'turbo1d', fid, onDecoded);
             }
-
-            const hit1d = decode1DFromImageData(localCamCtx.getImageData(0, 0, tw, th), false, (fid % 2 === 0) ? 1 : 2);
-            if (hit1d && registerLocalCamVote(hit1d, 'turbo1d', fid, onDecoded)) return;
-
-            if (window.Quagga && !localCamQuaggaBusy && (fid % 4 === 0)) {
-              localCamQuaggaBusy = true;
-              const qt = setTimeout(() => { localCamQuaggaBusy = false; }, 650);
-              enhanceCanvasForLowRes(localCamCtx, tw, th);
-              try {
-                window.Quagga.decodeSingle({
-                  src: localCamCanvas.toDataURL('image/jpeg', 0.78),
-                  numOfWorkers: 0, locate: true,
-                  inputStream: { size: tw },
-                  decoder: { readers: ['ean_reader','ean_8_reader','upc_reader','code_128_reader'] }
-                }, (r) => {
-                  clearTimeout(qt);
-                  localCamQuaggaBusy = false;
-                  const c = r?.codeResult?.code;
-                  if (!c) return;
-                  const errs = (r.codeResult.decodedCodes || []).filter(x => typeof x.error === 'number').map(x => x.error);
-                  const avgE = errs.length ? errs.reduce((a, b) => a + b, 0) / errs.length : 1;
-                  const maxE = errs.length ? Math.max(...errs) : 1;
-                  if (avgE <= 0.14 && maxE <= 0.28) registerLocalCamVote(c, 'quagga', fid, onDecoded);
-                });
-              } catch (_) { clearTimeout(qt); localCamQuaggaBusy = false; }
-            }
-          })(), 950).catch(() => {}).finally(() => { if (localCamFrameIdx === fid) busy = false; });
-        }
-        localCamRaf = requestAnimationFrame(tick);
+          }
+        } catch (_) {}
+        if (localCamStream) localCamRaf = setTimeout(runTick, 45);
       };
-      localCamRaf = requestAnimationFrame(tick);
+      localCamRaf = setTimeout(runTick, 45);
     } catch (err) {
       fb.textContent = 'تعذّر تشغيل الكاميرا — امنح صلاحية الكاميرا في المتصفح وتأكد أن الرابط يبدأ بـ HTTPS';
     }
   }
 
   async function closeLocalCameraModal(keepModal = false) {
-    if (localCamRaf) { cancelAnimationFrame(localCamRaf); localCamRaf = null; }
+    if (localCamRaf) { clearTimeout(localCamRaf); localCamRaf = null; }
     localCamConsensusMap.clear(); localCamStreakCode = ''; localCamStreakCount = 0; localCamStreakFrame = -1;
     if (localCamStream) {
       try { localCamStream.getTracks().forEach(t => t.stop()); } catch (_) {}
@@ -11239,9 +11865,8 @@
   // =========================================================================
   function autoCheckWeighted(unitInputId, checkId) {
     const u = (document.getElementById(unitInputId).value || '').trim().toLowerCase();
-    if (['كغ', 'كيلو', 'كيلوغرام', 'kg'].includes(u)) {
-      document.getElementById(checkId).checked = true;
-    }
+    const isW = ['كغ', 'كيلو', 'كيلوغرام', 'كيلو غرام', 'غرام', 'جرام', 'غ', 'kg', 'g'].includes(u);
+    document.getElementById(checkId).checked = isW;
   }
 
   function generateInternalCodeInto(inputId) {
@@ -11270,6 +11895,8 @@
 
     const initialQty = editCartIdx !== null && state.cart[editCartIdx] ? Number(state.cart[editCartIdx].qty) : 1;
     document.getElementById('wcWeightInput').value = initialQty;
+    const gInp = document.getElementById('wcGramsInput');
+    if (gInp) gInp.value = Math.round(initialQty * 1000);
     document.getElementById('wcAmountInput').value = Math.round(initialQty * unitPrice * 100) / 100;
     document.getElementById('wcLineTotalDisplay').textContent = fmt(initialQty * unitPrice);
 
@@ -11291,6 +11918,20 @@
     if (!p) return;
     const price = getProductActivePrice(p);
     const w = Math.max(0, Number(document.getElementById('wcWeightInput').value || 0));
+    const gInp = document.getElementById('wcGramsInput');
+    if (gInp) gInp.value = w > 0 ? Math.round(w * 1000) : '';
+    const total = Math.round(w * price * 100) / 100;
+    document.getElementById('wcAmountInput').value = total > 0 ? total : '';
+    document.getElementById('wcLineTotalDisplay').textContent = fmt(total);
+  }
+
+  function onGramsInputChanged() {
+    const p = state.wcProduct;
+    if (!p) return;
+    const price = getProductActivePrice(p);
+    const grams = Math.max(0, Number(document.getElementById('wcGramsInput')?.value || 0));
+    const w = Math.round((grams / 1000) * 1000) / 1000;
+    document.getElementById('wcWeightInput').value = w > 0 ? w : '';
     const total = Math.round(w * price * 100) / 100;
     document.getElementById('wcAmountInput').value = total > 0 ? total : '';
     document.getElementById('wcLineTotalDisplay').textContent = fmt(total);
@@ -11304,6 +11945,8 @@
     if (price <= 0) return;
     const w = Math.round((amt / price) * 1000) / 1000;
     document.getElementById('wcWeightInput').value = w > 0 ? w : '';
+    const gInp = document.getElementById('wcGramsInput');
+    if (gInp) gInp.value = w > 0 ? Math.round(w * 1000) : '';
     document.getElementById('wcLineTotalDisplay').textContent = fmt(w * price);
   }
 
@@ -11330,6 +11973,9 @@
   }
 
   document.getElementById('wcWeightInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); confirmWeightCalc(); }
+  });
+  document.getElementById('wcGramsInput')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); confirmWeightCalc(); }
   });
   document.getElementById('wcAmountInput').addEventListener('keydown', (e) => {

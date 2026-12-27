@@ -217,10 +217,10 @@
         </div>
       </div>
       <div id="zoomBar" class="zoom-bar">
-        <button type="button" class="zoom-btn" data-zoom="1">1× عادي</button>
-        <button type="button" class="zoom-btn active" data-zoom="1.5">1.5× مثالي</button>
-        <button type="button" class="zoom-btn" data-zoom="2">2× تقريب</button>
-        <button type="button" class="zoom-btn" data-zoom="3">3× بعيد</button>
+        <button type="button" class="zoom-btn active" data-zoom="1">1× فائق</button>
+        <button type="button" class="zoom-btn" data-zoom="1.5">1.5× تقريب</button>
+        <button type="button" class="zoom-btn" data-zoom="2">2× صغير</button>
+        <button type="button" id="btnQuickRestartCam" class="zoom-btn" style="color:#7dd3fc;">🔄 تنشيط</button>
       </div>
       <div id="camDiag" class="cam-diag"></div>
       <div id="feedback" class="feedback">جاهز للمسح الفوري — دقة مؤمّنة ضد الأخطاء 🛡️</div>
@@ -598,7 +598,7 @@
         dc.onmessage = (ev) => {
           try {
             const msg = JSON.parse(ev.data);
-            if (msg.event === 'scan_ack') handleAckPayload(msg.payload);
+            if (msg.event === 'scan_ack') markAckReceived(msg.payload);
             else if (msg.event === 'laptop_pong' && msg.payload?.ts) {
               const rtt = Math.max(1, Date.now() - Number(msg.payload.ts));
               latencyBadge.textContent = `الشبكة المحلية: ${rtt}ms ⚡`;
@@ -671,10 +671,12 @@
         btnSound.textContent = soundOn ? '🔊 الصوت: شغّال' : '🔇 الصوت: صامت';
       });
 
-      // --- محرك الربط السريع v27 (LAN / WebSocket فوري + HTTPS بمهلة أمان بلا تعليق) ---
+      // --- محرك الربط والتسليم المضمون v29 (صفر ضياع عند المسح السريع المتتالي!) ---
       let isHttpRelayReady = false, httpPollTimer = null, httpLastId = 0, httpPolling = false, httpPollStartedAt = 0, httpMissingSql = false;
       let wsVerified = false;
-      const unackedScans = new Set();
+      const unackedMap = new Map(); // scan_id -> { payload, retries, lastTryAt }
+      const handledAckIds = new Set();
+      const seenPhoneRelayIds = new Set();
       const btnSwitchEngine = document.getElementById('btnSwitchEngine');
       const btnTestConn = document.getElementById('btnTestConn');
 
@@ -697,7 +699,7 @@
             p_room: room,
             p_event: eventType,
             p_payload: payload || {}
-          }), 3200);
+          }), 2800);
           if (error) {
             const msg = String(error.message || '');
             if (msg.includes('rpc_scanner_push') || msg.includes('schema cache')) httpMissingSql = true;
@@ -711,40 +713,54 @@
         }
       }
 
+      function markAckReceived(payload) {
+        const sid = payload?.scan_id;
+        if (sid) {
+          unackedMap.delete(sid);
+          if (handledAckIds.has(sid)) return;
+          handledAckIds.add(sid);
+          if (handledAckIds.size > 400) handledAckIds.clear();
+        }
+        handleAckPayload(payload);
+      }
+
       async function pollHttpRepliesOnce(force = false) {
         if (!navigator.onLine || !room || room.length < 12 || httpMissingSql) return;
-        // إذا كان الربط المحلي أو WebSocket المؤكّد يعملان ولا توجد مسحة بانتظار الرد، لا نزحم الشبكة!
-        if (!force && (isLanOpen || (wsVerified && isCloudConnected)) && unackedScans.size === 0) return;
-        // حارس فك التعليق: إذا علقت طلبية سابقة أكثر من 4.5 ثانية نفك القفل فوراً
-        if (httpPolling && (Date.now() - httpPollStartedAt) < 4500) return;
+        if (!force && (isLanOpen || (wsVerified && isCloudConnected)) && unackedMap.size === 0) return;
+        if (httpPolling && (Date.now() - httpPollStartedAt) < 3500) return;
         const client = ensureSbClient();
         if (!client) return;
         httpPolling = true;
         httpPollStartedAt = Date.now();
         try {
+          const queryAfter = Math.max(0, httpLastId - 15);
           const { data, error } = await withScanTimeout(client.rpc('rpc_scanner_poll', {
             p_room: room,
-            p_after_id: httpLastId,
+            p_after_id: queryAfter,
             p_events: ['laptop_pong', 'scan_ack']
-          }), 3200);
+          }), 2600);
           if (error) {
             if (String(error.message || '').includes('rpc_scanner_poll')) httpMissingSql = true;
             return;
           }
           if (!data) return;
           isHttpRelayReady = true;
-          if (typeof data.max_id === 'number' && data.max_id > httpLastId) httpLastId = data.max_id;
           const events = Array.isArray(data.events) ? data.events : [];
           for (const ev of events) {
-            if (ev.id && ev.id > httpLastId) httpLastId = ev.id;
+            const eid = Number(ev.id || 0);
+            if (eid > httpLastId) httpLastId = eid;
+            if (eid && seenPhoneRelayIds.has(eid)) continue;
+            if (eid) {
+              seenPhoneRelayIds.add(eid);
+              if (seenPhoneRelayIds.size > 400) seenPhoneRelayIds.clear();
+            }
             if (ev.event === 'laptop_pong' && !isLanOpen) {
               const rtt = ev.payload?.ts ? Math.max(20, Date.now() - Number(ev.payload.ts)) : null;
               setStatus('مربوط باللابتوب ✓', 'online');
               if (rtt) latencyBadge.textContent = `الربط المباشر: ${rtt}ms ⚡`;
               setFeedback('✅ تم الربط باللابتوب بنجاح — امسح أي باركود الآن!', 'ok');
             } else if (ev.event === 'scan_ack') {
-              if (ev.payload?.scan_id) unackedScans.delete(ev.payload.scan_id);
-              handleAckPayload(ev.payload);
+              markAckReceived(ev.payload);
             }
           }
         } catch (_) {
@@ -753,10 +769,37 @@
         }
       }
 
+      // معيد إرسال تلقائي للمسحات السريعة التي لم يصل تأكيدها بعد (يضمن 100% عدم ضياع أي مادة!)
+      function retryUnackedScansTick() {
+        if (!navigator.onLine || unackedMap.size === 0 || isLanOpen) return;
+        const now = Date.now();
+        for (const [sid, rec] of unackedMap.entries()) {
+          if (rec.retries >= 5 || (now - rec.createdAt) > 10000) {
+            unackedMap.delete(sid);
+            continue;
+          }
+          if ((now - rec.lastTryAt) >= 650) {
+            rec.retries++;
+            rec.lastTryAt = now;
+            if (isCloudConnected && channel) {
+              channel.send({ type: 'broadcast', event: 'barcode_scanned', payload: rec.payload }).catch(() => {});
+            }
+            if (!httpMissingSql) {
+              pushHttpEvent('barcode_scanned', rec.payload).then((res) => {
+                if (res.ok) setTimeout(() => pollHttpRepliesOnce(true), 260);
+              });
+            }
+          }
+        }
+      }
+
       function startHttpRelayPolling() {
         clearInterval(httpPollTimer);
         if (!navigator.onLine || !room || room.length < 12) return;
-        httpPollTimer = setInterval(() => pollHttpRepliesOnce(false), 900);
+        httpPollTimer = setInterval(() => {
+          pollHttpRepliesOnce(false);
+          retryUnackedScansTick();
+        }, 420);
       }
 
       async function sendPing(showStatus = false) {
@@ -768,11 +811,10 @@
         if (channel && isCloudConnected) {
           channel.send({ type: 'broadcast', event: 'scanner_ping', payload: { ts } }).catch(() => {});
         }
-        // إذا كان WebSocket مؤكّداً ولم يطلب المستخدم فحصاً يدوياً لا نزحم الخادم بطلب HTTP إضافي
         if (wsVerified && isCloudConnected && !showStatus) return;
         const res = await pushHttpEvent('scanner_ping', { ts });
         if (res.ok) {
-          setTimeout(() => pollHttpRepliesOnce(true), 450);
+          setTimeout(() => pollHttpRepliesOnce(true), 350);
           if (showStatus) setFeedback('📡 تم إرسال إشارة فحص للابتوب — بانتظار الرد...', 'warn');
         } else if (showStatus) {
           setFeedback(httpMissingSql
@@ -788,17 +830,18 @@
 
       function dispatchScanPayload(payload) {
         const sid = payload.scan_id;
-        if (sid) {
-          unackedScans.add(sid);
-          setTimeout(() => unackedScans.delete(sid), 8000);
-        }
+        const now = Date.now();
 
-        // 1) الشبكة المحلية المباشرة (2ms — بدون أي طلبات سحابية!)
+        // 1) الشبكة المحلية المباشرة (2ms)
         if (isLanOpen && rtcDc && rtcDc.readyState === 'open') {
           try {
             rtcDc.send(JSON.stringify({ event: 'barcode_scanned', payload }));
             return true;
           } catch {}
+        }
+
+        if (sid) {
+          unackedMap.set(sid, { payload, retries: 0, createdAt: now, lastTryAt: now });
         }
 
         let sentWs = false;
@@ -807,19 +850,18 @@
           sentWs = true;
         }
 
-        // 2) إذا كان WebSocket مؤكّداً: ننتظر 450ms فقط — إن وصل الرد عبر WebSocket (عادة 30ms) لا نرسل HTTP أصلاً!
-        // وإذا لم يكن مؤكّداً أو لم يصل الرد خلال 450ms نرسله عبر HTTPS فوراً كشبكة أمان مضمونة 100%!
+        // 2) إرسال مزدوج فائق السرعة: إذا لم يصل رد WebSocket خلال 160ms نرسل عبر HTTPS فوراً (واللابتوب يمنع التكرار عبر scan_id!)
         if (navigator.onLine && room && room.length >= 12 && !httpMissingSql) {
-          const sendViaHttpFallback = () => {
-            if (sid && !unackedScans.has(sid)) return;
+          const sendViaHttp = () => {
+            if (sid && !unackedMap.has(sid)) return;
             pushHttpEvent('barcode_scanned', payload).then((res) => {
-              if (res.ok) setTimeout(() => pollHttpRepliesOnce(true), 420);
+              if (res.ok) setTimeout(() => pollHttpRepliesOnce(true), 260);
             });
           };
           if (sentWs && wsVerified) {
-            setTimeout(sendViaHttpFallback, 450);
+            setTimeout(sendViaHttp, 160);
           } else {
-            sendViaHttpFallback();
+            sendViaHttp();
           }
           return true;
         }
@@ -856,15 +898,9 @@
               if (rtt) latencyBadge.textContent = `سرعة الربط: ${rtt}ms ⚡`;
             }
           })
-          .on('broadcast', { event: 'rtc_offer' }, async ({ payload }) => {
-            if (payload && payload.sdp && !isLanOpen) {
-              try { await acceptWebRtcOfferSdp(payload.sdp, false); } catch {}
-            }
-          })
           .on('broadcast', { event: 'scan_ack' }, ({ payload }) => {
             wsVerified = true;
-            if (payload?.scan_id) unackedScans.delete(payload.scan_id);
-            handleAckPayload(payload);
+            markAckReceived(payload);
           })
           .subscribe((status) => {
             if (status === 'SUBSCRIBED') {
@@ -1329,7 +1365,7 @@
         if (scanningOfferQr) return false;
 
         const now = Date.now();
-        if (valid.code === lastCodeValue && (now - lastCodeAt) < 850) return false;
+        if (valid.code === lastCodeValue && (now - lastCodeAt) < 750) return false;
 
         for (const [k, v] of votePool.entries()) {
           if (now - v.lastTs > 1500) votePool.delete(k);
@@ -1392,8 +1428,8 @@
 
         const now = Date.now();
         if (!isManualOrQr) {
-          if (code === lastCodeValue && (now - lastCodeAt) < 850) return;
-          if ((now - lastAnyScanAt) < 160) return;
+          if (code === lastCodeValue && (now - lastCodeAt) < 750) return;
+          if ((now - lastAnyScanAt) < 120) return;
         }
         lastAnyScanAt = now; lastCodeValue = code; lastCodeAt = now;
         sendBarcode(code);
@@ -1487,7 +1523,7 @@
 
       async function applyCameraZoom(level) {
         activeZoom = Number(level || 1);
-        zoomBar.querySelectorAll('.zoom-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.zoom) === activeZoom));
+        zoomBar.querySelectorAll('.zoom-btn[data-zoom]').forEach(b => b.classList.toggle('active', Number(b.dataset.zoom) === activeZoom));
         if (nativeTrack && hwZoomSupported) {
           try {
             const caps = nativeTrack.getCapabilities();
@@ -1536,8 +1572,17 @@
       }
       camViewport.addEventListener('click', triggerTapFocus);
 
-      zoomBar.querySelectorAll('.zoom-btn').forEach(btn => {
-        btn.addEventListener('click', () => applyCameraZoom(btn.dataset.zoom));
+      zoomBar.querySelectorAll('.zoom-btn[data-zoom]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          try { localStorage.setItem('basma_scanner_zoom', String(btn.dataset.zoom)); } catch {}
+          applyCameraZoom(btn.dataset.zoom);
+        });
+      });
+      document.getElementById('btnQuickRestartCam')?.addEventListener('click', async () => {
+        if (!isRunning) return;
+        const devId = rearDevices[activeDeviceIdx]?.deviceId || null;
+        await stopCamera('🔄 جاري تنشيط الكاميرا...');
+        await startCamera(currentWantQr, devId);
       });
 
       function runQuaggaOnCanvas(canvas) {
@@ -1600,6 +1645,14 @@
         throw lastErr || new Error('no_camera');
       }
 
+      let scanTimerId = null;
+      let scanSessionSeq = 0;
+      let lastVideoTime = -1;
+      let videoStallTicks = 0;
+      let nativeMissStreak = 0;
+      let stripCanvas = document.createElement('canvas');
+      let stripCtx = stripCanvas.getContext('2d', { willReadFrequently: true });
+
       async function startTurboCamera(wantQr = false, explicitDeviceId = null) {
         currentWantQr = wantQr;
         clearConsensus();
@@ -1610,7 +1663,6 @@
 
         nativeDetector = null;
         if (hasNative) {
-          // قصر الأنواع على الأنواع التجارية المحمية بخانة فحص (بدون code_39 و itf و codabar)
           const wanted = wantQr
             ? ['qr_code']
             : ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'qr_code'];
@@ -1626,16 +1678,29 @@
         await refreshRearCamerasList();
 
         const caps = nativeTrack?.getCapabilities ? nativeTrack.getCapabilities() : {};
-        if (nativeTrack && nativeTrack.applyConstraints) {
-          const adv = [];
-          if (caps.focusMode && caps.focusMode.includes('continuous')) adv.push({ focusMode: 'continuous' });
-          if (caps.exposureMode && caps.exposureMode.includes('continuous')) adv.push({ exposureMode: 'continuous' });
-          if (adv.length) nativeTrack.applyConstraints({ advanced: adv }).catch(() => {});
-        }
-
         hwZoomSupported = !!(caps.zoom && caps.zoom.max > 1.05);
         btnTorch.disabled = !caps.torch;
         btnSnapScan.disabled = false;
+
+        // استرجاع آخر زووم اختاره المستخدم على هذا الهاتف (الافتراضي 1× لسرعة وثبات 100% بلا تعليق HAL!)
+        let savedZoom = 1;
+        try {
+          const z = Number(localStorage.getItem('basma_scanner_zoom') || '1');
+          if (z === 1 || z === 1.5 || z === 2) savedZoom = z;
+        } catch {}
+        activeZoom = wantQr ? 1 : savedZoom;
+
+        // تطبيق إعدادات التركيز والزووم في استدعاء واحد فقط لتفادي تعليق كاميرا أندرويد
+        if (nativeTrack && nativeTrack.applyConstraints) {
+          const advObj = {};
+          if (caps.focusMode && caps.focusMode.includes('continuous')) advObj.focusMode = 'continuous';
+          if (hwZoomSupported && activeZoom > 1) {
+            advObj.zoom = Math.max(caps.zoom.min, Math.min(caps.zoom.max, activeZoom));
+          }
+          if (Object.keys(advObj).length) {
+            nativeTrack.applyConstraints({ advanced: [advObj] }).catch(() => {});
+          }
+        }
 
         nativeVideo.srcObject = nativeStream;
         await nativeVideo.play();
@@ -1643,95 +1708,122 @@
         nativeVideo.style.display = 'block';
         aimGuide.classList.add('visible');
         zoomBar.classList.add('visible');
+        zoomBar.querySelectorAll('.zoom-btn[data-zoom]').forEach(b => b.classList.toggle('active', Number(b.dataset.zoom) === activeZoom));
+        nativeVideo.style.transform = (!hwZoomSupported && activeZoom > 1) ? `scale(${Math.min(activeZoom, 2.0)})` : '';
         usingNative = true;
         isRunning = true;
+        updateCamDiag();
 
-        const defaultZoom = wantQr ? 1 : (hwZoomSupported ? Math.min(caps.zoom.max, Math.max(caps.zoom.min, 1.5)) : 1.5);
-        await applyCameraZoom(defaultZoom >= 1.45 && defaultZoom <= 1.7 ? 1.5 : (defaultZoom >= 1.9 ? 2 : 1));
-
-        let detecting = false;
-        let detectingStartedAt = 0;
+        // حلقة مسح ذاتية التنظيم بـ setTimeout — مستحيل تتراكم أو تجمّد الشاشة أو الأزرار!
+        scanSessionSeq++;
+        const mySession = scanSessionSeq;
         scanFrameCounter = 0;
-        lastTickAt = 0;
+        lastVideoTime = -1;
+        videoStallTicks = 0;
+        nativeMissStreak = 0;
 
-        const loop = (ts) => {
-          if (!isRunning || !usingNative) return;
-          // حارس منع التعليق التلقائي: لو تأخر أي إطار عن 1.1 ثانية ينفك فوراً بدون تجمّد!
-          if (detecting && (ts - detectingStartedAt) > 1100) {
-            detecting = false;
-            quaggaBusy = false;
-          }
-          // استئناف الفيديو تلقائياً لو أوقفه نظام أندرويد مؤقتاً
-          if (nativeVideo.paused && nativeStream && nativeStream.active) {
-            nativeVideo.play().catch(() => {});
-          }
-          // 12 إطار/ثانية خفيف وسلس جداً بدون تسخين الهاتف أو تجميد المتصفح
-          if (!detecting && nativeVideo.readyState >= 2 && (ts - lastTickAt) >= 82) {
-            lastTickAt = ts;
-            detecting = true;
-            detectingStartedAt = ts;
-            scanFrameCounter++;
-            const myFid = scanFrameCounter;
-            withScanTimeout(processLiveFrame(wantQr, myFid), 950)
-              .catch(() => {})
-              .finally(() => { if (scanFrameCounter === myFid) detecting = false; });
-          }
-          nativeRafId = requestAnimationFrame(loop);
+        const scanStep = async () => {
+          if (!isRunning || !usingNative || mySession !== scanSessionSeq) return;
+          const t0 = performance.now();
+          scanFrameCounter++;
+          const fid = scanFrameCounter;
+
+          try {
+            // كشف وإصلاح توقف بث الفيديو تلقائياً لو جمدّه نظام الهاتف
+            if (nativeVideo.paused && nativeStream && nativeStream.active) {
+              nativeVideo.play().catch(() => {});
+            }
+            const curT = nativeVideo.currentTime || 0;
+            if (curT === lastVideoTime) {
+              videoStallTicks++;
+              if (videoStallTicks >= 40) {
+                videoStallTicks = 0;
+                const devId = rearDevices[activeDeviceIdx]?.deviceId || null;
+                stopCamera('🔄 إعادة تنشيط الكاميرا تلقائياً...').then(() => startCamera(wantQr, devId));
+                return;
+              }
+            } else {
+              lastVideoTime = curT;
+              videoStallTicks = 0;
+            }
+
+            if (nativeVideo.readyState >= 2 && nativeVideo.videoWidth > 0) {
+              await processLiveFrame(wantQr, fid);
+            }
+          } catch (_) {}
+
+          if (!isRunning || !usingNative || mySession !== scanSessionSeq) return;
+          const elapsed = performance.now() - t0;
+          // 20 مسحة/ثانية على الهواتف السريعة (50ms) وراحة تلقائية للمعالج على الهواتف الأضعف
+          const nextDelay = Math.max(35, Math.min(110, 52 - elapsed));
+          scanTimerId = setTimeout(scanStep, nextDelay);
         };
-        nativeRafId = requestAnimationFrame(loop);
+
+        scanTimerId = setTimeout(scanStep, 45);
       }
 
       async function processLiveFrame(wantQr, frameId) {
-        const vw = nativeVideo.videoWidth;
-        const vh = nativeVideo.videoHeight;
-        if (!vw || !vh) return;
-
-        // قصّ منطقة الهدف فقط بدقة مثالية خفيفة (480px) — سريعة 8 مرات ولا تثقّل المعالج أبداً!
-        const dZoom = (!hwZoomSupported && activeZoom > 1) ? Math.min(activeZoom, 2.2) : 1;
-        const cropW = Math.floor((vw * (wantQr ? 0.78 : 0.86)) / dZoom);
-        const cropH = Math.floor((vh * (wantQr ? 0.78 : 0.34)) / dZoom);
-        const sx = Math.max(0, ((vw - cropW) / 2) | 0);
-        const sy = Math.max(0, ((vh - cropH) / 2) | 0);
-        const targetW = Math.min(480, Math.max(300, cropW));
-        const targetH = Math.max(64, Math.round(targetW * (cropH / Math.max(1, cropW))));
-        if (roiCanvas.width !== targetW || roiCanvas.height !== targetH) {
-          roiCanvas.width = targetW;
-          roiCanvas.height = targetH;
-        }
-        roiCtx.drawImage(nativeVideo, sx, sy, cropW, cropH, 0, 0, targetW, targetH);
-
-        // 1) محرك العتاد الأصلي (BarcodeDetector) يعمل مباشرة على الكانفس المقصوص الخفيف (أسرع 6 مرات!)
+        // 1) المسار الفائق الصاروخي (Zero-Copy Hardware): BarcodeDetector مباشرة على عنصر الفيديو بدون أي كانفس!
         if (nativeDetector) {
           try {
-            // في الإطارات الفردية يقرأ الكانفس المقصوص الخام؛ وفي الزوجية يحسّن التباين أولاً للكاميرات الضعيفة
-            if (frameId % 2 === 0) enhanceCanvasForLowRes(roiCtx, targetW, targetH);
-            const codes = await withScanTimeout(nativeDetector.detect(roiCanvas), 500);
+            const codes = await withScanTimeout(nativeDetector.detect(nativeVideo), 400);
             if (codes && codes.length > 0 && codes[0].rawValue) {
+              nativeMissStreak = 0;
               registerCameraVote(codes[0].rawValue, 'native', frameId, wantQr);
               return;
             }
           } catch (_) {}
 
-          // دعم فائق السرعة بمحرك 1D المدمج (< 1ms) على الإطارات الفردية فقط (بدون Quagga لتفادي التجمّد نهائياً!)
-          if (!wantQr && (frameId % 2 === 1)) {
-            const fast1d = decode1DFromImageData(roiCtx.getImageData(0, 0, targetW, targetH), false, (frameId % 4 === 1) ? 1 : 2);
-            if (fast1d) registerCameraVote(fast1d, 'turbo1d', frameId, false);
+          // إذا لم يجد العتاد شيئاً لمدة 6 إطارات متتالية (باركود باهت أو صغير): نمرّر شريط 1D خفيف جداً (384×20 فقط = 24KB!)
+          nativeMissStreak++;
+          if (!wantQr && nativeMissStreak >= 6 && (nativeMissStreak % 3 === 0)) {
+            const vw = nativeVideo.videoWidth, vh = nativeVideo.videoHeight;
+            const dZoom = (!hwZoomSupported && activeZoom > 1) ? Math.min(activeZoom, 2.0) : 1;
+            const cw = Math.floor((vw * 0.86) / dZoom);
+            const ch = Math.max(24, Math.floor((vh * 0.16) / dZoom));
+            const sx = Math.max(0, ((vw - cw) / 2) | 0);
+            const sy = Math.max(0, ((vh - ch) / 2) | 0);
+            if (stripCanvas.width !== 384 || stripCanvas.height !== 20) {
+              stripCanvas.width = 384; stripCanvas.height = 20;
+            }
+            stripCtx.drawImage(nativeVideo, sx, sy, cw, ch, 0, 0, 384, 20);
+            const fast1d = decode1DFromImageData(stripCtx.getImageData(0, 0, 384, 20), false, (frameId % 2 === 0) ? 1 : 2);
+            if (fast1d) {
+              nativeMissStreak = 0;
+              registerCameraVote(fast1d, 'turbo1d', frameId, false);
+            }
           }
           return;
         }
 
-        // 2) للهواتف القديمة التي لا تدعم BarcodeDetector: محرك 1D الخفيف (< 1ms) على كل إطار
+        // 2) للهواتف القديمة التي لا تملك BarcodeDetector: شريط 1D فائق الخفّة (400×24 = أسرع 10 مرات بلا تجمّد!)
+        const vw = nativeVideo.videoWidth, vh = nativeVideo.videoHeight;
+        const dZoom = (!hwZoomSupported && activeZoom > 1) ? Math.min(activeZoom, 2.0) : 1;
+        const cw = Math.floor((vw * 0.86) / dZoom);
+        const ch = Math.max(24, Math.floor((vh * 0.22) / dZoom));
+        const sx = Math.max(0, ((vw - cw) / 2) | 0);
+        const sy = Math.max(0, ((vh - ch) / 2) | 0);
+
         if (!wantQr) {
-          const fast1d = decode1DFromImageData(roiCtx.getImageData(0, 0, targetW, targetH), false, (frameId % 2 === 0) ? 1 : 2);
+          if (stripCanvas.width !== 400 || stripCanvas.height !== 24) {
+            stripCanvas.width = 400; stripCanvas.height = 24;
+          }
+          stripCtx.drawImage(nativeVideo, sx, sy, cw, ch, 0, 0, 400, 24);
+          const fast1d = decode1DFromImageData(stripCtx.getImageData(0, 0, 400, 24), false, (frameId % 2 === 0) ? 1 : 2);
           if (fast1d) {
             registerCameraVote(fast1d, 'turbo1d', frameId, false);
             return;
           }
         }
 
-        // 3) Quagga2 كدعم خفيف بمهلة 650ms فقط للهواتف بلا BarcodeDetector (كل 4 إطارات حتى لا يعلّق المتصفح)
-        if (!wantQr && window.Quagga && !quaggaBusy && (frameId % 4 === 0)) {
-          enhanceCanvasForLowRes(roiCtx, targetW, targetH);
+        // 3) Quagga2 خفيف جداً كبديل أخير كل 5 إطارات للهواتف بلا BarcodeDetector فقط
+        if (!wantQr && window.Quagga && !quaggaBusy && (frameId % 5 === 0)) {
+          const rw = 420, rh = 96;
+          if (roiCanvas.width !== rw || roiCanvas.height !== rh) { roiCanvas.width = rw; roiCanvas.height = rh; }
+          const chQ = Math.floor((vh * 0.32) / dZoom);
+          const syQ = Math.max(0, ((vh - chQ) / 2) | 0);
+          roiCtx.drawImage(nativeVideo, sx, syQ, cw, chQ, 0, 0, rw, rh);
+          enhanceCanvasForLowRes(roiCtx, rw, rh);
           const qCode = await runQuaggaOnCanvas(roiCanvas);
           if (qCode) registerCameraVote(qCode, 'quagga', frameId, false);
         }
@@ -1848,6 +1940,8 @@
 
       async function stopCamera(reasonText = 'تم إيقاف الكاميرا') {
         clearConsensus();
+        scanSessionSeq++;
+        if (scanTimerId) { clearTimeout(scanTimerId); scanTimerId = null; }
         if (nativeRafId) { cancelAnimationFrame(nativeRafId); nativeRafId = null; }
         if (nativeStream) { try { nativeStream.getTracks().forEach(t => t.stop()); } catch {} nativeStream = null; nativeTrack = null; }
         nativeVideo.srcObject = null; nativeVideo.style.display = 'none'; nativeVideo.style.transform = '';
