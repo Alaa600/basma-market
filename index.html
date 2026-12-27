@@ -4041,10 +4041,10 @@
         <div class="card">
           <div class="card-title"><span>تصدير Excel الشامل والنسخ الاحتياطي اليدوي</span></div>
           <p style="color:var(--muted); margin-top:0; font-size:13.5px;">
-            صدّر كل بيانات السوبرماركت بضغطة زر إلى ملف <strong>Excel (.xlsx) حقيقي مكوّن من 10 أوراق عمل</strong> (الملخص المالي، المستودع، الزبائن، الموردون، الفواتير، التفاصيل، المدفوعات، الجرد، أول المدة، والتدقيق).
+            صدّر كل بيانات السوبرماركت بضغطة زر إلى ملف <strong>Excel (.xlsx) حقيقي مكوّن من 11 ورقة عمل</strong> (الملخص المالي، المستودع، الزبائن، الموردون، الفواتير، التفاصيل، المدفوعات، الجرد، أول المدة، والتدقيق).
           </p>
           <div style="display:flex; flex-direction:column; gap:9px;">
-            <button id="fullExcelBtn" class="btn btn-success" style="padding:12px; font-size:15px;" onclick="exportAllToExcel()">📊 تصدير إكسل شامل لكل شيء (.xlsx — 10 أوراق)</button>
+            <button id="fullExcelBtn" class="btn btn-success" style="padding:12px; font-size:15px;" onclick="exportAllToExcel()">📊 تصدير إكسل شامل لكل شيء (.xlsx — 11 ورقة)</button>
             <button class="btn btn-primary" onclick="downloadFullBackupJSON()">تحميل نسخة قاعدة بيانات كاملة (JSON)</button>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
               <button class="btn btn-sm" onclick="exportInventoryCSV()">المستودع فقط (CSV)</button>
@@ -6081,11 +6081,32 @@
       if (!ok) return;
     }
     clearInterval(httpRelayTimer); httpRelayTimer = null;
+    clearInterval(win11ProbeTimer); win11ProbeTimer = null;
+    clearTimeout(draftSaveTimer); draftSaveTimer = null;
+    win11BridgeActive = false; win11BridgePhoneOnline = false;
     if (posChannel) { try { await sb.removeChannel(posChannel); } catch (_) {} posChannel = null; }
     if (sb && navigator.onLine) { try { await sb.auth.signOut(); } catch (_) {} }
     state.profile = null;
+    state.store = null;
+    state.storeId = null;
     state.isOwner = false;
+    state.isSuperAdmin = false;
     state.offlineOnlySession = false;
+    state.rawProducts = [];
+    state.rawCustomers = [];
+    state.products = [];
+    state.customers = [];
+    state.suppliers = [];
+    state.accounts = [];
+    state.invoices = [];
+    state.adjustments = [];
+    state.openingBatches = [];
+    state.cart = [];
+    state.heldCarts = [];
+    state.purchaseDraft = [];
+    state.openingDraft = [];
+    state.returnDraft = [];
+    state.auditLogs = [];
     document.body.classList.remove('role-owner', 'cashier-standalone');
     document.body.classList.remove('role-superadmin', 'superadmin-mode');
     document.getElementById('subLockWall')?.classList.remove('open');
@@ -6188,7 +6209,7 @@
         sb.rpc('rpc_owner_summary'),
         sb.from('stock_adjustments').select('*, products(name)').order('created_at', { ascending: false }).limit(80),
         sb.from('opening_batches').select('*').order('created_at', { ascending: false }).limit(50),
-        sb.rpc('rpc_list_accounts').then(r => r).catch(() => ({ data: null, error: null }))
+        Promise.resolve(sb.rpc('rpc_list_accounts')).catch(() => ({ data: null, error: null }))
       ] : [];
 
       const results = await withTimeout(Promise.all([...commonCalls, ...ownerCalls]), 8000, 'timeout_network');
@@ -6665,7 +6686,7 @@
     httpRelayAvailable = true;
     if (!sb || !navigator.onLine || !state.profile) return;
     // نبدأ من أحدث معرّف حتى لا نعيد معالجة رسائل قديمة، ثم نستمع لكل جديد كل 750ms
-    sb.rpc('rpc_scanner_poll', { p_room: scannerRoomToken, p_after_id: 0, p_events: ['scanner_ping'] })
+    Promise.resolve(sb.rpc('rpc_scanner_poll', { p_room: scannerRoomToken, p_after_id: 0, p_events: ['scanner_ping'] }))
       .then(({ data, error }) => {
         if (error) {
           if (String(error.message || '').includes('rpc_scanner_poll')) httpRelayAvailable = false;
@@ -7026,33 +7047,15 @@
     return ['كغ', 'كيلو', 'كيلوغرام', 'kg'].includes(u);
   }
 
-  const POS_CAT_ICONS = {
-    'خضار وفواكه': '🍅',
-    'أجبان وألبان': '🧀',
-    'مكسرات وفرط': '🥜',
-    'مخبوزات': '🥖',
-    'مواد غذائية': '🛒',
-    'منظفات': '🧴',
-    'عام': '📦'
-  };
-
   function closeAllPosDropdowns() {
-    document.querySelectorAll('.cat-dd-wrap.open').forEach(el => el.classList.remove('open'));
     document.getElementById('posSearchDropdown')?.classList.remove('open');
   }
 
   document.addEventListener('click', (e) => {
-    if (!e.target.closest('.cat-dd-wrap') && !e.target.closest('.pos-search-dd-wrap')) {
+    if (!e.target.closest('.pos-search-dd-wrap')) {
       closeAllPosDropdowns();
     }
   });
-
-  function togglePosCatDropdown(btnEl) {
-    const wrap = btnEl.closest('.cat-dd-wrap');
-    const wasOpen = wrap.classList.contains('open');
-    closeAllPosDropdowns();
-    if (!wasOpen) wrap.classList.add('open');
-  }
 
   function onPosQuickDropdownPick(sel) {
     const id = sel.value;
@@ -7068,7 +7071,6 @@
 
   function renderQuickProducts(filter = '') {
     const q = (filter || '').trim().toLowerCase();
-    const isWh = state.priceTier === 'wholesale';
 
     const quickSel = document.getElementById('posQuickSelectDropdown');
     if (quickSel) {
@@ -7101,44 +7103,7 @@
       }
     }
 
-    const bar = document.getElementById('posDropdownBar');
-    if (!bar) return;
 
-    const groups = new Map();
-    const weightedList = state.products.filter(p => isWeightedProduct(p));
-    if (weightedList.length) groups.set('الموزونات (على الميزان)', { icon: '⚖️', items: weightedList });
-
-    state.products.forEach(p => {
-      const cat = p.category || 'عام';
-      if (!groups.has(cat)) groups.set(cat, { icon: POS_CAT_ICONS[cat] || '📦', items: [] });
-      groups.get(cat).items.push(p);
-    });
-
-    const htmlParts = [];
-    groups.forEach((grp, label) => {
-      htmlParts.push(`
-        <div class="cat-dd-wrap">
-          <button type="button" class="cat-dd-btn" onclick="togglePosCatDropdown(this)">
-            <span>${grp.icon} ${esc(label)}</span>
-            <span class="cat-dd-count">${grp.items.length}</span>
-            <span style="font-size:11px; color:var(--muted);">▾</span>
-          </button>
-          <div class="cat-dd-menu">
-            ${grp.items.map(p => `
-              <button type="button" class="cat-dd-item" onclick="pickProductFromDropdown('${esc(p.id)}')">
-                <div>
-                  <div class="cat-dd-item-name">${isWeightedProduct(p) ? '⚖️ ' : ''}${esc(p.name)}</div>
-                  <div class="cat-dd-item-sub">متوفر: ${p.stock_qty} ${esc(p.unit)} • ${isWh ? 'جملة' : 'مفرّق'}</div>
-                </div>
-                <div class="cat-dd-item-price">${fmt(getProductActivePrice(p))}</div>
-              </button>
-            `).join('')}
-          </div>
-        </div>
-      `);
-    });
-
-    bar.innerHTML = htmlParts.join('') || `<div style="color:var(--muted); font-size:13px;">لا توجد مواد بعد — أضف موادك من بوابة المواد والأسعار</div>`;
   }
 
   const posInput = document.getElementById('posBarcodeInput');
@@ -7238,23 +7203,6 @@
     renderCart();
   }
 
-  function setTenderExact() {
-    const { net } = getCartTotals();
-    const el = document.getElementById('posTenderedInput');
-    if (el) { el.value = net > 0 ? net : ''; renderCart(); }
-  }
-  function addTenderAmount(delta) {
-    const el = document.getElementById('posTenderedInput');
-    if (!el) return;
-    const cur = Number(el.value || 0);
-    el.value = Math.round((cur + delta) * 100) / 100;
-    renderCart();
-  }
-  function clearTenderAmount() {
-    const el = document.getElementById('posTenderedInput');
-    if (el) { el.value = ''; renderCart(); }
-  }
-
   function syncPosTopbarMirror() {
     const sn = document.getElementById('posStoreNameBar');
     if (sn) sn.textContent = SHOP_NAME;
@@ -7263,25 +7211,7 @@
     const onSrc = document.getElementById('dbStatusPill');
     const onDst = document.getElementById('posOnlinePill');
     if (onSrc && onDst) { onDst.textContent = onSrc.textContent; onDst.className = onSrc.className; }
-    const scSrc = document.getElementById('scannerStatusPill');
-    const scDst = document.getElementById('posScannerPill');
-    if (scSrc && scDst) { scDst.textContent = scSrc.textContent; }
-    const sySrc = document.getElementById('syncQueuePillBtn');
-    const syDst = document.getElementById('posSyncPill');
-    if (sySrc && syDst) { syDst.textContent = sySrc.textContent; syDst.className = sySrc.className; }
-    const shSrc = document.getElementById('topbarShiftBtn');
-    const shDst = document.getElementById('posShiftPillBtn');
-    if (shSrc && shDst) { shDst.textContent = shSrc.textContent; shDst.className = shSrc.className; }
   }
-
-  function updatePosClock() {
-    const el = document.getElementById('posLiveClock');
-    if (el) {
-      el.textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-    }
-  }
-  setInterval(updatePosClock, 15000);
-  updatePosClock();
 
   function holdCurrentCart() {
     if (!state.cart.length) return toast('السلة فارغة', 'warn');
@@ -9045,6 +8975,8 @@
         await new Promise((res) => {
           const tx = db.transaction(['sync_queue', 'meta'], 'readwrite');
           tx.objectStore('sync_queue').clear();
+          tx.objectStore('meta').delete('snapshot');
+          if (state.storeId) tx.objectStore('meta').delete(`draft_cart_${state.storeId}`);
           tx.objectStore('meta').delete('snapshot_v1');
           tx.objectStore('meta').delete('draft_cart_v1');
           tx.oncomplete = () => res(true);
@@ -9839,7 +9771,8 @@
         storeId: state.storeId,
         settings: state.settings,
         rawProducts: state.rawProducts,
-        rawCustomers: state.rawCustomers
+        rawCustomers: state.rawCustomers,
+        accounts: state.accounts
       });
     } catch (_) {}
   }
@@ -10153,7 +10086,7 @@
     state.store = snap.store || snap.profile?.store || null;
     state.storeId = snap.storeId || state.store?.id || 'default';
     state.isSuperAdmin = !!snap.profile?.is_super_admin || snap.profile?.role === 'super_admin';
-    state.isOwner = snap.profile.role === 'owner' || state.isSuperAdmin;
+    state.isOwner = (!state.isSuperAdmin) && (snap.profile?.role === 'owner');
     state.settings = snap.settings || state.settings;
     if (state.store) {
       SHOP_NAME = state.store.name || PLATFORM_NAME;
@@ -10163,6 +10096,7 @@
     await restoreDraftCartFromDB();
     state.rawProducts = snap.rawProducts || [];
     state.rawCustomers = snap.rawCustomers || [];
+    state.accounts = snap.accounts || [];
     state.lastSnapshotAt = snap.saved_at;
     state.offlineOnlySession = true;
 
@@ -10869,7 +10803,7 @@
   }
 
   // =========================================================================
-  // 17. تصدير Excel شامل لكل شيء (.xlsx حقيقي متعدد الأوراق من 10 أوراق عمل RTL)
+  // 17. تصدير Excel شامل لكل شيء (.xlsx حقيقي متعدد الأوراق من 11 ورقة عمل RTL)
   // =========================================================================
   async function exportAllToExcel() {
     if (!state.isOwner) return toast('التصدير الشامل متاح للمدير فقط', 'err');
@@ -11047,14 +10981,26 @@
         'ملاحظة': sh.closing_note || sh.opening_note || ''
       })), [12, 10, 18, 18, 14, 15, 14, 14, 14, 14, 28]);
 
+      const rawAccounts = state.accounts || fullData?.store_accounts || [];
+      addSheet('دليل الحسابات', rawAccounts.map(a => ({
+        'رقم الحساب': a.code || '',
+        'اسم الحساب': a.name || '',
+        'النوع': (ACCOUNT_TYPE_META[a.account_type]?.label || a.account_type || ''),
+        'أساسي / مخصّص': a.is_system ? 'أساسي مربوط' : 'مخصّص',
+        'الرصيد الافتتاحي': Number(a.opening_balance || 0),
+        'الرصيد الحالي': Number(a.balance || 0),
+        'عدد الحركات': Number(a.entries_count || 0),
+        'ملاحظات': a.notes || ''
+      })), [14, 28, 18, 15, 16, 16, 13, 30]);
+
       const dateStr = new Date().toISOString().slice(0, 10);
-      XLSX.writeFile(wb, `supermarket-ALL-${dateStr}.xlsx`);
-      toast('تم تصدير ملف الإكسل الشامل (10 أوراق عمل) بنجاح ✓');
+      XLSX.writeFile(wb, `basma-market-ALL-${dateStr}.xlsx`);
+      toast('تم تصدير ملف الإكسل الشامل (11 ورقة عمل) بنجاح ✓');
     } catch (err) {
       toast('خطأ في التصدير إلى Excel: ' + err.message, 'err');
     } finally {
       if (btn1) btn1.disabled = false;
-      if (btn2) { btn2.disabled = false; btn2.textContent = '📊 تصدير إكسل شامل لكل شيء (.xlsx — 10 أوراق)'; }
+      if (btn2) { btn2.disabled = false; btn2.textContent = '📊 تصدير إكسل شامل لكل شيء (.xlsx — 11 ورقة)'; }
     }
   }
 
@@ -11782,8 +11728,12 @@
   // =========================================================================
   function withTimeout(promise, ms = 6500, errMsg = 'timeout_network') {
     let t;
+    const safePromise = Promise.resolve(promise);
     return Promise.race([
-      promise.finally(() => clearTimeout(t)),
+      safePromise.then(
+        (val) => { clearTimeout(t); return val; },
+        (err) => { clearTimeout(t); throw err; }
+      ),
       new Promise((_, rej) => { t = setTimeout(() => rej(new Error(errMsg)), ms); })
     ]);
   }
