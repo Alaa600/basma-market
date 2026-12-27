@@ -1,11 +1,12 @@
-// Service Worker — منصة بصمة ماركت (v30 Network-First HTML/JS + Offline Fallback)
-const CACHE_NAME = 'basma-market-pwa-v30';
+// Service Worker — منصة بصمة ماركت (v32 Network-First HTML/JS + Offline Fallback)
+const CACHE_NAME = 'basma-market-pwa-v32';
 const APP_SHELL = [
   './',
   './index.html',
   './cashier.html',
   './pos.html',
   './scanner.html',
+  './display.html',
   './config.js',
   './manifest.json',
   './icon.svg'
@@ -16,7 +17,8 @@ const CDN_ASSETS = [
   'https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js',
   'https://unpkg.com/html5-qrcode',
   'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
-  'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js'
+  'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'
 ];
 
 self.addEventListener('install', (event) => {

@@ -19,6 +19,7 @@
   <script src="https://unpkg.com/html5-qrcode"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="config.js"></script>
   <style>
     /* ========================================================================
@@ -2360,6 +2361,124 @@
       .unit-split-preview { grid-template-columns: 1fr; }
     }
 
+
+    /* ========================================================================
+       v31 — شارات الأصناف بجانب كل مادة + نقل الأصناف + لوحة التقارير (PDF & واتساب)
+       ======================================================================== */
+    .cat-inline-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      margin-right: 5px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      color: var(--blue-accent);
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    [data-theme="light"] .cat-inline-tag {
+      background: rgba(0, 120, 212, 0.10);
+      border-color: rgba(0, 120, 212, 0.28);
+      color: #0369a1;
+    }
+    .rep-hub-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .rep-action-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .rep-action-row .btn { flex: 1; min-width: 130px; }
+    .rep-quick-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .rep-quick-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      transition: 0.15s ease;
+    }
+    .rep-quick-item:hover {
+      border-color: var(--blue-accent);
+      background: var(--primary-soft);
+    }
+    .rep-quick-meta strong { display: block; font-size: 14px; color: var(--text); }
+    .rep-quick-meta small { display: block; font-size: 12px; color: var(--muted); }
+    .rep-quick-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .move-list-box {
+      max-height: 270px;
+      overflow-y: auto;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      background: var(--input-bg);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .move-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .move-item-row:hover { border-color: var(--blue-accent); }
+    .btn-wa {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      border-color: transparent;
+      color: #ffffff;
+    }
+    .btn-wa:hover:not(:disabled) { filter: brightness(1.08); }
+    @media (max-width: 980px) {
+      .rep-hub-grid { grid-template-columns: 1fr; }
+    }
+
+
+    /* v32 — عروض الكاشير التلقائية + شاشة الزبون الثانية */
+    .offer-active-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 800;
+      background: rgba(245, 158, 11, 0.22); border: 1px solid rgba(250, 204, 21, 0.55);
+      color: #fde047; margin-top: 4px;
+    }
+    [data-theme="light"] .offer-active-badge {
+      background: #fef3c7; border-color: #f59e0b; color: #b45309;
+    }
+    .offer-nudge-hint {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 8px; font-size: 11px; font-weight: 700;
+      background: rgba(56, 189, 248, 0.14); border: 1px dashed rgba(56, 189, 248, 0.45);
+      color: var(--blue-accent); margin-top: 4px; cursor: pointer;
+    }
+    .offer-card-box {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(234, 88, 12, 0.06));
+      border: 1.5px solid rgba(245, 158, 11, 0.42);
+      border-radius: 14px;
+      padding: 12px 13px;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+
   </style>
 </head>
 <body>
@@ -2617,7 +2736,7 @@
     </button>
     <button class="nav-btn owner-only" data-portal="products" onclick="openPortal('products')"><span>🏷️ المواد والأسعار</span></button>
     <button class="nav-btn" data-portal="parties" onclick="openPortal('parties')"><span>👥 الزبائن والحسابات</span></button>
-    <button class="nav-btn owner-only" data-portal="reports" onclick="openPortal('reports')"><span>📊 الأرباح والبيانات</span></button>
+    <button class="nav-btn owner-only" data-portal="reports" onclick="openPortal('reports')"><span>📊 التقارير والأرباح (PDF / واتساب)</span></button>
     <button class="nav-btn" data-portal="settings" onclick="openPortal('settings')"><span>⚙️ الإعدادات والأمان</span></button>
 
     <div class="sidebar-footer">
@@ -2776,6 +2895,8 @@
           </div>
           <div class="portal-actions">
             <button type="button" class="btn btn-success" onclick="openProductModal()">➕ إضافة مادة</button>
+            <button type="button" class="btn btn-primary" onclick="openCategoryModal()">📂 الأصناف (+ صنف جديد)</button>
+            <button type="button" class="btn" onclick="openMoveCategoryModal()">🔀 نقل مادة بين الأصناف</button>
             <button type="button" class="btn" onclick="navigateTo('products')">🏷️ دليل المواد والأسعار</button>
             <button type="button" class="btn" onclick="openQuickProducePricingModal()">🍅 تسعير الخضار اليومي</button>
             <button type="button" class="btn" onclick="openBulkPriceModal()">📈 تعديل أسعار جماعي</button>
@@ -2809,6 +2930,7 @@
             </div>
           </div>
           <div class="portal-actions">
+            <button type="button" class="btn btn-wa span-2" onclick="navigateTo('reports-hub')">📨 لوحة التقارير والـ PDF والواتساب (زبائن / موردين / فواتير)</button>
             <button type="button" class="btn btn-primary" onclick="navigateTo('profits')">💰 الأرباح والمصاريف</button>
             <button type="button" class="btn" onclick="navigateTo('analytics')">🔥 الشغالة والراكدة والديون</button>
             <button type="button" class="btn" onclick="navigateTo('owner')">⚖️ خلاصة المحل (إلي/عليّ)</button>
@@ -2864,6 +2986,8 @@
           <span>🏷️ دليل المواد والأسعار (إضافة، تعديل، تسعير)</span>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button class="btn btn-success" onclick="openProductModal()">➕ مادة جديدة</button>
+            <button class="btn btn-primary" onclick="openCategoryModal()">📂 + إضافة صنف جديد</button>
+            <button class="btn" onclick="openMoveCategoryModal()">🔀 نقل مواد بين الأصناف</button>
             <button class="btn" onclick="openQuickProducePricingModal()">🍅 تسعير الخضار اليومي</button>
             <button class="btn btn-warning" onclick="openBulkPriceModal()">📈 تحديث الأسعار جماعياً</button>
             <button class="btn" onclick="printInternalBarcodeSheet()">🖨️ لوحة باركود (A4)</button>
@@ -2929,6 +3053,7 @@
           <span id="posNextRefBadge" class="ref-no-badge" title="الرقم المرجعي التسلسلي للفاتورة القادمة">SL-000001</span>
           <span id="posOnlinePill" class="pill online" style="font-size:12px;">متصل ✓</span>
           <button id="posHwScannerPill" type="button" class="pill online" style="cursor:pointer; font-size:12px;" onclick="openHwScannerModal()">🔌 قارئ باركود ✓</button>
+          <button type="button" class="pill" style="cursor:pointer; font-size:12px;" onclick="openCustomerDisplayModal()" title="شاشة الزبون الثانية وكاشف السعر وعروض الكاشير">🖥️ شاشة الزبون</button>
         </div>
 
         <div class="cashier-topbar-group">
@@ -2960,6 +3085,7 @@
               <div id="posItemsCountVal" class="cashier-count-val">0 أصناف • 0 وحدة</div>
               <div class="cashier-count-meta">
                 <span>الفرعي: <strong id="posSubTotal">0</strong></span>
+                <span id="posOfferSavingsTopWrap" style="display:none; color:#fde047;">🔥 توفير العروض: <strong id="posOfferSavingsTopVal">0</strong></span>
                 <span>الخصم: <strong id="posDiscountTopVal">0</strong></span>
               </div>
             </div>
@@ -3294,9 +3420,11 @@
         <div class="card-title">
           <span>جرد المستودع التفصيلي (الكميات والأسعار والقيمة الإجمالية)</span>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn btn-primary" onclick="printWarehouseValuationPDF()">🖨️ طباعة جرد وقيمة المستودع (PDF)</button>
-            <button class="btn" onclick="navigateTo('audit')">📋 بدء جرد دوري</button>
-            <button class="btn" onclick="navigateTo('opening')">🏪 بضاعة التأسيس</button>
+            <button class="btn btn-primary" onclick="openCategoryModal()">📂 + صنف جديد</button>
+            <button class="btn" onclick="openMoveCategoryModal()">🔀 نقل صنف</button>
+            <button class="btn btn-success" onclick="downloadWarehousePDF()">📄 تصدير PDF</button>
+            <button class="btn btn-wa" onclick="sendWarehouseWhatsApp()">💬 إرسال واتساب</button>
+            <button class="btn" onclick="printWarehouseValuationPDF()">🖨️ طباعة</button>
           </div>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
@@ -3329,12 +3457,165 @@
       </div>
     </section>
 
+    <!-- 4.0 لوحة التقارير الشاملة (تصدير PDF وإرسال مباشر عبر واتساب للزبائن والموردين والفواتير) -->
+    <section id="tab-reports-hub" class="tab-section">
+      <div class="customer-banner" style="margin-top:0; border-color:rgba(16,185,129,0.48); background:rgba(16,185,129,0.10);">
+        <span>📨 <strong>لوحة التقارير والمشاركة الاحترافية:</strong> صدّر أي كشف حساب (زبون أو مورد) أو فاتورة أو تقرير مستودع/جرد/أرباح إلى <strong>ملف PDF جاهز</strong> وأرسله فوراً عبر <strong>واتساب</strong> بضغطة زر.</span>
+        <button type="button" class="btn btn-sm btn-success" onclick="exportAllToExcel()">📊 إكسل شامل (11 ورقة)</button>
+      </div>
+
+      <div class="rep-hub-grid">
+        <!-- 1. كشوفات حساب الزبائن -->
+        <div class="card">
+          <div class="card-title">
+            <span>👤 كشف حساب زبون (PDF + واتساب)</span>
+            <span id="repCustDebtPill" class="tag tag-warn">اختر زبوناً</span>
+          </div>
+          <div class="form-grid">
+            <div class="full">
+              <label>اختر الزبون</label>
+              <select id="repCustSelect" onchange="updateReportsHubPreviews()"></select>
+            </div>
+            <div><label>من تاريخ (اختياري)</label><input id="repCustFrom" type="date" /></div>
+            <div><label>إلى تاريخ (اختياري)</label><input id="repCustTo" type="date" /></div>
+          </div>
+          <div class="rep-action-row">
+            <button type="button" class="btn btn-primary" onclick="runHubCustomerStatement('view')">👁️ معاينة الكشف</button>
+            <button type="button" class="btn btn-success" onclick="runHubCustomerStatement('pdf')">📄 تحميل PDF</button>
+            <button type="button" class="btn btn-wa" onclick="runHubCustomerStatement('wa')">💬 واتساب للزبون</button>
+          </div>
+        </div>
+
+        <!-- 2. كشوفات حساب الموردين / التجار -->
+        <div class="card">
+          <div class="card-title">
+            <span>🚚 كشف حساب مورد / تاجر (PDF + واتساب)</span>
+            <span id="repSuppOwedPill" class="tag tag-err">اختر مورداً</span>
+          </div>
+          <div class="form-grid">
+            <div class="full">
+              <label>اختر المورد / التاجر</label>
+              <select id="repSuppSelect" onchange="updateReportsHubPreviews()"></select>
+            </div>
+            <div><label>من تاريخ (اختياري)</label><input id="repSuppFrom" type="date" /></div>
+            <div><label>إلى تاريخ (اختياري)</label><input id="repSuppTo" type="date" /></div>
+          </div>
+          <div class="rep-action-row">
+            <button type="button" class="btn btn-primary" onclick="runHubSupplierStatement('view')">👁️ معاينة الكشف</button>
+            <button type="button" class="btn btn-success" onclick="runHubSupplierStatement('pdf')">📄 تحميل PDF</button>
+            <button type="button" class="btn btn-wa" onclick="runHubSupplierStatement('wa')">💬 واتساب للمورد</button>
+          </div>
+        </div>
+
+        <!-- 3. الفواتير (بيع / شراء / مرتجع) -->
+        <div class="card">
+          <div class="card-title">
+            <span>🧾 تصدير وإرسال الفواتير (PDF + واتساب)</span>
+            <span id="repInvMetaPill" class="tag tag-ok">اختر فاتورة</span>
+          </div>
+          <div class="form-grid">
+            <div class="full">
+              <label>ابحث في الفواتير (بالرقم المرجعي أو اسم الزبون / المورد)</label>
+              <input id="repInvSearch" type="text" placeholder="مثال: SL-000001 أو اسم الزبون..." oninput="renderReportsHubInvoices()" />
+            </div>
+            <div class="full">
+              <label>اختر الفاتورة</label>
+              <select id="repInvSelect" onchange="updateReportsHubPreviews()"></select>
+            </div>
+          </div>
+          <div class="rep-action-row">
+            <button type="button" class="btn btn-primary" onclick="runHubInvoiceAction('view')">👁️ عرض الفاتورة</button>
+            <button type="button" class="btn btn-success" onclick="runHubInvoiceAction('pdf')">📄 تحميل PDF</button>
+            <button type="button" class="btn btn-wa" onclick="runHubInvoiceAction('wa')">💬 إرسال واتساب</button>
+          </div>
+        </div>
+
+        <!-- 4. التقارير الإدارية والمالية للمحل -->
+        <div class="card">
+          <div class="card-title">
+            <span>📊 تقارير المحل (المستودع / الجرد / الأرباح / الديون)</span>
+          </div>
+          <div class="form-grid" style="margin-bottom:12px;">
+            <div>
+              <label>📂 تصفية حسب الصنف (للمستودع والجرد)</label>
+              <select id="repCatFilter"></select>
+            </div>
+            <div>
+              <label>📱 رقم واتساب مستلم التقرير (اختياري)</label>
+              <input id="repCustomWaPhone" type="text" placeholder="اتركه فارغاً لاختيار جهة اتصال في واتساب" style="direction:ltr;" />
+            </div>
+          </div>
+
+          <div class="rep-quick-list">
+            <div class="rep-quick-item">
+              <div class="rep-quick-meta">
+                <strong>📦 تقرير جرد وقيمة المستودع</strong>
+                <small>الكميات والتعبئة والتكلفة وقيمة المبيع (الكل أو حسب الصنف المختار)</small>
+              </div>
+              <div class="rep-quick-btns">
+                <button type="button" class="btn btn-sm btn-success" onclick="downloadWarehousePDF(document.getElementById('repCatFilter').value)">📄 PDF</button>
+                <button type="button" class="btn btn-sm btn-wa" onclick="sendWarehouseWhatsApp(document.getElementById('repCatFilter').value, document.getElementById('repCustomWaPhone').value)">💬 واتساب</button>
+              </div>
+            </div>
+
+            <div class="rep-quick-item">
+              <div class="rep-quick-meta">
+                <strong>📋 تقرير سجل الجرد (النقص والزيادة)</strong>
+                <small>كل تسويات الجرد مع الصنف والأثر المالي بالتكلفة</small>
+              </div>
+              <div class="rep-quick-btns">
+                <button type="button" class="btn btn-sm btn-success" onclick="downloadAuditHistoryPDF(document.getElementById('repCatFilter').value)">📄 PDF</button>
+                <button type="button" class="btn btn-sm btn-wa" onclick="sendAuditHistoryWhatsApp(document.getElementById('repCatFilter').value, document.getElementById('repCustomWaPhone').value)">💬 واتساب</button>
+              </div>
+            </div>
+
+            <div class="rep-quick-item">
+              <div class="rep-quick-meta">
+                <strong>👥 تقرير أرصدة وديون الزبائن الكامل</strong>
+                <small>جميع الزبائن الذين عليهم ذمم وإجمالي ما لك بالسوق</small>
+              </div>
+              <div class="rep-quick-btns">
+                <button type="button" class="btn btn-sm btn-success" onclick="downloadDebtsSummaryPDF()">📄 PDF</button>
+                <button type="button" class="btn btn-sm btn-wa" onclick="sendDebtsSummaryWhatsApp(document.getElementById('repCustomWaPhone').value)">💬 واتساب</button>
+              </div>
+            </div>
+
+            <div class="rep-quick-item">
+              <div class="rep-quick-meta">
+                <strong>🚚 تقرير مستحقات الموردين والتجار</strong>
+                <small>جميع الموردين والمبالغ المستحقة لهم (عليّ للتجار)</small>
+              </div>
+              <div class="rep-quick-btns">
+                <button type="button" class="btn btn-sm btn-success" onclick="downloadSuppliersSummaryPDF()">📄 PDF</button>
+                <button type="button" class="btn btn-sm btn-wa" onclick="sendSuppliersSummaryWhatsApp(document.getElementById('repCustomWaPhone').value)">💬 واتساب</button>
+              </div>
+            </div>
+
+            <div class="rep-quick-item">
+              <div class="rep-quick-meta">
+                <strong>⚖️ ملخص المحل والميزان الذكي (الصندوق + الأرباح)</strong>
+                <small>إلي بالسوق + عليّ للتجار + المستودع + الصندوق + صافي قيمة المحل</small>
+              </div>
+              <div class="rep-quick-btns">
+                <button type="button" class="btn btn-sm btn-success" onclick="downloadOwnerBalancePDF()">📄 PDF</button>
+                <button type="button" class="btn btn-sm btn-wa" onclick="sendOwnerBalanceWhatsApp(document.getElementById('repCustomWaPhone').value)">💬 واتساب</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- 4.1 شاشة معاينة الأرباح والمصاريف حسب الفترة (من تاريخ إلى تاريخ — للمدير فقط) -->
     <section id="tab-profits" class="tab-section">
       <div class="card">
         <div class="card-title">
           <span>💰 معاينة الأرباح والمصاريف الدقيقة حسب الفترة</span>
-          <button class="btn btn-sm btn-primary" onclick="printProfitReportPDF()">🖨️ طباعة تقرير الأرباح (PDF)</button>
+          <div style="display:flex; gap:7px; flex-wrap:wrap;">
+            <button class="btn btn-sm btn-success" onclick="downloadProfitReportPDF()">📄 تحميل PDF</button>
+            <button class="btn btn-sm btn-wa" onclick="sendProfitReportWhatsApp()">💬 إرسال واتساب</button>
+            <button class="btn btn-sm btn-primary" onclick="printProfitReportPDF()">🖨️ طباعة</button>
+          </div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
           <button type="button" class="btn btn-sm" onclick="setProfitPreset('today')">اليوم</button>
@@ -3555,16 +3836,11 @@
               <input id="openName" type="text" placeholder="مثال: بندورة بلدية / أرز كبسة" />
             </div>
             <div>
-              <label>التصنيف</label>
-              <select id="openCategory">
-                <option value="عام">عام</option>
-                <option value="خضار وفواكه">خضار وفواكه</option>
-                <option value="أجبان وألبان">أجبان وألبان</option>
-                <option value="مكسرات وفرط">مكسرات وفرط</option>
-                <option value="مخبوزات">مخبوزات</option>
-                <option value="مواد غذائية">مواد غذائية</option>
-                <option value="منظفات">منظفات</option>
-              </select>
+              <label>الصنف / القسم</label>
+              <div style="display:flex; gap:6px;">
+                <select id="openCategory" style="flex:1;"></select>
+                <button type="button" class="btn btn-sm btn-primary" onclick="openCategoryModal('openCategory')" title="إضافة صنف جديد">+ صنف</button>
+              </div>
             </div>
             <div>
               <label>الوحدة (قطعة / علبة / طرد / كغ)</label>
@@ -3791,13 +4067,17 @@
       </div>
     </section>
 
-    <!-- 5. الجرد والنقص والزيادة السريع بالباركود (للمدير فقط) -->
+    <!-- 5. الجرد والنقص والزيادة السريع بالباركود مع قائمة الأصناف (للمدير فقط) -->
     <section id="tab-audit" class="tab-section">
       <div class="grid-2">
         <div class="card">
           <div class="card-title">
-            <span>📋 الجرد السريع بالباركود (امسح ← أدخل العدد ← Enter)</span>
-            <span id="auditScanStatusTag" class="tag tag-ok">جاهز لمسح الباركود</span>
+            <span>📋 الجرد السريع بالباركود والأصناف (امسح ← أدخل العدد ← Enter)</span>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <button type="button" class="btn btn-sm btn-primary" onclick="openCategoryModal()">📂 + إضافة صنف جديد</button>
+              <button type="button" class="btn btn-sm" onclick="openMoveCategoryModal()">🔀 نقل صنف</button>
+              <span id="auditScanStatusTag" class="tag tag-ok">جاهز لمسح الباركود</span>
+            </div>
           </div>
 
           <!-- خانة المسح الفوري في الجرد -->
@@ -3818,12 +4098,22 @@
                 <div id="auditActiveName" style="font-size:16.5px; font-weight:800; color:var(--text);">اختر مادة أو امسح باركودها بالأعلى</div>
                 <div id="auditActiveMeta" style="font-size:12.5px; color:var(--muted);">الباركود: — • الوحدة: —</div>
               </div>
-              <span id="auditSystemPill" class="serial-pill" style="font-size:13.5px;">الدفتري: 0</span>
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <button id="auditMoveCatBtn" type="button" class="btn btn-sm" onclick="openMoveCategoryForCurrentAudit()" title="نقل هذه المادة إلى صنف آخر">🔀 نقل الصنف</button>
+                <span id="auditSystemPill" class="serial-pill" style="font-size:13.5px;">الدفتري: 0</span>
+              </div>
             </div>
 
             <div class="form-grid">
-              <div class="full">
-                <label>أو اختر المادة يدوياً من القائمة</label>
+              <div>
+                <label>📂 تصفية مواد الجرد حسب الصنف</label>
+                <div style="display:flex; gap:6px;">
+                  <select id="auditCatFilter" onchange="renderAuditTab()" style="flex:1;"></select>
+                  <button type="button" class="btn btn-sm btn-primary" onclick="openCategoryModal()" title="إضافة صنف جديد">+</button>
+                </div>
+              </div>
+              <div>
+                <label>أو اختر المادة يدوياً (مع الصنف)</label>
                 <select id="auditProductSelect" onchange="onAuditProductChange(true)"></select>
               </div>
               <div>
@@ -3855,12 +4145,17 @@
 
         <div class="card">
           <div class="card-title">
-            <span>سجل النقص والزيادة</span>
+            <span>سجل الجرد (النقص والزيادة حسب الصنف)</span>
             <span id="auditNetImpact" class="tag tag-warn">صافي الأثر: 0</span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; align-items:center;">
+            <select id="auditHistoryCatFilter" onchange="renderAuditTab()" style="flex:1; min-width:170px;"></select>
+            <button type="button" class="btn btn-sm btn-success" onclick="downloadAuditHistoryPDF()">📄 PDF</button>
+            <button type="button" class="btn btn-sm btn-wa" onclick="sendAuditHistoryWhatsApp()">💬 واتساب</button>
           </div>
           <div class="table-wrap" style="max-height:460px; overflow-y:auto;">
             <table>
-              <thead><tr><th>التاريخ</th><th>المادة</th><th>دفتري</th><th>فعلي</th><th>الفرق</th><th>القيمة</th><th>السبب</th></tr></thead>
+              <thead><tr><th>التاريخ</th><th>المادة والصنف</th><th>دفتري</th><th>فعلي</th><th>الفرق</th><th>القيمة</th><th>السبب</th></tr></thead>
               <tbody id="auditHistoryBody"></tbody>
             </table>
           </div>
@@ -4015,6 +4310,7 @@
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
           <button class="btn btn-primary" onclick="openQRModal()">📱 ربط ماسح الهاتف (أونلاين / بدون شبكة)</button>
           <button class="btn btn-success" onclick="openHwScannerModal()">🔌 إضافة وإعداد جهاز قارئ باركود (USB / بلوتوث)</button>
+          <button class="btn btn-primary" onclick="openCustomerDisplayModal()">🖥️ شاشة الزبون الثانية وكاشف السعر</button>
           <button class="btn" onclick="openPinSettingsModal()">🔑 قفل الوردية السريع (PIN)</button>
           <button class="btn" onclick="openSyncQueueModal()">📡 طابور المزامنة الأوفلاين</button>
           <button class="btn" onclick="toggleTheme()">🌓 تبديل المظهر (ليلي / نهاري)</button>
@@ -4637,16 +4933,11 @@
       </div>
       <div><label>اسم المادة</label><input id="prodName" type="text" /></div>
       <div>
-        <label>التصنيف</label>
-        <select id="prodCategory">
-          <option value="عام">عام</option>
-          <option value="خضار وفواكه">خضار وفواكه</option>
-          <option value="أجبان وألبان">أجبان وألبان</option>
-          <option value="مكسرات وفرط">مكسرات وفرط</option>
-          <option value="مخبوزات">مخبوزات</option>
-          <option value="مواد غذائية">مواد غذائية</option>
-          <option value="منظفات">منظفات</option>
-        </select>
+        <label>الصنف / القسم</label>
+        <div style="display:flex; gap:6px;">
+          <select id="prodCategory" style="flex:1;"></select>
+          <button type="button" class="btn btn-sm btn-primary" onclick="openCategoryModal('prodCategory')" title="إضافة صنف جديد">+ صنف</button>
+        </div>
       </div>
       <div>
         <label>وحدة القياس الأساسية</label>
@@ -4711,12 +5002,30 @@
       </div>
       <div><label id="prodCostLabel">سعر التكلفة (للقطعة الواحدة)</label><input id="prodCost" type="number" inputmode="decimal" min="0" step="any" placeholder="اكتب السعر..." oninput="updateProdPackCalc()" /></div>
       <div><label id="prodWholesaleLabel">سعر الجملة (للوحدة الأساسية)</label><input id="prodWholesale" type="number" inputmode="decimal" min="0" step="any" placeholder="اكتب السعر..." /></div>
-      <div><label id="prodSellLabel">سعر المفرّق للزبون (للوحدة الأساسية)</label><input id="prodSell" type="number" inputmode="decimal" min="0" step="any" placeholder="اكتب السعر..." oninput="updateProdPackCalc()" /></div>
+      <div><label id="prodSellLabel">سعر المفرّق للزبون (للوحدة الأساسية)</label><input id="prodSell" type="number" inputmode="decimal" min="0" step="any" placeholder="اكتب السعر..." oninput="updateProdPackCalc(); updateProdOfferPreview();" /></div>
       <div id="prodQtyWrap"><label id="prodQtyLabel">الرصيد الافتتاحي (بالوحدة الأساسية)</label><input id="prodQty" type="number" inputmode="decimal" min="0" step="any" placeholder="0" /></div>
 
       <!-- أسعار بيع العلبة والطرد الاختيارية (تظهر للمواد بالعدد عند وجود تعبئة) -->
       <div id="prodBoxSellWrap" style="display:none;"><label>سعر بيع العلبة الكاملة (اختياري)</label><input id="prodBoxSell" type="number" inputmode="decimal" min="0" step="any" placeholder="تلقائي = القطعة × العدد" /></div>
       <div id="prodPackSellWrap" style="display:none;"><label>سعر بيع الطرد الكامل (اختياري)</label><input id="prodPackSell" type="number" inputmode="decimal" min="0" step="any" placeholder="تلقائي = العلب × السعر" /></div>
+
+      <!-- 🔥 عروض وباقات البيع السريعة التلقائية على الكاشير -->
+      <div id="prodOfferBox" class="full offer-card-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:13.5px; color:var(--warning-text);">🔥 عرض كاشير تلقائي للكمية (اختياري — مثال: اشتري 3 بـ 13)</strong>
+          <span id="prodOfferPreviewTag" class="tag">بدون عرض حالياً</span>
+        </div>
+        <div class="form-grid" style="gap:10px;">
+          <div>
+            <label>الكمية المطلوبة للعرض (مثلاً: 3 قطع)</label>
+            <input id="prodOfferMinQty" type="number" inputmode="numeric" min="0" step="1" placeholder="مثال: 3" oninput="updateProdOfferPreview()" />
+          </div>
+          <div>
+            <label>سعر الباقة / العرض الكامل (مثلاً: 13)</label>
+            <input id="prodOfferBundlePrice" type="number" inputmode="decimal" min="0" step="any" placeholder="مثال: 13" oninput="updateProdOfferPreview()" />
+          </div>
+        </div>
+      </div>
 
       <div><label>الحد الأدنى للتنبيه</label><input id="prodMin" type="number" inputmode="decimal" min="0" step="any" value="5" /></div>
       <div><label>تاريخ الصلاحية (اختياري)</label><input id="prodExpiry" type="date" /></div>
@@ -4992,8 +5301,8 @@
       <div><label>إلى تاريخ</label><input id="stmtTo" type="date" onchange="renderStatementRows()" /></div>
     </div>
     <div class="grid-3" style="margin-bottom:12px;">
-      <div class="kpi"><div class="kpi-label">إجمالي المشتريات</div><div class="kpi-value" id="stmtDebitTotal" style="font-size:19px;">0</div></div>
-      <div class="kpi green"><div class="kpi-label">إجمالي الدفعات</div><div class="kpi-value" id="stmtCreditTotal" style="font-size:19px;">0</div></div>
+      <div class="kpi"><div class="kpi-label" id="stmtDebitLbl">إجمالي المشتريات</div><div class="kpi-value" id="stmtDebitTotal" style="font-size:19px;">0</div></div>
+      <div class="kpi green"><div class="kpi-label" id="stmtCreditLbl">إجمالي الدفعات</div><div class="kpi-value" id="stmtCreditTotal" style="font-size:19px;">0</div></div>
       <div class="kpi red"><div class="kpi-label">الرصيد المتبقي</div><div class="kpi-value" id="stmtFinalBal" style="font-size:19px;">0</div></div>
     </div>
     <div class="table-wrap" style="max-height:300px; overflow-y:auto;">
@@ -5003,8 +5312,9 @@
       </table>
     </div>
     <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
-      <button class="btn btn-primary" onclick="printStatementPDF()">طباعة / حفظ كشف الحساب (PDF)</button>
-      <button class="btn btn-success" onclick="sendStatementWhatsApp()">إرسال الملخص عبر واتساب</button>
+      <button class="btn btn-success" onclick="downloadStatementPDF()">📄 تحميل ملف PDF</button>
+      <button class="btn btn-wa" onclick="sendStatementWhatsApp()">💬 إرسال عبر واتساب (+ PDF)</button>
+      <button class="btn btn-primary" onclick="printStatementPDF()">🖨️ طباعة مباشرة</button>
     </div>
   </div>
 </div>
@@ -5022,10 +5332,12 @@
     </div>
     <div class="summary-line summary-total"><span>صافي الفاتورة:</span><span id="invDetailNet">0</span></div>
     <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;">
-      <button class="btn btn-primary" onclick="printSingleInvoice(false)">طباعة A4 / PDF</button>
-      <button class="btn" onclick="printSingleInvoice(true)">طباعة إيصال حراري (80mm)</button>
-      <button id="returnFromInvoiceBtn" class="btn btn-warning" onclick="openReturnFromCurrentInvoice()">عمل مرتجع من هذه الفاتورة</button>
-      <button id="voidInvoiceBtn" class="btn btn-danger owner-only inline-el" onclick="voidCurrentInvoice()">إلغاء الفاتورة وإرجاع كل شي كما كان</button>
+      <button class="btn btn-success" onclick="downloadInvoicePDF()">📄 تصدير الفاتورة PDF</button>
+      <button class="btn btn-wa" onclick="sendInvoiceWhatsApp()">💬 إرسال الفاتورة واتساب</button>
+      <button class="btn btn-primary" onclick="printSingleInvoice(false)">🖨️ طباعة A4</button>
+      <button class="btn" onclick="printSingleInvoice(true)">🧾 حراري (80mm)</button>
+      <button id="returnFromInvoiceBtn" class="btn btn-warning" onclick="openReturnFromCurrentInvoice()">↩️ عمل مرتجع</button>
+      <button id="voidInvoiceBtn" class="btn btn-danger owner-only inline-el" onclick="voidCurrentInvoice()">إلغاء الفاتورة</button>
     </div>
   </div>
 </div>
@@ -5613,7 +5925,9 @@
       </table>
     </div>
     <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
-      <button type="button" class="btn btn-primary" onclick="printAccountLedgerPDF()">🖨️ طباعة كشف الحساب (PDF)</button>
+      <button type="button" class="btn btn-success" onclick="downloadAccountLedgerPDF()">📄 تصدير ملف PDF</button>
+      <button type="button" class="btn btn-wa" onclick="sendAccountLedgerWhatsApp()">💬 إرسال عبر واتساب</button>
+      <button type="button" class="btn btn-primary" onclick="printAccountLedgerPDF()">🖨️ طباعة</button>
       <button type="button" class="btn" onclick="closeModal('accountLedgerModal')">إغلاق</button>
     </div>
   </div>
@@ -5739,6 +6053,148 @@
   </div>
 </div>
 
+
+<!-- 30. نافذة إدارة وإضافة الأصناف (مواد غذائية، مكسرات، خضار، ... إلخ) -->
+<div id="categoryModal" class="modal-backdrop">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <h3>📂 إدارة وإضافة الأصناف</h3>
+      <button class="btn btn-sm" onclick="closeModal('categoryModal')">إغلاق</button>
+    </div>
+
+    <div class="accounts-quick-form" style="margin-bottom:14px;">
+      <div class="form-grid" style="margin-bottom:10px;">
+        <div>
+          <label>اسم الصنف الجديد</label>
+          <input id="catNewNameInput" type="text" placeholder="مثال: بهارات وتوابل / حلويات / معلبات..." onkeydown="if(event.key==='Enter'){event.preventDefault(); saveNewCategory();}" />
+        </div>
+        <div>
+          <label>أيقونة الصنف</label>
+          <select id="catNewIconSelect">
+            <option value="📦">📦 عام / صنف</option>
+            <option value="🛒">🛒 مواد غذائية</option>
+            <option value="🥜">🥜 مكسرات وفرط</option>
+            <option value="🍅">🍅 خضار وفواكه</option>
+            <option value="🧀">🧀 أجبان وألبان</option>
+            <option value="🥖">🥖 مخبوزات</option>
+            <option value="🥤">🥤 مشروبات وعصائر</option>
+            <option value="🍫">🍫 حلويات وشوكولا</option>
+            <option value="🌶️">🌶️ بهارات وتوابل</option>
+            <option value="🥫">🥫 معلبات</option>
+            <option value="🧴">🧴 منظفات</option>
+            <option value="🥩">🥩 لحوم ودواجن</option>
+            <option value="🧊">🧊 مجمدات</option>
+            <option value="🏷️">🏷️ صنف مخصّص</option>
+          </select>
+        </div>
+      </div>
+      <button id="catSaveBtn" type="button" class="btn btn-success" style="width:100%;" onclick="saveNewCategory()">➕ إضافة وحفظ الصنف الآن</button>
+    </div>
+
+    <div class="table-wrap" style="max-height:310px; overflow-y:auto;">
+      <table>
+        <thead><tr><th>الصنف</th><th>عدد المواد</th><th>إجراء</th></tr></thead>
+        <tbody id="categoriesListBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 31. نافذة نقل مادة أو مجموعة مواد من صنف إلى صنف آخر -->
+<div id="moveCategoryModal" class="modal-backdrop">
+  <div class="modal" style="max-width:600px;">
+    <div class="modal-header">
+      <h3>🔀 نقل مادة (أو عدة مواد) من صنف إلى صنف</h3>
+      <button class="btn btn-sm" onclick="closeModal('moveCategoryModal')">إغلاق</button>
+    </div>
+
+    <div class="form-grid" style="margin-bottom:12px;">
+      <div>
+        <label>تصفية حسب الصنف الحالي</label>
+        <select id="moveFromCatFilter" onchange="renderMoveCategoryProducts()"></select>
+      </div>
+      <div>
+        <label>🔍 بحث سريع باسم المادة أو الباركود</label>
+        <input id="moveSearchInput" type="text" placeholder="ابحث عن مادة..." oninput="renderMoveCategoryProducts()" />
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:13px;">
+      <label style="display:inline-flex; align-items:center; gap:6px; margin:0; color:var(--text); cursor:pointer;">
+        <input id="moveSelectAllChk" type="checkbox" style="width:auto; min-height:auto;" onchange="toggleMoveSelectAll(this.checked)" />
+        تحديد جميع المواد المعروضة
+      </label>
+      <span id="moveSelectedCountTag" class="tag tag-ok">المحدد: 0 مادة</span>
+    </div>
+
+    <div id="moveProductsListBox" class="move-list-box" style="margin-bottom:12px;"></div>
+
+    <div class="unit-pack-card" style="margin-bottom:12px;">
+      <label style="margin:0; color:var(--text); font-size:13.5px;">🎯 اختر الصنف المستهدف (الذي ستنتقل إليه المواد المحدّدة):</label>
+      <div style="display:flex; gap:8px;">
+        <select id="moveTargetCatSelect" style="flex:1;"></select>
+        <button type="button" class="btn btn-sm btn-primary" onclick="openCategoryModal('moveTargetCatSelect')">+ صنف جديد</button>
+      </div>
+    </div>
+
+    <button id="confirmMoveCatBtn" type="button" class="btn btn-success" style="width:100%; min-height:46px; font-size:15.5px;" onclick="executeMoveProductsCategory()">
+      ✅ نقل المواد المحدّدة إلى الصنف الجديد
+    </button>
+  </div>
+</div>
+
+
+<!-- 32. نافذة شاشة الزبون الثانية وكاشف السعر والعروض النشطة (v32) -->
+<div id="customerDisplayModal" class="modal-backdrop">
+  <div class="modal wide" style="max-width:740px;">
+    <div class="modal-header">
+      <h3>🖥️ شاشة الزبون الثانية • كاشف السعر • عروض الكاشير</h3>
+      <button class="btn btn-sm" onclick="closeModal('customerDisplayModal')">إغلاق</button>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:14px;">
+      <div class="card" style="margin:0; text-align:center;">
+        <div class="card-title" style="margin-bottom:8px;"><span>🖥️ شاشة الزبون الثانية (Pole Display)</span></div>
+        <p style="font-size:12.5px; color:var(--muted); margin:0 0 10px; line-height:1.6;">
+          افتحها على <strong>أي تابلت أو هاتف قديم مقابل الزبون</strong> (أو على شاشة ثانية للابتوب) لعرض المواد والإجمالي وكود شام كاش والترجيع لحظياً!
+        </p>
+        <div id="cdModalCustomerQr" style="background:#fff; padding:10px; border-radius:12px; display:inline-block; margin:4px auto 10px;"></div>
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+          <input id="cdCustomerUrlInput" type="text" readonly style="direction:ltr; font-size:11.5px; text-align:left;" />
+          <button type="button" class="btn btn-sm btn-primary" onclick="copyTextField('cdCustomerUrlInput', '✅ تم نسخ رابط شاشة الزبون')">نسخ</button>
+        </div>
+        <button type="button" class="btn btn-success" style="width:100%;" onclick="openCustomerDisplayWindow('customer')">🖥️ فتح في نافذة جديدة (لشاشة ثانية)</button>
+      </div>
+
+      <div class="card" style="margin:0; text-align:center;">
+        <div class="card-title" style="margin-bottom:8px;"><span>🔍 كاشف السعر (Price Checker)</span></div>
+        <p style="font-size:12.5px; color:var(--muted); margin:0 0 10px; line-height:1.6;">
+          يوضع على هاتف في الممر للزبائن أو العمال لمسح أي منتج ومعرفة <strong>سعره وسعر العلبة والطرد والعروض</strong> دون إشغال الكاشير (ولا يكشف التكلفة أبداً!).
+        </p>
+        <div id="cdModalCheckerQr" style="background:#fff; padding:10px; border-radius:12px; display:inline-block; margin:4px auto 10px;"></div>
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+          <input id="cdCheckerUrlInput" type="text" readonly style="direction:ltr; font-size:11.5px; text-align:left;" />
+          <button type="button" class="btn btn-sm btn-primary" onclick="copyTextField('cdCheckerUrlInput', '✅ تم نسخ رابط كاشف السعر')">نسخ</button>
+        </div>
+        <button type="button" class="btn btn-primary" style="width:100%;" onclick="openCustomerDisplayWindow('checker')">🔍 فتح كاشف السعر الآن</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin:0;">
+      <div class="card-title" style="margin-bottom:8px;">
+        <span>🔥 عروض وباقات الكاشير الفعّالة حالياً</span>
+        <span id="cdActiveOffersCount" class="tag tag-warn">0 عروض</span>
+      </div>
+      <div class="table-wrap" style="max-height:200px; overflow-y:auto;">
+        <table>
+          <thead><tr><th>المادة</th><th>سعر القطعة</th><th>شرط العرض</th><th>سعر العرض</th><th>التوفير للزبون</th><th>تعديل</th></tr></thead>
+          <tbody id="cdActiveOffersBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="printArea"></div>
 <div id="toastBox"></div>
 
@@ -5843,6 +6299,9 @@
     customers: [],
     suppliers: [],
     accounts: [],
+    categories: [],
+    currentStmtType: 'customer',
+    currentStmtParty: null,
     currentAccountLedger: null,
     invoices: [],
     adjustments: [],
@@ -6042,9 +6501,10 @@
       ]
     },
     reports: {
-      title: '📊 بوابة الأرباح والبيانات',
-      defaultTab: 'profits',
+      title: '📊 بوابة التقارير والأرباح',
+      defaultTab: 'reports-hub',
       tabs: [
+        { id: 'reports-hub', label: '📨 مركز التقارير (PDF + واتساب)' },
         { id: 'profits', label: '💰 الأرباح والمصاريف (بالتاريخ)' },
         { id: 'analytics', label: '🔥 الشغالة والراكدة والديون الشهرية' },
         { id: 'owner', label: '⚖️ خلاصة المحل (إلي / عليّ)' }
@@ -6087,6 +6547,7 @@
     accounts: 'parties',
     'opening-balances': 'parties',
     owner: 'reports',
+    'reports-hub': 'reports',
     profits: 'reports',
     analytics: 'reports',
     security: 'settings',
@@ -6231,7 +6692,7 @@
         tabId = 'pos';
       }
     }
-    const ownerTabs = new Set(['warehouse', 'audit', 'opening', 'products', 'suppliers', 'accounts', 'opening-balances', 'owner', 'profits', 'analytics']);
+    const ownerTabs = new Set(['warehouse', 'audit', 'opening', 'products', 'suppliers', 'accounts', 'opening-balances', 'owner', 'reports-hub', 'profits', 'analytics']);
     if (ownerTabs.has(tabId) && !state.isOwner) {
       tabId = 'pos';
     }
@@ -6259,6 +6720,7 @@
     if (tabId === 'security' && state.isOwner) { loadAuditLogs(); loadStoreStaff(); populateStoreIdentityForm(); }
     if (tabId === 'profits' && state.isOwner) ensureProfitReportLoaded();
     if (tabId === 'analytics' && state.isOwner) loadAnalyticsDashboard();
+    if (tabId === 'reports-hub' && state.isOwner) renderReportsHub();
     if (tabId === 'products' && state.isOwner) renderProductsPortal();
     if (tabId === 'accounts' && state.isOwner) renderAccountsTab();
     if (tabId === 'audit' && state.isOwner) setTimeout(() => document.getElementById('auditBarcodeInput')?.focus(), 70);
@@ -6338,18 +6800,23 @@
           <td><span class="serial-pill">${fmtSerial(p.serial_no)}</span></td>
           <td style="direction:ltr; text-align:right;">${esc(p.barcode)}</td>
           <td>
-            <strong>${isWeightedProduct(p) ? '⚖️ ' : ''}${esc(p.name)}</strong>
-            <div style="font-size:11.5px; color:var(--muted);">${esc(p.category || 'عام')}</div>
+            <strong>${isWeightedProduct(p) ? '⚖️ ' : ''}${esc(p.name)}</strong> ${catBadgeHtml(p.category)}
           </td>
           <td>
             ${esc(p.unit)}${isWeightedProduct(p) ? ' <span class="tag tag-purple">كغ / غرام</span>' : (getProductPackMeta(p).hasMultiUnit ? `<div style="font-size:11px; color:var(--blue-accent);">📦 ${p.boxes_per_pack} علب × ${p.pieces_per_box} قطعة</div>` : '')}
           </td>
           <td>${fmtCost(cost)}</td>
           <td>${fmt(wh)}</td>
-          <td><strong>${fmt(sell)}</strong></td>
+          <td>
+            <strong>${fmt(sell)}</strong>
+            ${(!isWeightedProduct(p) && Number(p.offer_min_qty || 0) >= 2 && Number(p.offer_bundle_price || 0) > 0) ? `<div><span class="offer-active-badge">🔥 ${p.offer_min_qty} بـ ${fmt(p.offer_bundle_price)}</span></div>` : ''}
+          </td>
           <td><span class="tag ${mPct >= 15 ? 'tag-ok' : (mPct > 0 ? 'tag-warn' : 'tag-err')}">${mPct}%</span></td>
           <td>${p.min_stock}</td>
-          <td><button class="btn btn-sm btn-primary" onclick="openProductModal('${esc(p.id)}')">تعديل</button></td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-sm btn-primary" onclick="openProductModal('${esc(p.id)}')">تعديل</button>
+            <button class="btn btn-sm" onclick="openMoveCategoryModal('${esc(p.id)}')" title="نقل المادة لصنف آخر">🔀 نقل صنف</button>
+          </td>
         </tr>
       `;
     }).join('') || `<tr><td colspan="10" style="text-align:center; color:var(--muted);">لا توجد مواد مطابقة</td></tr>`;
@@ -6411,6 +6878,7 @@
     state.customers = [];
     state.suppliers = [];
     state.accounts = [];
+    state.categories = [];
     state.invoices = [];
     state.adjustments = [];
     state.openingBatches = [];
@@ -6520,13 +6988,14 @@
       const ownerCalls = state.isOwner ? [
         sb.from('v_supplier_balances').select('*').order('amount_owed', { ascending: false }),
         sb.rpc('rpc_owner_summary'),
-        sb.from('stock_adjustments').select('*, products(name)').order('created_at', { ascending: false }).limit(80),
+        sb.from('stock_adjustments').select('*, products(name, category)').order('created_at', { ascending: false }).limit(120),
         sb.from('opening_batches').select('*').order('created_at', { ascending: false }).limit(50),
-        Promise.resolve(sb.rpc('rpc_list_accounts')).catch(() => ({ data: null, error: null }))
+        Promise.resolve(sb.rpc('rpc_list_accounts')).catch(() => ({ data: null, error: null })),
+        Promise.resolve(sb.rpc('rpc_list_categories')).catch(() => ({ data: null, error: null }))
       ] : [];
 
       const results = await withTimeout(Promise.all([...commonCalls, ...ownerCalls]), 8000, 'timeout_network');
-      const [prodRes, custRes, invRes, shiftRes, suppRes, sumRes, adjRes, openRes, accRes] = results;
+      const [prodRes, custRes, invRes, shiftRes, suppRes, sumRes, adjRes, openRes, accRes, catRes] = results;
 
       if (prodRes.error) throw prodRes.error;
       if (custRes.error) throw custRes.error;
@@ -6542,9 +7011,14 @@
         if (sumRes.error) throw sumRes.error;
         state.suppliers = suppRes.data || [];
         state.summary = sumRes.data || state.summary;
-        state.adjustments = (adjRes.data || []).map(a => ({ ...a, product_name: a.products?.name || 'مادة' }));
+        state.adjustments = (adjRes.data || []).map(a => ({
+          ...a,
+          product_name: a.products?.name || 'مادة',
+          product_category: a.products?.category || (state.rawProducts.find(p => p.id === a.product_id)?.category) || 'عام'
+        }));
         state.openingBatches = openRes?.data || [];
         if (accRes && !accRes.error && Array.isArray(accRes.data)) state.accounts = accRes.data;
+        if (catRes && !catRes.error && Array.isArray(catRes.data)) state.categories = catRes.data;
       }
 
       await saveOfflineSnapshot();
@@ -6567,6 +7041,7 @@
   function renderEverything() {
     renderShiftUI();
     hydratePendingRestoredCart();
+    syncAllCategorySelects();
     renderPosSelectors();
     renderQuickProducts(document.getElementById('posBarcodeInput').value);
     renderCart();
@@ -6581,7 +7056,9 @@
       renderOpeningBalancesTab();
       renderAuditTab();
       renderSuppliers();
+      syncAllCategorySelects();
       renderAccountsTab();
+      renderReportsHub();
       syncUniversalScannerUrlField();
     }
   }
@@ -7638,7 +8115,7 @@
       quickSel.innerHTML = `<option value="">▾ اختر مادة مباشرة لإضافتها (${state.products.length} مادة)...</option>` +
         state.products.map(p => {
           const pr = getProductActivePrice(p);
-          return `<option value="${esc(p.id)}">${isWeightedProduct(p) ? '⚖️ ' : ''}${esc(p.name)} — ${Number(pr).toLocaleString()} ${CURRENCY} (متوفر: ${p.stock_qty} ${esc(p.unit)})</option>`;
+          return `<option value="${esc(p.id)}">${isWeightedProduct(p) ? '⚖️ ' : ''}${esc(p.name)} [${esc(p.category || 'عام')}] — ${Number(pr).toLocaleString()} ${CURRENCY} (متوفر: ${p.stock_qty} ${esc(p.unit)})</option>`;
         }).join('');
     }
 
@@ -7652,7 +8129,7 @@
         searchDd.innerHTML = matches.map(p => `
           <button type="button" class="cat-dd-item" onclick="pickProductFromDropdown('${esc(p.id)}'); document.getElementById('posBarcodeInput').value='';">
             <div>
-              <div class="cat-dd-item-name">${isWeightedProduct(p) ? '⚖️ ' : ''}${esc(p.name)}</div>
+              <div class="cat-dd-item-name">${isWeightedProduct(p) ? '⚖️ ' : ''}${esc(p.name)} ${catBadgeHtml(p.category)}</div>
               <div class="cat-dd-item-sub">متوفر: ${p.stock_qty} ${esc(p.unit)} | ${esc(p.barcode)}</div>
             </div>
             <div class="cat-dd-item-price">${fmt(getProductActivePrice(p))}</div>
@@ -7915,10 +8392,69 @@
     }
   }
 
+  function computeCartItemPricing(it, tier = state.priceTier) {
+    const p = it.product;
+    const qty = Number(it.qty || 0);
+    const sUnit = it.sale_unit || 'piece';
+    const baseUnitPrice = getProductActivePrice(p, tier, sUnit);
+    const regularTotal = Math.round(qty * baseUnitPrice * 100) / 100;
+
+    const offerMin = Number(p.offer_min_qty || 0);
+    const offerPrice = Number(p.offer_bundle_price || 0);
+    const eligible = (tier === 'retail' && sUnit === 'piece' && !isWeightedProduct(p) && offerMin >= 2 && offerPrice > 0 && offerPrice < (offerMin * Number(p.sell_price || 0)));
+
+    if (eligible && qty >= offerMin) {
+      const bundles = Math.floor(qty / offerMin);
+      const remQty = Math.round((qty - (bundles * offerMin)) * 1000) / 1000;
+      const offerTotal = Math.round(((bundles * offerPrice) + (remQty * Number(p.sell_price || 0))) * 100) / 100;
+      if (offerTotal < regularTotal) {
+        const savings = Math.round((regularTotal - offerTotal) * 100) / 100;
+        const effectiveUnit = qty > 0 ? Math.round((offerTotal / qty) * 10000) / 10000 : baseUnitPrice;
+        return {
+          lineTotal: offerTotal,
+          regularTotal,
+          savings,
+          effectiveUnitPrice: effectiveUnit,
+          bundlesApplied: bundles,
+          offerBadge: `🔥 عرض ${offerMin} بـ ${Number(offerPrice).toLocaleString()} (وفّر ${fmt(savings)})`,
+          nearOfferNeed: 0,
+          nearOfferLabel: ''
+        };
+      }
+    }
+
+    let nearNeed = 0;
+    if (eligible && qty > 0) {
+      const remToNext = Math.round((offerMin - (qty % offerMin)) * 1000) / 1000;
+      if (remToNext > 0 && remToNext <= 1) nearNeed = remToNext;
+    }
+    return {
+      lineTotal: regularTotal,
+      regularTotal,
+      savings: 0,
+      effectiveUnitPrice: baseUnitPrice,
+      bundlesApplied: 0,
+      offerBadge: '',
+      nearOfferNeed: nearNeed,
+      nearOfferLabel: nearNeed > 0 ? `💡 أضف ${nearNeed} لتفعيل عرض ${offerMin} بـ ${Number(offerPrice).toLocaleString()}` : ''
+    };
+  }
+
   function getCartTotals() {
-    const sub = state.cart.reduce((s, i) => s + (i.qty * i.unit_price), 0);
+    let sub = 0;
+    let offerSavings = 0;
+    state.cart.forEach(i => {
+      const calc = computeCartItemPricing(i);
+      sub += calc.lineTotal;
+      offerSavings += calc.savings;
+    });
     const discount = Math.max(0, Number(document.getElementById('posDiscountInput').value || 0));
-    return { sub: Math.round(sub * 100) / 100, discount, net: Math.max(0, Math.round((sub - discount) * 100) / 100) };
+    return {
+      sub: Math.round(sub * 100) / 100,
+      offerSavings: Math.round(offerSavings * 100) / 100,
+      discount,
+      net: Math.max(0, Math.round((sub - discount) * 100) / 100)
+    };
   }
 
   function renderCart(skipBroadcast = false) {
@@ -7932,8 +8468,10 @@
       const step = weighted ? 0.25 : 1;
       const gramsTxt = weighted && it.qty < 1 ? ` (${Math.round(it.qty * 1000)} غ)` : '';
       const qtyFmt = weighted ? `${Number(it.qty).toFixed(3).replace(/\.0+$/, '').replace(/(\.\d*?[1-9])0+$/, '$1')} كغ${gramsTxt}` : shownQty;
-      const shownUnitPrice = Math.round(it.unit_price * factor * 100) / 100;
-      const lineTotal = Math.round(it.qty * it.unit_price * 100) / 100;
+      const pricing = computeCartItemPricing(it);
+      it.unit_price = pricing.effectiveUnitPrice;
+      const shownUnitPrice = Math.round(pricing.effectiveUnitPrice * factor * 100) / 100;
+      const lineTotal = pricing.lineTotal;
       const isLatest = (it.product.id === lastAddedProductId);
       const unitPills = (!weighted && pm.hasMultiUnit) ? `
         <div class="cart-unit-pills">
@@ -7946,13 +8484,15 @@
         <td><span class="cashier-row-num">${idx + 1}</span></td>
         <td>
           <div style="font-weight:800; font-size:15px; color:var(--text);">
-            ${esc(it.product.name)}
+            ${esc(it.product.name)} ${catBadgeHtml(it.product.category)}
             ${weighted ? `<button type="button" class="btn btn-sm" style="margin-right:6px; padding:2px 8px; min-height:26px; font-size:11.5px;" onclick="openWeightCalcForCartIdx(${idx})">⚖️ كغ / غرام</button>` : ''}
           </div>
           <div style="font-size:12px; color:var(--muted); margin-top:2px;">
             ${sUnit === 'pack' ? `طرد (${it.qty} قطعة)` : (sUnit === 'box' ? `علبة (${it.qty} قطعة)` : esc(it.product.unit || 'قطعة'))} • <span style="direction:ltr; display:inline-block;">${esc(it.product.barcode || '')}</span>
           </div>
           ${unitPills}
+          ${pricing.offerBadge ? `<div><span class="offer-active-badge">${esc(pricing.offerBadge)}</span></div>` : ''}
+          ${(!pricing.offerBadge && pricing.nearOfferLabel) ? `<div><button type="button" class="offer-nudge-hint" onclick="updateCartQty(${idx}, ${pricing.nearOfferNeed})">${esc(pricing.nearOfferLabel)} (+)</button></div>` : ''}
         </td>
         <td>
           <div class="qty-control">
@@ -7970,13 +8510,19 @@
     `;
     }).join('') : `<tr><td colspan="6" class="cashier-empty-cell">🛒 لم تُضف أي مواد بعد<br/><small>امسح الباركود أو اختر مادة من الأعلى لتظهر تفاصيل الفاتورة هنا</small></td></tr>`;
 
-    const { sub, discount, net } = getCartTotals();
+    const { sub, offerSavings, discount, net } = getCartTotals();
     const totalUnits = Math.round(state.cart.reduce((s, i) => s + Number(i.qty || 0), 0) * 1000) / 1000;
 
     document.getElementById('posSubTotal').textContent = fmt(sub);
     document.getElementById('posNetTotal').textContent = fmt(net);
     const discTop = document.getElementById('posDiscountTopVal');
     if (discTop) discTop.textContent = fmt(discount);
+    const savWrap = document.getElementById('posOfferSavingsTopWrap');
+    const savVal = document.getElementById('posOfferSavingsTopVal');
+    if (savWrap && savVal) {
+      savWrap.style.display = offerSavings > 0 ? 'inline' : 'none';
+      savVal.textContent = fmt(offerSavings);
+    }
 
     const cntTop = document.getElementById('posItemsCountVal');
     if (cntTop) cntTop.textContent = `${state.cart.length} أصناف • ${totalUnits} وحدة`;
@@ -8042,6 +8588,7 @@
     updatePosNextRefBadge();
     persistDraftCartToDB();
     if (!skipBroadcast) broadcastCartToOtherTabs();
+    broadcastCustomerDisplay('display_sync');
   }
 
   document.addEventListener('keydown', (e) => {
@@ -8076,7 +8623,7 @@
     const customer = getSelectedCustomer();
     if (state.payMode !== 'cash' && !customer) return toast('اختر اسم الزبون للبيع الآجل أو الجزئي', 'err');
 
-    const { sub, discount, net } = getCartTotals();
+    const { sub, offerSavings, discount, net } = getCartTotals();
     if (discount < 0 || discount > sub) return toast('قيمة الخصم غير صالحة', 'err');
 
     const paidAmount = state.payMode === 'cash' ? net : (state.payMode === 'credit' ? 0 : Number(document.getElementById('posPartialPaid').value || 0));
@@ -8190,6 +8737,17 @@
       await refreshAll();
       triggerAutoLaptopBackup(`فاتورة مبيع #${data.invoice_id}`);
       const savedRef = data.ref_no || ('SL-' + String(data.invoice_id).padStart(6, '0'));
+      const tenderedVal = Number(document.getElementById('posTenderedInput')?.value || 0);
+      const changeForDisplay = (state.payMode === 'cash' && tenderedVal > Number(data.net_amount || 0))
+        ? Math.round((tenderedVal - Number(data.net_amount || 0)) * 100) / 100
+        : 0;
+      broadcastCustomerDisplay('display_thanks', {
+        ref_no: savedRef,
+        net: data.net_amount,
+        paid: tenderedVal > 0 ? tenderedVal : data.paid_amount,
+        change: changeForDisplay,
+        offer_savings: offerSavings || 0
+      });
       toast(data.duplicate ? `الفاتورة (${savedRef}) محفوظة مسبقاً (تم منع التكرار)` : `✅ تم حفظ الفاتورة بالرقم المرجعي: ${savedRef}`);
 
       if (shouldPrint) {
@@ -8329,7 +8887,7 @@
     `;
     document.getElementById('invDetailItemsBody').innerHTML = (inv.items || []).map(it => `
       <tr>
-        <td><strong>${esc(it.product_name)}</strong></td>
+        <td><strong>${esc(it.product_name)}</strong> ${catBadgeHtml(state.products.find(x => x.id === it.product_id)?.category)}</td>
         <td>${it.qty}</td>
         <td>${fmt(it.unit_price)}</td>
         <td><strong>${fmt(it.line_total)}</strong></td>
@@ -8488,8 +9046,8 @@
           <td><span class="serial-pill">${fmtSerial(p.serial_no)}</span></td>
           <td style="direction:ltr; text-align:right;">${esc(p.barcode)}</td>
           <td>
-            <strong>${isWeightedProduct(p) ? '⚖️ ' : ''}${esc(p.name)}</strong>
-            <div style="font-size:11.5px; color:var(--muted);">${esc(p.category || 'عام')}${p.expiry_date ? ' | صلاحية: ' + esc(p.expiry_date) : ''}</div>
+            <strong>${isWeightedProduct(p) ? '⚖️ ' : ''}${esc(p.name)}</strong> ${catBadgeHtml(p.category)}
+            ${p.expiry_date ? `<div style="font-size:11.5px; color:var(--muted);">صلاحية: ${esc(p.expiry_date)}</div>` : ''}
           </td>
           <td>
             <strong>${qty}</strong> <small style="color:var(--muted);">${esc(p.unit)}</small>
@@ -8501,7 +9059,10 @@
           <td><strong style="color:var(--warning-text);">${fmt(lineCost)}</strong></td>
           <td><strong style="color:var(--success-text);">${fmt(lineSell)}</strong></td>
           <td><span class="tag ${low ? 'tag-err' : 'tag-ok'}">${low ? 'نقص' : 'متوفر'}</span></td>
-          <td><button class="btn btn-sm" onclick="openProductModal('${esc(p.id)}')">تعديل</button></td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-sm" onclick="openProductModal('${esc(p.id)}')">تعديل</button>
+            <button class="btn btn-sm btn-primary" onclick="openMoveCategoryModal('${esc(p.id)}')" title="نقل المادة لصنف آخر">🔀</button>
+          </td>
         </tr>
       `;
     }).join('');
@@ -8568,6 +9129,9 @@
     const unitLabel = isW ? 'للكيلو غرام (1 كغ)' : `للـ${document.getElementById('prodUnit').value || 'قطعة'} الواحدة`;
     document.getElementById('prodPackagingBox').style.display = isW ? 'none' : 'flex';
     document.getElementById('prodWeightInfoBox').style.display = isW ? 'flex' : 'none';
+    const ob = document.getElementById('prodOfferBox');
+    if (ob) ob.style.display = isW ? 'none' : 'flex';
+    updateProdOfferPreview();
     const cLbl = document.getElementById('prodCostLabel');
     const wLbl = document.getElementById('prodWholesaleLabel');
     const sLbl = document.getElementById('prodSellLabel');
@@ -8650,6 +9214,8 @@
     document.getElementById('prodPiecesPerBox').value = p ? (Number(p.pieces_per_box || 1)) : 1;
     document.getElementById('prodBoxSell').value = p && Number(p.box_sell_price || 0) > 0 ? p.box_sell_price : '';
     document.getElementById('prodPackSell').value = p && Number(p.pack_sell_price || 0) > 0 ? p.pack_sell_price : '';
+    document.getElementById('prodOfferMinQty').value = p && Number(p.offer_min_qty || 0) >= 2 ? p.offer_min_qty : '';
+    document.getElementById('prodOfferBundlePrice').value = p && Number(p.offer_bundle_price || 0) > 0 ? p.offer_bundle_price : '';
     document.getElementById('prodQuickPackCost').value = '';
     document.getElementById('prodCost').value = p ? (p.cost_price || '') : '';
     document.getElementById('prodWholesale').value = p ? (p.wholesale_price || p.sell_price || '') : '';
@@ -8677,6 +9243,8 @@
       const ppb = isW ? 1 : Math.max(1, Number(document.getElementById('prodPiecesPerBox')?.value || 1));
       const boxSell = isW ? 0 : Math.max(0, Number(document.getElementById('prodBoxSell')?.value || 0));
       const packSell = isW ? 0 : Math.max(0, Number(document.getElementById('prodPackSell')?.value || 0));
+      const offerMinQty = isW ? 0 : Math.max(0, Number(document.getElementById('prodOfferMinQty')?.value || 0));
+      const offerBundlePrice = (isW || offerMinQty < 2) ? 0 : Math.max(0, Number(document.getElementById('prodOfferBundlePrice')?.value || 0));
       const { error } = await sb.rpc('rpc_upsert_product', {
         p_id: id,
         p_barcode: normalizeBarcodeStr(document.getElementById('prodBarcode').value),
@@ -8693,7 +9261,9 @@
         p_boxes_per_pack: bpp,
         p_pieces_per_box: ppb,
         p_box_sell_price: boxSell,
-        p_pack_sell_price: packSell
+        p_pack_sell_price: packSell,
+        p_offer_min_qty: offerMinQty >= 2 && offerBundlePrice > 0 ? offerMinQty : 0,
+        p_offer_bundle_price: offerMinQty >= 2 && offerBundlePrice > 0 ? offerBundlePrice : 0
       });
       if (error) throw error;
       const savedBarcode = document.getElementById('prodBarcode').value.trim();
@@ -8732,7 +9302,7 @@
 
   function openPurchaseModal() {
     document.getElementById('purchSupplierSelect').innerHTML = state.suppliers.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
-    document.getElementById('purchProdSelect').innerHTML = state.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.barcode)})</option>`).join('');
+    document.getElementById('purchProdSelect').innerHTML = state.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)} [${esc(p.category || 'عام')}] (${esc(p.barcode)})</option>`).join('');
     const bcInp = document.getElementById('purchBarcodeInput');
     if (bcInp) bcInp.value = '';
     const stTag = document.getElementById('purchBarcodeStatus');
@@ -8975,7 +9545,7 @@
       return `<tr>
         <td style="direction:ltr; text-align:right; color:var(--muted);">${esc(it.product.barcode || '—')}</td>
         <td>
-          <strong>${esc(it.product.name)}</strong>
+          <strong>${esc(it.product.name)}</strong> ${catBadgeHtml(it.product.category)}
           ${it.pack_note ? `<div style="font-size:11.5px; color:var(--blue-accent);">${esc(it.pack_note)}</div>` : ''}
         </td>
         <td><strong>${it.qty}</strong> <small style="color:var(--muted);">${esc(it.product.unit || 'قطعة')}</small></td>
@@ -9093,7 +9663,7 @@
     document.getElementById('bulkPreviewBody').innerHTML = vis.map(r => `
       <tr style="${r.selected ? '' : 'opacity:0.45;'}">
         <td><input type="checkbox" ${r.selected ? 'checked' : ''} onchange="toggleBulkItem('${esc(r.product.id)}', this.checked)" style="width:auto;" /></td>
-        <td><strong>${esc(r.product.name)}</strong></td>
+        <td><strong>${esc(r.product.name)}</strong> ${catBadgeHtml(r.product.category)}</td>
         <td>${r.oc.toLocaleString()} ← <strong style="color:#fcd34d">${r.nc.toLocaleString()}</strong></td>
         <td>${r.ow.toLocaleString()} ← <strong style="color:#c4b5fd">${r.nw.toLocaleString()}</strong></td>
         <td>${r.os.toLocaleString()} ← <strong style="color:#6ee7b7">${r.ns.toLocaleString()}</strong></td>
@@ -9147,28 +9717,45 @@
   // 9. الجرد (النقص والزيادة)
   // =========================================================================
   function renderAuditTab() {
+    const catF = document.getElementById('auditCatFilter')?.value || 'all';
+    const filteredProds = state.products.filter(p => catF === 'all' || (p.category || 'عام') === catF);
     const sel = document.getElementById('auditProductSelect');
     const prev = sel.value;
-    sel.innerHTML = state.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)} — ${esc(p.barcode)} (الدفتري: ${p.stock_qty})</option>`).join('');
-    if (prev && state.products.some(p => p.id === prev)) sel.value = prev;
+    sel.innerHTML = filteredProds.map(p => `<option value="${esc(p.id)}">${esc(p.name)} [${esc(p.category || 'عام')}] — ${esc(p.barcode)} (الدفتري: ${p.stock_qty})</option>`).join('')
+      || `<option value="">لا توجد مواد في هذا الصنف</option>`;
+    if (prev && filteredProds.some(p => p.id === prev)) sel.value = prev;
     onAuditProductChange(false);
 
-    const net = state.adjustments.reduce((a, x) => a + Number(x.diff_value || 0), 0);
+    const histCat = document.getElementById('auditHistoryCatFilter')?.value || 'all';
+    const histRows = state.adjustments.filter(a => {
+      const cat = a.product_category || (state.products.find(p => p.id === a.product_id)?.category) || 'عام';
+      return histCat === 'all' || cat === histCat;
+    });
+
+    const net = histRows.reduce((a, x) => a + Number(x.diff_value || 0), 0);
     const tag = document.getElementById('auditNetImpact');
     tag.textContent = `صافي الأثر: ${fmt(net)}`;
     tag.className = `tag ${net < 0 ? 'tag-err' : 'tag-ok'}`;
 
-    document.getElementById('auditHistoryBody').innerHTML = state.adjustments.map(a => `
+    document.getElementById('auditHistoryBody').innerHTML = histRows.map(a => {
+      const cat = a.product_category || (state.products.find(p => p.id === a.product_id)?.category) || 'عام';
+      return `
       <tr>
         <td>${fmtDate(a.created_at)}</td>
-        <td><strong>${esc(a.product_name)}</strong></td>
+        <td><strong>${esc(a.product_name)}</strong> ${catBadgeHtml(cat)}</td>
         <td>${a.system_qty}</td>
         <td>${a.actual_qty}</td>
         <td><span class="tag ${a.diff_qty < 0 ? 'tag-err' : 'tag-ok'}">${a.diff_qty > 0 ? '+' : ''}${a.diff_qty}</span></td>
         <td>${fmt(a.diff_value)}</td>
         <td>${esc(a.reason)}</td>
       </tr>
-    `).join('') || `<tr><td colspan="7" style="text-align:center; color:var(--muted);">لا توجد تسويات</td></tr>`;
+    `;
+    }).join('') || `<tr><td colspan="7" style="text-align:center; color:var(--muted);">لا توجد تسويات ضمن هذا الصنف</td></tr>`;
+  }
+
+  function openMoveCategoryForCurrentAudit() {
+    const pid = document.getElementById('auditProductSelect')?.value || null;
+    openMoveCategoryModal(pid);
   }
 
   function onAuditProductChange(focusCountField = false) {
@@ -9178,7 +9765,7 @@
     const nameEl = document.getElementById('auditActiveName');
     const metaEl = document.getElementById('auditActiveMeta');
     const sysPill = document.getElementById('auditSystemPill');
-    if (nameEl) nameEl.textContent = `${isWeightedProduct(p) ? '⚖️ ' : ''}${p.name}`;
+    if (nameEl) nameEl.innerHTML = `${isWeightedProduct(p) ? '⚖️ ' : ''}${esc(p.name)} ${catBadgeHtml(p.category)}`;
     if (metaEl) metaEl.textContent = `الباركود: ${p.barcode || '—'} • الوحدة: ${p.unit || 'قطعة'} • التصنيف: ${p.category || 'عام'}`;
     if (sysPill) sysPill.textContent = `الدفتري: ${p.stock_qty} ${p.unit || ''}`;
 
@@ -9203,6 +9790,8 @@
   function openAuditProductForCount(product) {
     if (!product) return;
     if (currentActiveTab !== 'audit') navigateTo('audit');
+    const cf = document.getElementById('auditCatFilter');
+    if (cf && cf.value !== 'all' && cf.value !== (product.category || 'عام')) { cf.value = 'all'; renderAuditTab(); }
     const sel = document.getElementById('auditProductSelect');
     if (sel) sel.value = product.id;
     const bcInp = document.getElementById('auditBarcodeInput');
@@ -9308,7 +9897,7 @@
     if (!product || !state.isOwner) return;
     document.getElementById('qaProductId').value = product.id;
     document.getElementById('qaProductBanner').innerHTML = `
-      <span><strong>المادة:</strong> ${esc(product.name)}</span>
+      <span><strong>المادة:</strong> ${esc(product.name)} ${catBadgeHtml(product.category)}</span>
       <span><strong>الباركود:</strong> <span style="direction:ltr; display:inline-block;">${esc(product.barcode || '—')}</span></span>
       <span><strong>الوحدة:</strong> ${esc(product.unit || 'قطعة')}</span>
     `;
@@ -9403,9 +9992,13 @@
         <td>${esc(s.company || '—')}</td>
         <td style="direction:ltr; text-align:right;">${esc(s.phone || '—')}</td>
         <td><strong style="color:#fca5a5">${fmt(s.amount_owed)}</strong></td>
-        <td><button class="btn btn-sm btn-warning" onclick="openPaymentModal('supplier','${esc(s.id)}')">تسديد دفعة</button></td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-sm btn-warning" onclick="openPaymentModal('supplier','${esc(s.id)}')">تسديد دفعة</button>
+          <button class="btn btn-sm btn-primary" onclick="openSupplierStatementModal('${esc(s.id)}')">📄 كشف</button>
+          <button class="btn btn-sm btn-wa" onclick="quickWhatsAppSupplier('${esc(s.id)}')">💬 واتساب</button>
+        </td>
       </tr>
-    `).join('');
+    `).join('') || `<tr><td colspan="6" style="text-align:center; color:var(--muted);">لا يوجد موردون بعد</td></tr>`;
   }
 
   function openCustomerModal() {
@@ -9862,20 +10455,44 @@
     }
   }
 
-  async function openStatementModal(cid) {
+  async function openStatementModal(cid, presetFrom = '', presetTo = '') {
     if (!requireOnline('عرض كشف الحساب التفصيلي')) return;
     const c = state.customers.find(x => x.id === cid);
     if (!c) return;
+    state.currentStmtType = 'customer';
+    state.currentStmtParty = c;
     state.currentStmtCustomer = c;
-    document.getElementById('stmtTitle').textContent = `كشف حساب: ${c.name}`;
-    document.getElementById('stmtFrom').value = '';
-    document.getElementById('stmtTo').value = '';
+    document.getElementById('stmtTitle').textContent = `👤 كشف حساب زبون: ${c.name}`;
+    document.getElementById('stmtDebitLbl').textContent = 'إجمالي المشتريات (عليه)';
+    document.getElementById('stmtCreditLbl').textContent = 'إجمالي الدفعات (له)';
+    document.getElementById('stmtFrom').value = presetFrom || '';
+    document.getElementById('stmtTo').value = presetTo || '';
     const { data, error } = await sb.from('v_customer_statement').select('*').eq('customer_id', cid).order('entry_date', { ascending: true });
     if (error) return toast(error.message, 'err');
     state.currentStmtAllRows = data || [];
     renderStatementRows();
     openModal('statementModal');
   }
+
+  async function openSupplierStatementModal(sid, presetFrom = '', presetTo = '') {
+    if (!requireOnline('عرض كشف حساب المورد')) return;
+    const s = state.suppliers.find(x => x.id === sid);
+    if (!s) return;
+    state.currentStmtType = 'supplier';
+    state.currentStmtParty = s;
+    state.currentStmtCustomer = s;
+    document.getElementById('stmtTitle').textContent = `🚚 كشف حساب مورد: ${s.name}`;
+    document.getElementById('stmtDebitLbl').textContent = 'إجمالي المشتريات (مستحق له)';
+    document.getElementById('stmtCreditLbl').textContent = 'إجمالي المدفوعات له';
+    document.getElementById('stmtFrom').value = presetFrom || '';
+    document.getElementById('stmtTo').value = presetTo || '';
+    const { data, error } = await sb.from('v_supplier_statement').select('*').eq('supplier_id', sid).order('entry_date', { ascending: true });
+    if (error) return toast('شغّل ملف basma-upgrade-v31.sql في Supabase لتفعيل كشف حساب الموردين: ' + error.message, 'err');
+    state.currentStmtAllRows = data || [];
+    renderStatementRows();
+    openModal('statementModal');
+  }
+
   function renderStatementRows() {
     const fv = document.getElementById('stmtFrom').value;
     const tv = document.getElementById('stmtTo').value;
@@ -9900,38 +10517,840 @@
       td += d; tc += c; run += (d - c);
       html.push(`<tr><td>${fmtDate(r.entry_date)}</td><td>${esc(r.description)}</td><td>${d > 0 ? fmt(d) : '—'}</td><td>${c > 0 ? fmt(c) : '—'}</td><td><strong>${fmt(run)}</strong></td></tr>`);
     });
-    document.getElementById('stmtTableBody').innerHTML = html.join('') || `<tr><td colspan="5" style="text-align:center; color:var(--muted);">لا توجد حركات</td></tr>`;
+    document.getElementById('stmtTableBody').innerHTML = html.join('') || `<tr><td colspan="5" style="text-align:center; color:var(--muted);">لا توجد حركات ضمن الفترة المحددة</td></tr>`;
     document.getElementById('stmtDebitTotal').textContent = fmt(td);
     document.getElementById('stmtCreditTotal').textContent = fmt(tc);
     document.getElementById('stmtFinalBal').textContent = fmt(run);
   }
+
+  function buildCurrentStatementHtml() {
+    const p = state.currentStmtParty || state.currentStmtCustomer;
+    if (!p) return '';
+    const isSupp = state.currentStmtType === 'supplier';
+    const title = isSupp ? 'كشف حساب مورد / تاجر تفصيلي' : 'كشف حساب زبون تفصيلي';
+    const fv = document.getElementById('stmtFrom').value;
+    const tv = document.getElementById('stmtTo').value;
+    const rangeTxt = (fv || tv) ? `الفترة: ${fv || 'البداية'} ← ${tv || 'اليوم'}` : 'كشف شامل منذ البداية';
+    return `
+      <div style="display:flex; justify-content:space-between; border-bottom:2px solid #0b1a33; padding-bottom:10px; margin-bottom:12px;">
+        <div>
+          <h2 style="margin:0; color:#0b1a33;">${esc(SHOP_NAME)}</h2>
+          <div style="color:#0078d4; font-weight:700;">${title}</div>
+          <div style="font-size:12px; color:#475569;">${rangeTxt}</div>
+        </div>
+        <div style="text-align:left; font-size:13px;">
+          <strong>التاريخ:</strong> ${new Date().toLocaleDateString('ar-SY')}<br/>
+          <strong>${isSupp ? 'المورد' : 'الزبون'}:</strong> ${esc(p.name)}<br/>
+          <strong>الهاتف:</strong> ${esc(p.phone || '—')}
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>التاريخ</th><th>البيان</th><th>${isSupp ? 'مشتريات / عليه' : 'عليه'}</th><th>${isSupp ? 'مدفوع له' : 'له'}</th><th>الرصيد</th></tr></thead>
+        <tbody>${document.getElementById('stmtTableBody').innerHTML}</tbody>
+      </table>
+      <div style="margin-top:14px; padding:10px 14px; background:#f1f5f9; border-radius:8px; display:flex; justify-content:space-between; font-weight:800;">
+        <span>${isSupp ? 'إجمالي المشتريات' : 'إجمالي المسحوبات'}: ${document.getElementById('stmtDebitTotal').textContent}</span>
+        <span>إجمالي الدفعات: ${document.getElementById('stmtCreditTotal').textContent}</span>
+        <span style="color:#b91c1c;">الرصيد المتبقي: ${document.getElementById('stmtFinalBal').textContent}</span>
+      </div>
+    `;
+  }
+
   function printStatementPDF() {
-    const c = state.currentStmtCustomer;
-    if (!c) return;
+    const html = buildCurrentStatementHtml();
+    if (!html) return;
     const area = document.getElementById('printArea');
     area.className = '';
-    area.innerHTML = `
-      <div style="display:flex; justify-content:space-between; border-bottom:2px solid #000; padding-bottom:8px;">
-        <div><h2 style="margin:0;">${esc(SHOP_NAME)}</h2><div>كشف حساب زبون تفصيلي</div></div>
-        <div style="text-align:left;"><strong>التاريخ:</strong> ${new Date().toLocaleDateString('ar-SY')}<br/><strong>الزبون:</strong> ${esc(c.name)}<br/><strong>الهاتف:</strong> ${esc(c.phone || '—')}</div>
-      </div>
-      <table><thead><tr><th>التاريخ</th><th>البيان</th><th>عليه</th><th>له</th><th>الرصيد</th></tr></thead><tbody>${document.getElementById('stmtTableBody').innerHTML}</tbody></table>
-      <div style="margin-top:16px; font-size:17px; font-weight:bold;">الرصيد المستحق: ${document.getElementById('stmtFinalBal').textContent}</div>
-    `;
+    area.innerHTML = html;
     window.print();
   }
+
+  async function downloadStatementPDF() {
+    const p = state.currentStmtParty || state.currentStmtCustomer;
+    if (!p) return;
+    const prefix = state.currentStmtType === 'supplier' ? 'كشف-مورد' : 'كشف-زبون';
+    const fname = `${prefix}-${p.name.replace(/\s+/g, '_')}-${new Date().toISOString().slice(0, 10)}.pdf`;
+    await downloadHtmlAsPDF(buildCurrentStatementHtml(), fname);
+  }
+
   function sendStatementWhatsApp() {
-    const c = state.currentStmtCustomer;
-    if (!c) return;
-    const phone = (c.phone || '').replace(/[^\d]/g, '');
+    const p = state.currentStmtParty || state.currentStmtCustomer;
+    if (!p) return;
+    const isSupp = state.currentStmtType === 'supplier';
+    const fv = document.getElementById('stmtFrom').value;
+    const tv = document.getElementById('stmtTo').value;
     const text = [
-      `مرحباً ${c.name}،`,
-      `ملخص حسابك لدى *${SHOP_NAME}* حتى ${new Date().toLocaleDateString('ar-SY')}:`,
-      `• إجمالي المشتريات: ${document.getElementById('stmtDebitTotal').textContent}`,
+      `مرحباً ${p.name}،`,
+      `📄 *${isSupp ? 'كشف حساب مورد' : 'كشف حساب زبون'}* من *${SHOP_NAME}*`,
+      `📅 التاريخ: ${new Date().toLocaleDateString('ar-SY')}${(fv || tv) ? ` (${fv || 'البداية'} ← ${tv || 'اليوم'})` : ''}`,
+      `━━━━━━━━━━━━━━`,
+      `• ${isSupp ? 'إجمالي المشتريات' : 'إجمالي المشتريات'}: ${document.getElementById('stmtDebitTotal').textContent}`,
       `• إجمالي الدفعات: ${document.getElementById('stmtCreditTotal').textContent}`,
-      `• *الرصيد المتبقي: ${document.getElementById('stmtFinalBal').textContent}*`
+      `• *الرصيد المتبقي: ${document.getElementById('stmtFinalBal').textContent}*`,
+      `━━━━━━━━━━━━━━`,
+      SHOP_PHONE ? `للاستفسار: ${SHOP_PHONE}` : ''
+    ].filter(Boolean).join('\n');
+    shareViaWhatsApp(p.phone || '', text);
+  }
+
+  function quickWhatsAppSupplier(sid) {
+    const s = state.suppliers.find(x => x.id === sid);
+    if (!s) return;
+    const text = [
+      `مرحباً ${s.name}،`,
+      `ملخص حسابكم لدى *${SHOP_NAME}* بتاريخ ${new Date().toLocaleDateString('ar-SY')}:`,
+      `• *الرصيد المستحق لكم حالياً: ${fmt(s.amount_owed)}*`
     ].join('\n');
-    window.open(phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    shareViaWhatsApp(s.phone || '', text);
+  }
+
+  // =========================================================================
+  // v31 — محرك الأصناف الديناميكي + نقل المواد + محرك PDF الحقيقي وواتساب + لوحة التقارير
+  // =========================================================================
+  const DEFAULT_CATEGORIES_FALLBACK = [
+    { name: 'مواد غذائية', icon: '🛒', sort_order: 1 },
+    { name: 'مكسرات وفرط', icon: '🥜', sort_order: 2 },
+    { name: 'خضار وفواكه', icon: '🍅', sort_order: 3 },
+    { name: 'أجبان وألبان', icon: '🧀', sort_order: 4 },
+    { name: 'مخبوزات', icon: '🥖', sort_order: 5 },
+    { name: 'مشروبات وعصائر', icon: '🥤', sort_order: 6 },
+    { name: 'منظفات', icon: '🧴', sort_order: 7 },
+    { name: 'عام', icon: '📦', sort_order: 99 }
+  ];
+
+  function getCategoryList() {
+    const map = new Map();
+    const src = (state.categories && state.categories.length) ? state.categories : DEFAULT_CATEGORIES_FALLBACK;
+    src.forEach(c => {
+      const nm = String(c.name || '').trim();
+      if (!nm) return;
+      map.set(nm, {
+        id: c.id || null,
+        name: nm,
+        icon: c.icon || '📦',
+        sort_order: Number(c.sort_order ?? 15),
+        products_count: Number(c.products_count ?? 0)
+      });
+    });
+    // ضمان ظهور أي صنف مستخدم في المواد حتى لو لم يُحدّث SQL بعد
+    const counts = new Map();
+    (state.products || []).forEach(p => {
+      const nm = String(p.category || 'عام').trim() || 'عام';
+      counts.set(nm, (counts.get(nm) || 0) + 1);
+      if (!map.has(nm)) map.set(nm, { id: null, name: nm, icon: '🏷️', sort_order: 25, products_count: 0 });
+    });
+    if (!map.has('عام')) map.set('عام', { id: null, name: 'عام', icon: '📦', sort_order: 99, products_count: 0 });
+    const list = Array.from(map.values()).map(c => ({ ...c, products_count: counts.get(c.name) || 0 }));
+    return list.sort((a, b) => (a.sort_order - b.sort_order) || a.name.localeCompare(b.name, 'ar'));
+  }
+
+  function getCategoryIcon(catName) {
+    const nm = String(catName || 'عام').trim() || 'عام';
+    const hit = getCategoryList().find(c => c.name === nm);
+    return hit ? hit.icon : '🏷️';
+  }
+
+  function catBadgeHtml(catName) {
+    const nm = String(catName || 'عام').trim() || 'عام';
+    return `<span class="cat-inline-tag">${getCategoryIcon(nm)} ${esc(nm)}</span>`;
+  }
+
+  function syncAllCategorySelects(preferredSelectId = null, preferredValue = null) {
+    const cats = getCategoryList();
+    const fillSelect = (id, mode = 'plain') => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const prev = (id === preferredSelectId && preferredValue) ? preferredValue : el.value;
+      const opts = [];
+      if (mode === 'filter' || mode === 'filter_weighted') {
+        opts.push(`<option value="all">📂 جميع الأصناف (${state.products.length})</option>`);
+      }
+      if (mode === 'filter_weighted') {
+        opts.push(`<option value="weighted">⚖️ الموزونات فقط (كغ / غرام)</option>`);
+      }
+      cats.forEach(c => {
+        const suffix = (mode === 'filter' || mode === 'filter_weighted') ? ` (${c.products_count})` : '';
+        opts.push(`<option value="${esc(c.name)}">${c.icon} ${esc(c.name)}${suffix}</option>`);
+      });
+      el.innerHTML = opts.join('');
+      if (prev && Array.from(el.options).some(o => o.value === prev)) {
+        el.value = prev;
+      } else if (mode === 'plain' && Array.from(el.options).some(o => o.value === 'عام')) {
+        el.value = 'عام';
+      }
+    };
+
+    fillSelect('prodCategory', 'plain');
+    fillSelect('openCategory', 'plain');
+    fillSelect('moveTargetCatSelect', 'plain');
+    fillSelect('warehouseCatFilter', 'filter');
+    fillSelect('productsCatFilter', 'filter_weighted');
+    fillSelect('auditCatFilter', 'filter');
+    fillSelect('auditHistoryCatFilter', 'filter');
+    fillSelect('moveFromCatFilter', 'filter');
+    fillSelect('repCatFilter', 'filter');
+  }
+
+  let _catModalTargetSelectId = null;
+
+  function openCategoryModal(targetSelectId = null) {
+    _catModalTargetSelectId = targetSelectId;
+    document.getElementById('catNewNameInput').value = '';
+    renderCategoriesModalList();
+    openModal('categoryModal');
+    setTimeout(() => document.getElementById('catNewNameInput')?.focus(), 60);
+  }
+
+  function renderCategoriesModalList() {
+    const tbody = document.getElementById('categoriesListBody');
+    if (!tbody) return;
+    const cats = getCategoryList();
+    tbody.innerHTML = cats.map(c => `
+      <tr>
+        <td><strong>${c.icon} ${esc(c.name)}</strong></td>
+        <td><span class="tag tag-ok">${c.products_count} مادة</span></td>
+        <td style="white-space:nowrap;">
+          <button type="button" class="btn btn-sm" onclick="closeModal('categoryModal'); openMoveCategoryModal(null, '${esc(c.name)}')">🔀 نقل مواد</button>
+          ${c.name !== 'عام' && c.id ? `<button type="button" class="btn btn-sm btn-danger" onclick="deleteCategoryItem('${esc(c.id)}', '${esc(c.name)}')">حذف</button>` : ''}
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  async function saveNewCategory() {
+    if (!requireOnline('إضافة صنف جديد')) return;
+    const name = (document.getElementById('catNewNameInput')?.value || '').trim();
+    const icon = document.getElementById('catNewIconSelect')?.value || '📦';
+    if (!name) return toast('اكتب اسم الصنف الجديد أولاً', 'warn');
+
+    const btn = document.getElementById('catSaveBtn');
+    btn.disabled = true;
+    try {
+      const { error } = await sb.rpc('rpc_upsert_category', { p_id: null, p_name: name, p_icon: icon });
+      if (error) {
+        // دعم فوري حتى قبل تشغيل SQL: إضافته مؤقتاً بالجلسة وتنبيه لتشغيل SQL
+        if (String(error.message || '').includes('rpc_upsert_category')) {
+          state.categories = [...getCategoryList(), { id: null, name, icon, sort_order: 15, products_count: 0 }];
+          syncAllCategorySelects(_catModalTargetSelectId, name);
+          renderCategoriesModalList();
+          toast('تمت إضافة الصنف مؤقتاً — شغّل basma-upgrade-v31.sql في Supabase لحفظه دائماً', 'warn');
+          return;
+        }
+        throw error;
+      }
+      document.getElementById('catNewNameInput').value = '';
+      await refreshAll();
+      syncAllCategorySelects(_catModalTargetSelectId, name);
+      renderCategoriesModalList();
+      toast(`✅ تمت إضافة الصنف «${icon} ${name}» بنجاح`);
+      if (_catModalTargetSelectId) {
+        closeModal('categoryModal');
+      }
+    } catch (err) {
+      toast('تعذّر حفظ الصنف: ' + err.message, 'err');
+    } finally { btn.disabled = false; }
+  }
+
+  async function deleteCategoryItem(id, name) {
+    if (!requireOnline('حذف الصنف')) return;
+    if (!confirm(`هل تريد حذف الصنف «${name}»؟ (سيتم نقل أي مواد موجودة فيه تلقائياً إلى صنف «عام»)`)) return;
+    try {
+      const { error } = await sb.rpc('rpc_delete_category', { p_id: id, p_move_to: 'عام' });
+      if (error) throw error;
+      await refreshAll();
+      renderCategoriesModalList();
+      toast(`تم حذف الصنف «${name}» ونقل مواده إلى «عام»`);
+    } catch (err) { toast('خطأ: ' + err.message, 'err'); }
+  }
+
+  // --- نقل مادة أو عدة مواد بين الأصناف ---
+  const moveSelectedProductIds = new Set();
+
+  function openMoveCategoryModal(presetProductId = null, presetFromCat = null) {
+    if (!state.isOwner) return toast('متاح لصاحب المحل فقط', 'err');
+    syncAllCategorySelects();
+    moveSelectedProductIds.clear();
+    document.getElementById('moveSearchInput').value = '';
+    const fromSel = document.getElementById('moveFromCatFilter');
+    if (presetProductId) {
+      const p = state.products.find(x => x.id === presetProductId);
+      if (p) {
+        moveSelectedProductIds.add(p.id);
+        if (fromSel) fromSel.value = 'all';
+        document.getElementById('moveSearchInput').value = p.name;
+      }
+    } else if (presetFromCat && fromSel) {
+      fromSel.value = presetFromCat;
+    } else if (fromSel) {
+      fromSel.value = 'all';
+    }
+    renderMoveCategoryProducts();
+    openModal('moveCategoryModal');
+  }
+
+  function renderMoveCategoryProducts() {
+    const fromCat = document.getElementById('moveFromCatFilter')?.value || 'all';
+    const q = (document.getElementById('moveSearchInput')?.value || '').trim().toLowerCase();
+    const vis = state.products.filter(p => {
+      if (fromCat !== 'all' && (p.category || 'عام') !== fromCat) return false;
+      if (!q) return true;
+      return p.name.toLowerCase().includes(q) || String(p.barcode || '').toLowerCase().includes(q);
+    });
+    const box = document.getElementById('moveProductsListBox');
+    if (!box) return;
+    box.innerHTML = vis.map(p => {
+      const chk = moveSelectedProductIds.has(p.id);
+      return `
+        <label class="move-item-row">
+          <span style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" ${chk ? 'checked' : ''} style="width:auto; min-height:auto;" onchange="toggleMoveProductId('${esc(p.id)}', this.checked)" />
+            <strong>${esc(p.name)}</strong>
+          </span>
+          <span>${catBadgeHtml(p.category)}</span>
+        </label>
+      `;
+    }).join('') || `<div style="text-align:center; padding:18px; color:var(--muted);">لا توجد مواد مطابقة</div>`;
+
+    document.getElementById('moveSelectAllChk').checked = vis.length > 0 && vis.every(p => moveSelectedProductIds.has(p.id));
+    document.getElementById('moveSelectedCountTag').textContent = `المحدد: ${moveSelectedProductIds.size} مادة`;
+  }
+
+  function toggleMoveProductId(pid, checked) {
+    if (checked) moveSelectedProductIds.add(pid);
+    else moveSelectedProductIds.delete(pid);
+    document.getElementById('moveSelectedCountTag').textContent = `المحدد: ${moveSelectedProductIds.size} مادة`;
+  }
+
+  function toggleMoveSelectAll(checked) {
+    const fromCat = document.getElementById('moveFromCatFilter')?.value || 'all';
+    const q = (document.getElementById('moveSearchInput')?.value || '').trim().toLowerCase();
+    state.products.forEach(p => {
+      if (fromCat !== 'all' && (p.category || 'عام') !== fromCat) return;
+      if (q && !p.name.toLowerCase().includes(q) && !String(p.barcode || '').toLowerCase().includes(q)) return;
+      if (checked) moveSelectedProductIds.add(p.id);
+      else moveSelectedProductIds.delete(p.id);
+    });
+    renderMoveCategoryProducts();
+  }
+
+  async function executeMoveProductsCategory() {
+    if (!requireOnline('نقل المواد بين الأصناف')) return;
+    const ids = Array.from(moveSelectedProductIds);
+    const targetCat = document.getElementById('moveTargetCatSelect')?.value || '';
+    if (!ids.length) return toast('حدد مادة واحدة على الأقل للنقل', 'warn');
+    if (!targetCat) return toast('اختر الصنف المستهدف أولاً', 'warn');
+
+    const btn = document.getElementById('confirmMoveCatBtn');
+    btn.disabled = true;
+    btn.textContent = 'جاري النقل...';
+    try {
+      const { data, error } = await sb.rpc('rpc_move_products_category', {
+        p_product_ids: ids,
+        p_new_category: targetCat
+      });
+      if (error) throw error;
+      closeModal('moveCategoryModal');
+      await refreshAll();
+      toast(`✅ تم نقل ${data?.moved_count || ids.length} مادة إلى صنف «${targetCat}» بنجاح`);
+    } catch (err) {
+      toast('تعذّر نقل المواد: ' + err.message, 'err');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '✅ نقل المواد المحدّدة إلى الصنف الجديد';
+    }
+  }
+
+  // =========================================================================
+  // محرك التصدير إلى ملف PDF حقيقي + الإرسال المباشر عبر واتساب
+  // =========================================================================
+  function normalizeWaPhone(rawPhone) {
+    let digits = String(rawPhone || '').replace(/[^\d]/g, '');
+    if (!digits) return '';
+    if (digits.startsWith('00')) digits = digits.slice(2);
+    if (digits.startsWith('09') && digits.length === 10) digits = '963' + digits.slice(1);
+    return digits;
+  }
+
+  function shareViaWhatsApp(rawPhone, text) {
+    const phone = normalizeWaPhone(rawPhone);
+    const url = phone
+      ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
+      : `https://wa.me/?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank');
+  }
+
+  async function downloadHtmlAsPDF(innerHtml, filename = 'basma-market-report.pdf', orientation = 'portrait') {
+    const styledHtml = `
+      <div dir="rtl" style="font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; color:#0f172a; background:#ffffff; padding:16px 18px; line-height:1.55; font-size:13px;">
+        <style>
+          table { width:100%; border-collapse:collapse; margin-top:10px; font-size:12px; }
+          th, td { border:1px solid #cbd5e1; padding:6px 7px; text-align:right; color:#0f172a; }
+          th { background:#e2e8f0; font-weight:800; }
+          .tag, .serial-pill, .cat-inline-tag { display:inline-block; padding:1px 6px; border-radius:6px; background:#eff6ff; color:#1d4ed8; font-size:10.5px; font-weight:700; border:1px solid #bfdbfe; }
+        </style>
+        ${innerHtml}
+        <div style="margin-top:16px; padding-top:8px; border-top:1px dashed #cbd5e1; text-align:center; font-size:11px; color:#64748b;">
+          صادر عن نظام BASMA MARKET (بصمة ماركت) — ${esc(SHOP_NAME)} ${SHOP_PHONE ? '• ' + esc(SHOP_PHONE) : ''}
+        </div>
+      </div>
+    `;
+
+    if (typeof html2pdf !== 'undefined') {
+      toast('📄 جاري تجهيز وتحميل ملف PDF...');
+      const host = document.createElement('div');
+      host.style.position = 'fixed';
+      host.style.left = '-99999px';
+      host.style.top = '0';
+      host.style.width = orientation === 'landscape' ? '1040px' : '760px';
+      host.style.background = '#ffffff';
+      host.innerHTML = styledHtml;
+      document.body.appendChild(host);
+      try {
+        await html2pdf().set({
+          margin: 8,
+          filename: filename.endsWith('.pdf') ? filename : (filename + '.pdf'),
+          image: { type: 'jpeg', quality: 0.96 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+          jsPDF: { unit: 'mm', format: 'a4', orientation }
+        }).from(host).save();
+        toast('✅ تم تحميل ملف PDF بنجاح — يمكنك إرفاقه مباشرة في واتساب');
+      } catch (_) {
+        const area = document.getElementById('printArea');
+        area.className = '';
+        area.innerHTML = innerHtml;
+        window.print();
+      } finally {
+        host.remove();
+      }
+    } else {
+      const area = document.getElementById('printArea');
+      area.className = '';
+      area.innerHTML = innerHtml;
+      window.print();
+    }
+  }
+
+  // --- الفواتير: PDF + واتساب ---
+  function buildInvoiceHtmlForExport(inv) {
+    const meta = getInvoiceMetaLabels(inv);
+    const itemsHtml = (inv.items || []).map(it => {
+      const cat = state.products.find(x => x.id === it.product_id)?.category || 'عام';
+      return `<tr>
+        <td><strong>${esc(it.product_name)}</strong> <span class="cat-inline-tag">${esc(cat)}</span></td>
+        <td>${it.qty}</td>
+        <td>${fmt(it.unit_price)}</td>
+        <td><strong>${fmt(it.line_total)}</strong></td>
+      </tr>`;
+    }).join('');
+    return `
+      <div style="display:flex; justify-content:space-between; border-bottom:2px solid #0b1a33; padding-bottom:10px; margin-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0b1a33;">${esc(SHOP_NAME)}</h2>
+          <div style="color:#0078d4; font-weight:800;">${esc(meta.title)} — المرجع: ${esc(getInvoiceRefDisplay(inv))}</div>
+        </div>
+        <div style="text-align:left; font-size:12.5px;">
+          <strong>التاريخ:</strong> ${fmtDateTime(inv.created_at)}<br/>
+          <strong>الطرف:</strong> ${esc(meta.party)}<br/>
+          <strong>الخصم:</strong> ${fmt(inv.discount || 0)}
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>المادة والصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead>
+        <tbody>${itemsHtml}</tbody>
+      </table>
+      <div style="margin-top:14px; padding:10px 14px; background:#f1f5f9; border-radius:8px; display:flex; justify-content:space-between; font-size:15px; font-weight:800;">
+        <span>صافي الفاتورة:</span>
+        <span style="color:#047857;">${fmt(inv.net_amount)}</span>
+      </div>
+    `;
+  }
+
+  async function downloadInvoicePDF(invObj = null) {
+    const inv = invObj || state.currentViewInvoice;
+    if (!inv) return toast('اختر فاتورة أولاً', 'warn');
+    const ref = getInvoiceRefDisplay(inv);
+    await downloadHtmlAsPDF(buildInvoiceHtmlForExport(inv), `فاتورة-${ref}.pdf`);
+  }
+
+  function sendInvoiceWhatsApp(invObj = null) {
+    const inv = invObj || state.currentViewInvoice;
+    if (!inv) return toast('اختر فاتورة أولاً', 'warn');
+    const meta = getInvoiceMetaLabels(inv);
+    let phone = '';
+    if (inv.customer_id) phone = state.customers.find(c => c.id === inv.customer_id)?.phone || '';
+    else if (inv.supplier_id) phone = state.suppliers.find(s => s.id === inv.supplier_id)?.phone || '';
+
+    const itemsLines = (inv.items || []).map((it, i) => `${i + 1}) ${it.product_name} × ${it.qty} = ${fmt(it.line_total)}`);
+    const text = [
+      `🧾 *${meta.title}* — *${SHOP_NAME}*`,
+      `🔢 المرجع: ${getInvoiceRefDisplay(inv)}`,
+      `📅 التاريخ: ${fmtDateTime(inv.created_at)}`,
+      `👤 الطرف: ${meta.party}`,
+      `━━━━━━━━━━━━━━`,
+      ...itemsLines,
+      `━━━━━━━━━━━━━━`,
+      Number(inv.discount || 0) > 0 ? `الخصم: ${fmt(inv.discount)}` : '',
+      `💵 *الصافي النهائي: ${fmt(inv.net_amount)}*`
+    ].filter(Boolean).join('\n');
+    shareViaWhatsApp(phone, text);
+  }
+
+  // --- كشف الحسابات العامة (دليل الحسابات): PDF + واتساب ---
+  async function downloadAccountLedgerPDF() {
+    const d = state.currentAccountLedger;
+    if (!d) return;
+    const acc = d.account || {};
+    const html = `
+      <div style="display:flex; justify-content:space-between; border-bottom:2px solid #0b1a33; padding-bottom:8px;">
+        <div><h2 style="margin:0;">${esc(SHOP_NAME)}</h2><div>كشف حساب: <strong>[${esc(acc.code)}] ${esc(acc.name)}</strong></div></div>
+        <div style="text-align:left;"><strong>التاريخ:</strong> ${new Date().toLocaleDateString('ar-SY')}</div>
+      </div>
+      <table>
+        <thead><tr><th>التاريخ</th><th>البيان</th><th>الوسيلة</th><th>داخل</th><th>خارج</th><th>الرصيد</th></tr></thead>
+        <tbody>${document.getElementById('accLedgerBody').innerHTML}</tbody>
+      </table>
+    `;
+    await downloadHtmlAsPDF(html, `كشف-حساب-${acc.code || 'acc'}-${new Date().toISOString().slice(0, 10)}.pdf`);
+  }
+
+  function sendAccountLedgerWhatsApp() {
+    const d = state.currentAccountLedger;
+    if (!d) return;
+    const acc = d.account || {};
+    const entries = d.entries || [];
+    const text = [
+      `📘 *كشف حساب [${acc.code}] ${acc.name}* — *${SHOP_NAME}*`,
+      `📅 التاريخ: ${new Date().toLocaleDateString('ar-SY')}`,
+      `• عدد الحركات: ${entries.length}`,
+      `• ${document.getElementById('accLedgerMeta')?.innerText || ''}`
+    ].join('\n');
+    shareViaWhatsApp('', text);
+  }
+
+  // --- تقارير المستودع والجرد والأرباح والديون والموردين والميزان (PDF + واتساب) ---
+  function buildWarehouseReportHtml(catFilter = 'all') {
+    const list = state.products.filter(p => catFilter === 'all' || (p.category || 'عام') === catFilter);
+    let sumCost = 0, sumSell = 0;
+    const rows = list.map(p => {
+      const c = Number(p.stock_qty || 0) * Number(p.cost_price || 0);
+      const s = Number(p.stock_qty || 0) * Number(p.sell_price || 0);
+      sumCost += c; sumSell += s;
+      return `<tr>
+        <td>${fmtSerial(p.serial_no)}</td>
+        <td><strong>${esc(p.name)}</strong> <span class="cat-inline-tag">${esc(p.category || 'عام')}</span></td>
+        <td>${p.stock_qty} ${esc(p.unit)}</td>
+        <td>${fmtCost(p.cost_price)}</td>
+        <td>${fmt(p.sell_price)}</td>
+        <td>${fmt(c)}</td>
+        <td><strong>${fmt(s)}</strong></td>
+      </tr>`;
+    }).join('');
+    return {
+      list, sumCost, sumSell,
+      html: `
+        <div style="display:flex; justify-content:space-between; border-bottom:2px solid #0b1a33; padding-bottom:8px;">
+          <div><h2 style="margin:0;">${esc(SHOP_NAME)}</h2><div>تقرير جرد وقيمة المستودع (${catFilter === 'all' ? 'جميع الأصناف' : 'صنف: ' + esc(catFilter)})</div></div>
+          <div style="text-align:left; font-size:12px;"><strong>التاريخ:</strong> ${new Date().toLocaleDateString('ar-SY')}<br/><strong>القيمة بالتكلفة:</strong> ${fmt(sumCost)}<br/><strong>القيمة بالمبيع:</strong> ${fmt(sumSell)}</div>
+        </div>
+        <table>
+          <thead><tr><th>#</th><th>المادة والصنف</th><th>الكمية</th><th>التكلفة</th><th>المبيع</th><th>إجمالي التكلفة</th><th>إجمالي المبيع</th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="7" style="text-align:center;">لا توجد مواد</td></tr>'}</tbody>
+        </table>
+      `
+    };
+  }
+
+  async function downloadWarehousePDF(catFilter = null) {
+    const cf = catFilter !== null ? catFilter : (document.getElementById('warehouseCatFilter')?.value || 'all');
+    const rep = buildWarehouseReportHtml(cf);
+    await downloadHtmlAsPDF(rep.html, `تقرير-المستودع-${cf === 'all' ? 'الكل' : cf}-${new Date().toISOString().slice(0, 10)}.pdf`, 'landscape');
+  }
+
+  function sendWarehouseWhatsApp(catFilter = null, phone = '') {
+    const cf = catFilter !== null ? catFilter : (document.getElementById('warehouseCatFilter')?.value || 'all');
+    const rep = buildWarehouseReportHtml(cf);
+    const text = [
+      `📦 *تقرير المستودع* — *${SHOP_NAME}*`,
+      `📂 الصنف: ${cf === 'all' ? 'جميع الأصناف' : cf}`,
+      `📅 التاريخ: ${new Date().toLocaleDateString('ar-SY')}`,
+      `━━━━━━━━━━━━━━`,
+      `• عدد المواد: ${rep.list.length}`,
+      `• إجمالي قيمة المستودع (بالتكلفة): *${fmt(rep.sumCost)}*`,
+      `• إجمالي قيمة المستودع (بالمبيع): *${fmt(rep.sumSell)}*`,
+      `• الربح المتوقع من المخزون: ${fmt(rep.sumSell - rep.sumCost)}`
+    ].join('\n');
+    shareViaWhatsApp(phone, text);
+  }
+
+  function buildAuditReportHtml(catFilter = 'all') {
+    const rows = state.adjustments.filter(a => {
+      const cat = a.product_category || (state.products.find(p => p.id === a.product_id)?.category) || 'عام';
+      return catFilter === 'all' || cat === catFilter;
+    });
+    const net = rows.reduce((s, x) => s + Number(x.diff_value || 0), 0);
+    return {
+      rows, net,
+      html: `
+        <div style="display:flex; justify-content:space-between; border-bottom:2px solid #0b1a33; padding-bottom:8px;">
+          <div><h2 style="margin:0;">${esc(SHOP_NAME)}</h2><div>تقرير سجل الجرد والنقص والزيادة (${catFilter === 'all' ? 'جميع الأصناف' : 'صنف: ' + esc(catFilter)})</div></div>
+          <div style="text-align:left; font-size:12px;"><strong>التاريخ:</strong> ${new Date().toLocaleDateString('ar-SY')}<br/><strong>صافي الأثر المالي:</strong> ${fmt(net)}</div>
+        </div>
+        <table>
+          <thead><tr><th>التاريخ</th><th>المادة والصنف</th><th>دفتري</th><th>فعلي</th><th>الفرق</th><th>الأثر المالي</th><th>السبب</th></tr></thead>
+          <tbody>${rows.map(a => {
+            const cat = a.product_category || (state.products.find(p => p.id === a.product_id)?.category) || 'عام';
+            return `<tr><td>${fmtDate(a.created_at)}</td><td><strong>${esc(a.product_name)}</strong> <span class="cat-inline-tag">${esc(cat)}</span></td><td>${a.system_qty}</td><td>${a.actual_qty}</td><td>${a.diff_qty > 0 ? '+' : ''}${a.diff_qty}</td><td>${fmt(a.diff_value)}</td><td>${esc(a.reason)}</td></tr>`;
+          }).join('') || '<tr><td colspan="7" style="text-align:center;">لا توجد تسويات جرد</td></tr>'}</tbody>
+        </table>
+      `
+    };
+  }
+
+  async function downloadAuditHistoryPDF(catFilter = null) {
+    const cf = catFilter !== null ? catFilter : (document.getElementById('auditHistoryCatFilter')?.value || 'all');
+    const rep = buildAuditReportHtml(cf);
+    await downloadHtmlAsPDF(rep.html, `سجل-الجرد-${cf === 'all' ? 'الكل' : cf}-${new Date().toISOString().slice(0, 10)}.pdf`);
+  }
+
+  function sendAuditHistoryWhatsApp(catFilter = null, phone = '') {
+    const cf = catFilter !== null ? catFilter : (document.getElementById('auditHistoryCatFilter')?.value || 'all');
+    const rep = buildAuditReportHtml(cf);
+    const text = [
+      `📋 *تقرير سجل الجرد والنقص والزيادة* — *${SHOP_NAME}*`,
+      `📂 الصنف: ${cf === 'all' ? 'جميع الأصناف' : cf}`,
+      `📅 التاريخ: ${new Date().toLocaleDateString('ar-SY')}`,
+      `• عدد محاضر الجرد: ${rep.rows.length}`,
+      `• *صافي الأثر المالي (بالتكلفة): ${fmt(rep.net)}*`
+    ].join('\n');
+    shareViaWhatsApp(phone, text);
+  }
+
+  async function downloadProfitReportPDF() {
+    const d = lastProfitReportData;
+    if (!d) return toast('اعرض تقرير الأرباح أولاً من شاشة الأرباح والمصاريف', 'warn');
+    const html = `
+      <div style="display:flex; justify-content:space-between; border-bottom:2px solid #0b1a33; padding-bottom:8px;">
+        <div><h2 style="margin:0;">${esc(SHOP_NAME)}</h2><div>تقرير الأرباح والمصاريف التفصيلي</div></div>
+        <div style="text-align:left; font-size:12px;"><strong>الفترة:</strong> من ${esc(d.from)} إلى ${esc(d.to)}<br/><strong>التاريخ:</strong> ${new Date().toLocaleDateString('ar-SY')}</div>
+      </div>
+      <table>
+        <tbody>
+          <tr><th>صافي المبيعات</th><td>${fmt(d.net_sales)}</td><th>تكلفة البضاعة المباعة</th><td>${fmt(d.cogs)}</td></tr>
+          <tr><th>ربح البيع (قبل المصاريف)</th><td>${fmt(d.gross_profit)}</td><th>إجمالي المصاريف</th><td>${fmt(d.total_expenses)}</td></tr>
+          <tr><th>أثر الجرد والتالف</th><td>${fmt(d.stock_adj_impact)}</td><th>صافي الربح النهائي الحقيقي</th><td><strong>${fmt(d.net_profit)}</strong></td></tr>
+        </tbody>
+      </table>
+      <h3 style="margin-top:14px;">تفصيل المصاريف:</h3>
+      <table><thead><tr><th>التاريخ</th><th>البيان</th><th>الوسيلة</th><th>المبلغ</th></tr></thead><tbody>${document.getElementById('prExpensesTableBody').innerHTML}</tbody></table>
+    `;
+    await downloadHtmlAsPDF(html, `تقرير-الأرباح-${d.from}-الى-${d.to}.pdf`);
+  }
+
+  function sendProfitReportWhatsApp(phone = '') {
+    const d = lastProfitReportData;
+    if (!d) return toast('اعرض تقرير الأرباح أولاً', 'warn');
+    const text = [
+      `💰 *تقرير الأرباح والمصاريف* — *${SHOP_NAME}*`,
+      `📅 الفترة: ${d.from} ← ${d.to}`,
+      `━━━━━━━━━━━━━━`,
+      `• صافي المبيعات: ${fmt(d.net_sales)}`,
+      `• تكلفة البضاعة: ${fmt(d.cogs)}`,
+      `• ربح البيع: ${fmt(d.gross_profit)}`,
+      `• المصاريف: ${fmt(d.total_expenses)}`,
+      `• أثر الجرد: ${fmt(d.stock_adj_impact)}`,
+      `• *صافي الربح النهائي: ${fmt(d.net_profit)}*`
+    ].join('\n');
+    shareViaWhatsApp(phone, text);
+  }
+
+  async function downloadDebtsSummaryPDF() {
+    const list = state.customers.filter(c => Number(c.current_debt || 0) !== 0);
+    const total = list.reduce((s, c) => s + Math.max(0, Number(c.current_debt || 0)), 0);
+    const html = `
+      <div style="display:flex; justify-content:space-between; border-bottom:2px solid #0b1a33; padding-bottom:8px;">
+        <div><h2 style="margin:0;">${esc(SHOP_NAME)}</h2><div>تقرير أرصدة وديون الزبائن (إلي بالسوق)</div></div>
+        <div style="text-align:left; font-size:12px;"><strong>التاريخ:</strong> ${new Date().toLocaleDateString('ar-SY')}<br/><strong>الإجمالي:</strong> ${fmt(total)}</div>
+      </div>
+      <table>
+        <thead><tr><th>#</th><th>الزبون</th><th>الهاتف</th><th>السقف</th><th>الدين الحالي</th><th>آخر دفعة</th></tr></thead>
+        <tbody>${list.map(c => `<tr><td>${fmtSerial(c.serial_no)}</td><td><strong>${esc(c.name)}</strong></td><td>${esc(c.phone || '—')}</td><td>${Number(c.credit_limit) > 0 ? fmt(c.credit_limit) : 'مفتوح'}</td><td><strong>${fmt(c.current_debt)}</strong></td><td>${fmtDate(c.last_payment_at)}</td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;">لا توجد ديون حالياً</td></tr>'}</tbody>
+      </table>
+    `;
+    await downloadHtmlAsPDF(html, `تقرير-ديون-الزبائن-${new Date().toISOString().slice(0, 10)}.pdf`);
+  }
+
+  function sendDebtsSummaryWhatsApp(phone = '') {
+    const list = state.customers.filter(c => Number(c.current_debt || 0) > 0);
+    const total = list.reduce((s, c) => s + Number(c.current_debt || 0), 0);
+    const topLines = list.slice(0, 15).map((c, i) => `${i + 1}) ${c.name}: ${fmt(c.current_debt)}`);
+    const text = [
+      `👥 *تقرير ديون الزبائن (إلي بالسوق)* — *${SHOP_NAME}*`,
+      `📅 التاريخ: ${new Date().toLocaleDateString('ar-SY')}`,
+      `💵 *إجمالي الذمم: ${fmt(total)}* (${list.length} زبائن)`,
+      `━━━━━━━━━━━━━━`,
+      ...topLines
+    ].join('\n');
+    shareViaWhatsApp(phone, text);
+  }
+
+  async function downloadSuppliersSummaryPDF() {
+    const list = state.suppliers;
+    const total = list.reduce((s, x) => s + Math.max(0, Number(x.amount_owed || 0)), 0);
+    const html = `
+      <div style="display:flex; justify-content:space-between; border-bottom:2px solid #0b1a33; padding-bottom:8px;">
+        <div><h2 style="margin:0;">${esc(SHOP_NAME)}</h2><div>تقرير مستحقات الموردين والتجار (عليّ للتجار)</div></div>
+        <div style="text-align:left; font-size:12px;"><strong>التاريخ:</strong> ${new Date().toLocaleDateString('ar-SY')}<br/><strong>الإجمالي المستحق:</strong> ${fmt(total)}</div>
+      </div>
+      <table>
+        <thead><tr><th>#</th><th>المورد</th><th>الشركة</th><th>الهاتف</th><th>المستحق له</th></tr></thead>
+        <tbody>${list.map(s => `<tr><td>${fmtSerial(s.serial_no)}</td><td><strong>${esc(s.name)}</strong></td><td>${esc(s.company || '—')}</td><td>${esc(s.phone || '—')}</td><td><strong>${fmt(s.amount_owed)}</strong></td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center;">لا يوجد موردون</td></tr>'}</tbody>
+      </table>
+    `;
+    await downloadHtmlAsPDF(html, `تقرير-مستحقات-الموردين-${new Date().toISOString().slice(0, 10)}.pdf`);
+  }
+
+  function sendSuppliersSummaryWhatsApp(phone = '') {
+    const list = state.suppliers.filter(x => Number(x.amount_owed || 0) > 0);
+    const total = list.reduce((s, x) => s + Number(x.amount_owed || 0), 0);
+    const lines = list.slice(0, 15).map((s, i) => `${i + 1}) ${s.name}: ${fmt(s.amount_owed)}`);
+    const text = [
+      `🚚 *تقرير مستحقات الموردين* — *${SHOP_NAME}*`,
+      `📅 التاريخ: ${new Date().toLocaleDateString('ar-SY')}`,
+      `💵 *الإجمالي المستحق للتجار: ${fmt(total)}*`,
+      `━━━━━━━━━━━━━━`,
+      ...lines
+    ].join('\n');
+    shareViaWhatsApp(phone, text);
+  }
+
+  async function downloadOwnerBalancePDF() {
+    const s = state.summary || {};
+    const netWorth = (Number(s.cash_box_balance || 0) + Number(s.inventory_cost_value || 0) + Number(s.total_receivable_to_me || 0)) - Number(s.total_payable_on_me || 0);
+    const html = `
+      <div style="display:flex; justify-content:space-between; border-bottom:2px solid #0b1a33; padding-bottom:8px;">
+        <div><h2 style="margin:0;">${esc(SHOP_NAME)}</h2><div>تقرير الميزان الذكي وخلاصة المحل</div></div>
+        <div style="text-align:left; font-size:12px;"><strong>التاريخ:</strong> ${new Date().toLocaleDateString('ar-SY')}</div>
+      </div>
+      <table>
+        <tbody>
+          <tr><th>إلي بالسوق (ديون الزبائن)</th><td>${fmt(s.total_receivable_to_me)}</td></tr>
+          <tr><th>عليّ للتجار (ديون الموردين)</th><td>${fmt(s.total_payable_on_me)}</td></tr>
+          <tr><th>قيمة المستودع (بالتكلفة)</th><td>${fmt(s.inventory_cost_value)}</td></tr>
+          <tr><th>رصيد الصندوق الحالي (كاش)</th><td>${fmt(s.cash_box_balance)}</td></tr>
+          <tr><th>مبيعات اليوم</th><td>${fmt(s.today_sales)}</td></tr>
+          <tr><th>صافي ربح اليوم</th><td>${fmt(s.today_profit)}</td></tr>
+          <tr><th>صافي قيمة المحل بالكامل</th><td><strong>${fmt(netWorth)}</strong></td></tr>
+        </tbody>
+      </table>
+    `;
+    await downloadHtmlAsPDF(html, `الميزان-الذكي-${new Date().toISOString().slice(0, 10)}.pdf`);
+  }
+
+  function sendOwnerBalanceWhatsApp(phone = '') {
+    const s = state.summary || {};
+    const netWorth = (Number(s.cash_box_balance || 0) + Number(s.inventory_cost_value || 0) + Number(s.total_receivable_to_me || 0)) - Number(s.total_payable_on_me || 0);
+    const text = [
+      `⚖️ *الميزان الذكي وخلاصة المحل* — *${SHOP_NAME}*`,
+      `📅 ${new Date().toLocaleDateString('ar-SY')}`,
+      `━━━━━━━━━━━━━━`,
+      `• إلي بالسوق (زبائن): ${fmt(s.total_receivable_to_me)}`,
+      `• عليّ للتجار (موردين): ${fmt(s.total_payable_on_me)}`,
+      `• قيمة المستودع (تكلفة): ${fmt(s.inventory_cost_value)}`,
+      `• رصيد الصندوق (كاش): ${fmt(s.cash_box_balance)}`,
+      `• مبيعات اليوم: ${fmt(s.today_sales)} | ربح اليوم: ${fmt(s.today_profit)}`,
+      `• *صافي قيمة المحل: ${fmt(netWorth)}*`
+    ].join('\n');
+    shareViaWhatsApp(phone, text);
+  }
+
+  // --- لوحة التقارير الشاملة (tab-reports-hub) ---
+  function renderReportsHub() {
+    const cSel = document.getElementById('repCustSelect');
+    if (cSel) {
+      const prevC = cSel.value;
+      cSel.innerHTML = state.customers.map(c => `<option value="${esc(c.id)}">${esc(c.name)} — الدين: ${fmt(c.current_debt)} ${c.phone ? '(' + esc(c.phone) + ')' : ''}</option>`).join('')
+        || `<option value="">لا يوجد زبائن بعد</option>`;
+      if (prevC && state.customers.some(x => x.id === prevC)) cSel.value = prevC;
+    }
+    const sSel = document.getElementById('repSuppSelect');
+    if (sSel) {
+      const prevS = sSel.value;
+      sSel.innerHTML = state.suppliers.map(s => `<option value="${esc(s.id)}">${esc(s.name)} — مستحق له: ${fmt(s.amount_owed)} ${s.phone ? '(' + esc(s.phone) + ')' : ''}</option>`).join('')
+        || `<option value="">لا يوجد موردون بعد</option>`;
+      if (prevS && state.suppliers.some(x => x.id === prevS)) sSel.value = prevS;
+    }
+    renderReportsHubInvoices();
+    updateReportsHubPreviews();
+  }
+
+  function renderReportsHubInvoices() {
+    const sel = document.getElementById('repInvSelect');
+    if (!sel) return;
+    const prev = sel.value;
+    const q = (document.getElementById('repInvSearch')?.value || '').trim().toLowerCase();
+    const list = state.invoices.filter(i => !i.is_voided).filter(inv => {
+      if (!q) return true;
+      const meta = getInvoiceMetaLabels(inv);
+      return getInvoiceRefDisplay(inv).toLowerCase().includes(q) || meta.party.toLowerCase().includes(q);
+    }).slice(0, 120);
+    sel.innerHTML = list.map(inv => {
+      const meta = getInvoiceMetaLabels(inv);
+      return `<option value="${inv.id}">${esc(getInvoiceRefDisplay(inv))} | ${esc(meta.party)} | ${fmt(inv.net_amount)} (${fmtDate(inv.created_at)})</option>`;
+    }).join('') || `<option value="">لا توجد فواتير مطابقة</option>`;
+    if (prev && list.some(x => String(x.id) === String(prev))) sel.value = prev;
+    updateReportsHubPreviews();
+  }
+
+  function updateReportsHubPreviews() {
+    const cid = document.getElementById('repCustSelect')?.value;
+    const c = state.customers.find(x => x.id === cid);
+    const cp = document.getElementById('repCustDebtPill');
+    if (cp) cp.textContent = c ? `الرصيد: ${fmt(c.current_debt)}` : 'اختر زبوناً';
+
+    const sid = document.getElementById('repSuppSelect')?.value;
+    const s = state.suppliers.find(x => x.id === sid);
+    const sp = document.getElementById('repSuppOwedPill');
+    if (sp) sp.textContent = s ? `المستحق: ${fmt(s.amount_owed)}` : 'اختر مورداً';
+
+    const iid = document.getElementById('repInvSelect')?.value;
+    const inv = state.invoices.find(x => String(x.id) === String(iid));
+    const ip = document.getElementById('repInvMetaPill');
+    if (ip) ip.textContent = inv ? `${getInvoiceRefDisplay(inv)} — ${fmt(inv.net_amount)}` : 'اختر فاتورة';
+  }
+
+  async function runHubCustomerStatement(action) {
+    const cid = document.getElementById('repCustSelect')?.value;
+    if (!cid) return toast('اختر زبوناً أولاً', 'warn');
+    const fv = document.getElementById('repCustFrom')?.value || '';
+    const tv = document.getElementById('repCustTo')?.value || '';
+    await openStatementModal(cid, fv, tv);
+    if (action === 'pdf') {
+      await downloadStatementPDF();
+    } else if (action === 'wa') {
+      sendStatementWhatsApp();
+    }
+  }
+
+  async function runHubSupplierStatement(action) {
+    const sid = document.getElementById('repSuppSelect')?.value;
+    if (!sid) return toast('اختر مورداً أولاً', 'warn');
+    const fv = document.getElementById('repSuppFrom')?.value || '';
+    const tv = document.getElementById('repSuppTo')?.value || '';
+    await openSupplierStatementModal(sid, fv, tv);
+    if (action === 'pdf') {
+      await downloadStatementPDF();
+    } else if (action === 'wa') {
+      sendStatementWhatsApp();
+    }
+  }
+
+  async function runHubInvoiceAction(action) {
+    const iid = document.getElementById('repInvSelect')?.value;
+    const inv = state.invoices.find(x => String(x.id) === String(iid));
+    if (!inv) return toast('اختر فاتورة أولاً', 'warn');
+    if (action === 'view') openInvoiceDetail(inv.id);
+    else if (action === 'pdf') await downloadInvoicePDF(inv);
+    else if (action === 'wa') sendInvoiceWhatsApp(inv);
   }
 
   // =========================================================================
@@ -10129,7 +11548,7 @@
     document.getElementById('openDraftBody').innerHTML = state.openingDraft.map((it, idx) => `
       <tr>
         <td><span class="tag ${it.existsInDb ? 'tag-ok' : 'tag-warn'}">${it.existsInDb ? 'موجودة' : 'جديدة'}</span></td>
-        <td><strong>${esc(it.name)}</strong><div style="font-size:11px; color:var(--muted);">${esc(it.barcode)}</div></td>
+        <td><strong>${esc(it.name)}</strong> ${catBadgeHtml(it.category)}<div style="font-size:11px; color:var(--muted);">${esc(it.barcode)}</div></td>
         <td>${it.qty} ${esc(it.unit)}</td>
         <td>${fmt(it.cost_price)}</td>
         <td>${fmt(it.sell_price)}</td>
@@ -10202,7 +11621,7 @@
       state.suppliers.map(s => `<option value="${esc(s.id)}">${esc(s.name)} — عليّ: ${Number(s.amount_owed).toLocaleString()}</option>`).join('');
 
     document.getElementById('retProdSelect').innerHTML =
-      state.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (متوفر: ${p.stock_qty})</option>`).join('');
+      state.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)} [${esc(p.category || 'عام')}] (متوفر: ${p.stock_qty})</option>`).join('');
 
     state.returnDraft = [];
     document.getElementById('retNote').value = '';
@@ -10299,7 +11718,7 @@
       total += line;
       return `
         <tr>
-          <td><strong>${esc(it.name)}</strong></td>
+          <td><strong>${esc(it.name)}</strong> ${catBadgeHtml(state.products.find(x => x.id === it.product_id)?.category)}</td>
           <td><input type="number" min="0.001" step="any" value="${it.qty}" onchange="state.returnDraft[${idx}].qty=Math.max(0.001, Number(this.value||0)); renderReturnDraft();" style="width:85px; padding:5px;" /></td>
           <td><input type="number" min="0" step="0.01" value="${it.unit_price}" ${state.returnType === 'sale_return' && !state.isOwner ? 'readonly' : ''} onchange="state.returnDraft[${idx}].unit_price=Math.max(0, Number(this.value||0)); renderReturnDraft();" style="width:110px; padding:5px;" /></td>
           <td><strong>${fmt(line)}</strong></td>
@@ -10642,7 +12061,8 @@
         settings: state.settings,
         rawProducts: state.rawProducts,
         rawCustomers: state.rawCustomers,
-        accounts: state.accounts
+        accounts: state.accounts,
+        categories: state.categories
       });
     } catch (_) {}
   }
@@ -10967,6 +12387,7 @@
     state.rawProducts = snap.rawProducts || [];
     state.rawCustomers = snap.rawCustomers || [];
     state.accounts = snap.accounts || [];
+    state.categories = snap.categories || [];
     state.lastSnapshotAt = snap.saved_at;
     state.offlineOnlySession = true;
 
@@ -11838,6 +13259,172 @@
   }
   updateHwScannerPills();
 
+
+  // =========================================================================
+  // v32 — عروض الكاشير التلقائية + بث شاشة الزبون الثانية وكاشف السعر
+  // =========================================================================
+  const customerDisplayBus = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('basma_customer_display_v32') : null;
+  let customerDisplayHttpTimer = null;
+
+  function copyTextField(inputId, okMsg = '✅ تم النسخ بنجاح') {
+    const inp = document.getElementById(inputId);
+    if (!inp || !inp.value) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(inp.value).then(() => toast(okMsg)).catch(() => {
+        inp.select(); document.execCommand('copy'); toast(okMsg);
+      });
+    } else {
+      inp.select(); document.execCommand('copy'); toast(okMsg);
+    }
+  }
+
+  function updateProdOfferPreview() {
+    const tag = document.getElementById('prodOfferPreviewTag');
+    if (!tag) return;
+    const sell = Number(document.getElementById('prodSell')?.value || 0);
+    const minQ = Number(document.getElementById('prodOfferMinQty')?.value || 0);
+    const bPrice = Number(document.getElementById('prodOfferBundlePrice')?.value || 0);
+    if (minQ >= 2 && bPrice > 0) {
+      const regular = Math.round(minQ * sell * 100) / 100;
+      if (sell > 0 && bPrice < regular) {
+        const save = Math.round((regular - bPrice) * 100) / 100;
+        const pct = Math.round((save / regular) * 100);
+        tag.className = 'tag tag-ok';
+        tag.textContent = `🔥 عرض فعّال: ${minQ} بـ ${fmt(bPrice)} (توفير ${fmt(save)} • ${pct}%)`;
+      } else if (sell > 0 && bPrice >= regular) {
+        tag.className = 'tag tag-err';
+        tag.textContent = `⚠️ سعر العرض يجب أن يكون أقل من ${fmt(regular)}`;
+      } else {
+        tag.className = 'tag tag-warn';
+        tag.textContent = `عرض: ${minQ} بـ ${fmt(bPrice)}`;
+      }
+    } else {
+      tag.className = 'tag';
+      tag.textContent = 'بدون عرض حالياً';
+    }
+  }
+
+  function getCustomerDisplayUrl(mode = 'customer') {
+    const u = new URL('display.html', window.location.href);
+    if (scannerRoomToken) u.searchParams.set('room', scannerRoomToken);
+    if (mode === 'checker') u.searchParams.set('mode', 'checker');
+    return u.toString();
+  }
+
+  function openCustomerDisplayWindow(mode = 'customer') {
+    const url = getCustomerDisplayUrl(mode);
+    const win = window.open(url, mode === 'checker' ? 'basma_price_checker' : 'basma_customer_display', 'width=1024,height=680');
+    if (win) {
+      setTimeout(() => broadcastCustomerDisplay('display_sync'), 700);
+      toast(mode === 'checker' ? '🔍 تم فتح شاشة كاشف السعر' : '🖥️ تم فتح شاشة الزبون الثانية — اسحبها للشاشة المقابلة للزبون');
+    } else {
+      toast('اسمح بفتح النوافذ المنبثقة أو انسخ الرابط وافتحه في تبويب جديد', 'warn');
+    }
+  }
+
+  function openCustomerDisplayModal() {
+    const custUrl = getCustomerDisplayUrl('customer');
+    const checkUrl = getCustomerDisplayUrl('checker');
+    document.getElementById('cdCustomerUrlInput').value = custUrl;
+    document.getElementById('cdCheckerUrlInput').value = checkUrl;
+
+    const q1 = document.getElementById('cdModalCustomerQr');
+    const q2 = document.getElementById('cdModalCheckerQr');
+    if (q1) { q1.innerHTML = ''; if (typeof QRCode !== 'undefined') new QRCode(q1, { text: custUrl, width: 148, height: 148 }); }
+    if (q2) { q2.innerHTML = ''; if (typeof QRCode !== 'undefined') new QRCode(q2, { text: checkUrl, width: 148, height: 148 }); }
+
+    const activeOffers = state.products.filter(p =>
+      !isWeightedProduct(p) && Number(p.offer_min_qty || 0) >= 2 && Number(p.offer_bundle_price || 0) > 0 &&
+      Number(p.offer_bundle_price) < (Number(p.offer_min_qty) * Number(p.sell_price || 0))
+    );
+    document.getElementById('cdActiveOffersCount').textContent = `${activeOffers.length} عروض فعّالة`;
+    document.getElementById('cdActiveOffersBody').innerHTML = activeOffers.map(p => {
+      const reg = Number(p.offer_min_qty) * Number(p.sell_price || 0);
+      const save = Math.round((reg - Number(p.offer_bundle_price)) * 100) / 100;
+      return `<tr>
+        <td><strong>${esc(p.name)}</strong> ${catBadgeHtml(p.category)}</td>
+        <td>${fmt(p.sell_price)}</td>
+        <td><strong>${p.offer_min_qty} ${esc(p.unit || 'قطعة')}</strong></td>
+        <td><strong style="color:var(--success-text);">${fmt(p.offer_bundle_price)}</strong></td>
+        <td><span class="tag tag-ok">وفّر ${fmt(save)}</span></td>
+        <td><button type="button" class="btn btn-sm" onclick="closeModal('customerDisplayModal'); openProductModal('${esc(p.id)}')">تعديل</button></td>
+      </tr>`;
+    }).join('') || `<tr><td colspan="6" style="text-align:center; color:var(--muted);">لا توجد عروض مسجّلة حالياً — افتح تعديل أي مادة وأضف «عرض كاشير للكمية» لتظهر هنا تلقائياً!</td></tr>`;
+
+    openModal('customerDisplayModal');
+  }
+
+  function broadcastCustomerDisplay(eventType = 'display_sync', customPayload = null) {
+    if (!state.profile) return;
+    let payload = customPayload;
+    if (eventType === 'display_sync') {
+      const { sub, offerSavings, discount, net } = getCartTotals();
+      const tendered = Number(document.getElementById('posTenderedInput')?.value || 0);
+      const change = (state.payMode === 'cash' && tendered > net) ? Math.round((tendered - net) * 100) / 100 : 0;
+      const payLabels = { cash: 'نقدي', cham_cash: 'شام كاش', credit: 'آجل', partial: 'دفع جزئي' };
+      const uiPay = state.uiPayMode || state.payMode || 'cash';
+
+      const items = state.cart.map(it => {
+        const w = isWeightedProduct(it.product);
+        const sUnit = it.sale_unit || 'piece';
+        const factor = getCartUnitFactor(it.product, sUnit);
+        const shownQty = w ? Number(it.qty) : Math.round((Number(it.qty) / factor) * 1000) / 1000;
+        const pricing = computeCartItemPricing(it);
+        const qtyLabel = w
+          ? (it.qty < 1 ? `${Math.round(it.qty * 1000)} غرام` : `${Number(it.qty).toFixed(3).replace(/\.0+$/, '')} كغ`)
+          : String(shownQty);
+        const unitLabel = sUnit === 'pack' ? 'طرد' : (sUnit === 'box' ? 'علبة' : (it.product.unit || 'قطعة'));
+        return {
+          name: it.product.name,
+          category: it.product.category || 'عام',
+          qty: it.qty,
+          qty_label: qtyLabel,
+          unit_label: unitLabel,
+          unit_price: Math.round(pricing.effectiveUnitPrice * factor * 100) / 100,
+          line_total: pricing.lineTotal,
+          offer_badge: pricing.offerBadge || ''
+        };
+      });
+
+      const lastItem = items.length ? (items.find((_, i) => state.cart[i]?.product?.id === lastAddedProductId) || items[items.length - 1]) : null;
+      const activeOffers = state.products
+        .filter(p => !isWeightedProduct(p) && Number(p.offer_min_qty || 0) >= 2 && Number(p.offer_bundle_price || 0) > 0 && Number(p.offer_bundle_price) < (Number(p.offer_min_qty) * Number(p.sell_price || 0)))
+        .slice(0, 6)
+        .map(p => ({ name: p.name, unit: p.unit || 'قطعة', sell_price: p.sell_price, offer_min_qty: p.offer_min_qty, offer_bundle_price: p.offer_bundle_price }));
+
+      payload = {
+        shop_name: SHOP_NAME,
+        currency: CURRENCY,
+        cham_cash_qr: state.store?.cham_cash_qr || '',
+        cham_cash_info: state.store?.cham_cash_info || '',
+        tier_label: state.priceTier === 'wholesale' ? 'جملة' : 'مفرّق',
+        pay_label: payLabels[uiPay] || 'نقدي',
+        is_cham_cash: uiPay === 'cham_cash',
+        items,
+        last_item: lastItem,
+        sub,
+        offer_savings: offerSavings,
+        discount,
+        net,
+        change,
+        active_offers: activeOffers
+      };
+    }
+
+    if (customerDisplayBus) {
+      try { customerDisplayBus.postMessage({ event: eventType, payload }); } catch (_) {}
+    }
+    if (posChannel && navigator.onLine) {
+      posChannel.send({ type: 'broadcast', event: eventType, payload }).catch(() => {});
+    }
+    if (navigator.onLine && httpRelayAvailable && scannerRoomToken) {
+      clearTimeout(customerDisplayHttpTimer);
+      customerDisplayHttpTimer = setTimeout(() => {
+        pushHttpRelayEvent(eventType, payload);
+      }, eventType === 'display_thanks' ? 30 : 350);
+    }
+  }
+
   // --- تسجيل Service Worker وتثبيت التطبيق (PWA) ---
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     window.addEventListener('load', () => {
@@ -11890,6 +13477,7 @@
     document.getElementById('wcMetaBanner').innerHTML = `
       <span><strong>السعر (${tierLabel}):</strong> ${fmt(unitPrice)} / ${esc(product.unit)}</span>
       <span><strong>المتوفر بالمستودع:</strong> ${product.stock_qty} ${esc(product.unit)}</span>
+      <span><strong>الصنف:</strong> ${catBadgeHtml(product.category)}</span>
       <span><strong>الكود:</strong> ${esc(product.barcode)}</span>
     `;
 
@@ -12611,7 +14199,7 @@
     document.getElementById('prProductsTableBody').innerHTML = prods.map(p => `
       <tr>
         <td><span class="serial-pill">${fmtSerial(p.serial_no)}</span></td>
-        <td><strong>${esc(p.name)}</strong></td>
+        <td><strong>${esc(p.name)}</strong> ${catBadgeHtml(state.products.find(x => x.id === p.product_id)?.category)}</td>
         <td>${Number(p.sold_qty || 0)} ${esc(p.unit || '')}</td>
         <td>${fmt(p.revenue)}</td>
         <td>${fmt(p.cost)}</td>
@@ -12734,7 +14322,7 @@
       return `
         <tr>
           <td><span class="serial-pill">${fmtSerial(p.serial_no)}</span></td>
-          <td><strong>${esc(p.name)}</strong><div style="font-size:11px; color:var(--muted);">${esc(p.category || 'عام')}</div></td>
+          <td><strong>${esc(p.name)}</strong> ${catBadgeHtml(p.category)}</td>
           <td><strong>${p.sold_qty}</strong> ${esc(p.unit)}</td>
           <td>${fmt(p.revenue)}</td>
           <td style="color:var(--success-text);"><strong>${fmt(p.profit)}</strong></td>
@@ -12747,7 +14335,7 @@
     document.getElementById('anSlowMoversBody').innerHTML = slow.map(p => `
       <tr>
         <td><span class="serial-pill">${fmtSerial(p.serial_no)}</span></td>
-        <td><strong>${esc(p.name)}</strong><div style="font-size:11px; color:var(--muted);">${esc(p.category || 'عام')}</div></td>
+        <td><strong>${esc(p.name)}</strong> ${catBadgeHtml(p.category)}</td>
         <td>${p.stock_qty} ${esc(p.unit)}</td>
         <td><strong style="color:var(--warning-text);">${fmt(p.frozen_capital)}</strong></td>
         <td>${p.last_sold_at ? fmtDate(p.last_sold_at) : '<span class="tag tag-err">لم تُبع أبداً</span>'}</td>
