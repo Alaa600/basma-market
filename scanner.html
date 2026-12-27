@@ -3,11 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0c1322" />
+  <meta name="theme-color" content="#07101e" />
   <meta name="referrer" content="no-referrer" />
   <title>ماسح بصمة ماركت — يعمل مع وبدون إنترنت</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script defer src="https://unpkg.com/html5-qrcode"></script>
@@ -75,6 +78,32 @@
     .lan-box.open { display: flex; }
     #lanAnswerQr { background: #ffffff; padding: 12px; border-radius: 14px; display: inline-block; margin: 4px auto; }
     .foot-note { text-align: center; font-size: 11.5px; color: var(--muted); padding: 2px 6px; }
+
+    :root {
+      --bg: #07101e;
+      --surface: rgba(14, 28, 50, 0.78);
+      --surface-2: rgba(18, 36, 64, 0.72);
+      --border: rgba(56, 189, 248, 0.22);
+      --text: #f3f7ff;
+      --muted: #9db4d0;
+      --primary: #0078d4;
+      --primary-2: #0067c0;
+    }
+    html, body, button, input, select {
+      font-family: 'Tajawal', 'Plus Jakarta Sans', system-ui, sans-serif !important;
+    }
+    body {
+      background:
+        radial-gradient(circle at 85% 10%, rgba(0, 120, 212, 0.28), transparent 42%),
+        radial-gradient(circle at 12% 88%, rgba(56, 189, 248, 0.22), transparent 44%),
+        linear-gradient(145deg, #07101e 0%, #0b111e 50%, #09172e 100%) !important;
+    }
+    .topbar, .camera-card, .panel {
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      box-shadow: 0 12px 30px rgba(2, 8, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
   </style>
 </head>
 <body>
@@ -126,10 +155,11 @@
 
       <div class="row-mode">
         <select id="scanMode" aria-label="وضع المسح">
-          <option value="sale">🛒 وضع البيع (مباشر)</option>
-          <option value="opening">🏪 إدخال بضاعة المحل الموجودة</option>
-          <option value="stock_in">📥 فاتورة شراء جديدة</option>
-          <option value="audit">📋 جرد دوري (عدّ البضاعة)</option>
+          <option value="auto" selected>✨ تلقائي عام (حسب الشاشة المفتوحة)</option>
+          <option value="sale">🛒 وضع البيع فقط (كاشير)</option>
+          <option value="audit">📋 وضع الجرد فقط (عدّ البضاعة)</option>
+          <option value="stock_in">📥 فاتورة شراء</option>
+          <option value="opening">🏪 بضاعة أول المدة</option>
         </select>
         <div class="stepper" aria-label="الكمية">
           <button type="button" id="qtyPlus" aria-label="زيادة">+</button>
@@ -686,7 +716,7 @@
         } else {
           setFeedback('⏳ بانتظار الربط — تم حفظ المسح مؤقتاً', 'warn');
         }
-        if (mode === 'sale') qtyInputEl.value = 1;
+        if (mode === 'sale' || mode === 'auto') qtyInputEl.value = 1;
       }
 
       async function canUseNativeDetector(wantQr = false) {

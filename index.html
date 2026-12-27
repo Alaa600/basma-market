@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BASMA MARKET — بصمة ماركت | منصة إدارة السوبرماركت والمحلات</title>
-  <meta name="theme-color" content="#0c1322" />
+  <meta name="theme-color" content="#07101e" />
   <meta name="referrer" content="no-referrer" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -12,7 +12,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800;900&family=Sora:wght@700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode"></script>
@@ -2049,6 +2049,253 @@
       color: var(--text);
     }
 
+
+    /* ========================================================================
+       v19 — الهوية البصرية الكريستالية المطابقة لمنصة بصمة HR (Windows 11 Fluent 2 Bloom)
+       الثيم الليلي: Midnight Azure | الثيم النهاري: Mist Sky
+       الخطوط: Tajawal للعربية + Plus Jakarta Sans للإنجليزية والأرقام
+       ======================================================================== */
+    :root, [data-theme="dark"] {
+      --bg: #07101e;
+      --bg-base: #07101e;
+      --bg-canvas: linear-gradient(145deg, #07101e 0%, #0b111e 48%, #09172e 100%);
+      --surface: rgba(14, 28, 50, 0.80);
+      --surface-2: rgba(18, 36, 64, 0.72);
+      --glass: rgba(14, 28, 50, 0.74);
+      --glass-strong: rgba(10, 21, 39, 0.88);
+      --input-bg: rgba(7, 16, 30, 0.76);
+      --table-head: rgba(8, 18, 34, 0.78);
+      --hover-row: rgba(56, 189, 248, 0.06);
+      --border: rgba(148, 197, 255, 0.14);
+      --border-strong: rgba(56, 189, 248, 0.26);
+      --specular-top: rgba(255, 255, 255, 0.10);
+      --text: #f3f7ff;
+      --muted: #9db4d0;
+      --primary: #0078d4;
+      --primary-hover: #0067c0;
+      --primary-soft: rgba(0, 120, 212, 0.18);
+      --blue-accent: #38bdf8;
+      --gold-crystal: #f59e0b;
+      --reveal-glow: rgba(56, 189, 248, 0.14);
+      --shadow: 0 12px 32px rgba(2, 8, 23, 0.44), inset 0 1px 0 var(--specular-top);
+      --shadow-card-hover: 0 16px 38px rgba(0, 120, 212, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      --radius: 16px;
+      --radius-sm: 11px;
+    }
+
+    [data-theme="light"] {
+      --bg: #eaf2fb;
+      --bg-base: #eaf2fb;
+      --bg-canvas: linear-gradient(145deg, #eaf2fb 0%, #f5f9ff 52%, #ffffff 100%);
+      --surface: rgba(255, 255, 255, 0.86);
+      --surface-2: rgba(234, 242, 251, 0.78);
+      --glass: rgba(255, 255, 255, 0.78);
+      --glass-strong: rgba(255, 255, 255, 0.92);
+      --input-bg: rgba(255, 255, 255, 0.94);
+      --table-head: rgba(234, 242, 251, 0.85);
+      --hover-row: rgba(0, 120, 212, 0.045);
+      --border: rgba(0, 120, 212, 0.14);
+      --border-strong: rgba(0, 120, 212, 0.28);
+      --specular-top: rgba(255, 255, 255, 0.96);
+      --text: #0b1a33;
+      --muted: #4b617d;
+      --primary: #0078d4;
+      --primary-hover: #005fb8;
+      --primary-soft: rgba(0, 120, 212, 0.11);
+      --blue-accent: #0ea5e9;
+      --gold-crystal: #d97706;
+      --reveal-glow: rgba(0, 120, 212, 0.11);
+      --shadow: 0 10px 28px rgba(15, 35, 70, 0.08), inset 0 1px 0 var(--specular-top);
+      --shadow-card-hover: 0 14px 32px rgba(0, 120, 212, 0.14), inset 0 1px 0 #ffffff;
+    }
+
+    * {
+      font-family: 'Tajawal', 'Plus Jakarta Sans', 'Segoe UI', Tahoma, sans-serif;
+    }
+
+    body {
+      background: var(--bg-canvas);
+      background-attachment: fixed;
+      position: relative;
+      z-index: 0;
+    }
+
+    /* خلفية Bloom البلورية المتحركة بتقنية Windows 11 Fluent 2 */
+    .fluent-bloom-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .bloom-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(88px);
+      opacity: 0.42;
+      will-change: transform;
+      animation: bloomFloat 18s ease-in-out infinite alternate;
+    }
+    .bloom-orb.b1 {
+      width: 520px; height: 520px;
+      top: -140px; right: -100px;
+      background: radial-gradient(circle, rgba(0, 120, 212, 0.52), rgba(56, 189, 248, 0.18) 55%, transparent 75%);
+    }
+    .bloom-orb.b2 {
+      width: 460px; height: 460px;
+      bottom: -140px; left: -90px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.44), rgba(14, 165, 233, 0.14) 55%, transparent 75%);
+      animation-delay: -6s;
+      animation-duration: 22s;
+    }
+    .bloom-orb.b3 {
+      width: 360px; height: 360px;
+      top: 38%; left: 36%;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.18), rgba(0, 120, 212, 0.12) 55%, transparent 75%);
+      animation-delay: -11s;
+      animation-duration: 26s;
+    }
+    [data-theme="light"] .bloom-orb { opacity: 0.34; }
+    [data-theme="light"] .bloom-orb.b1 {
+      background: radial-gradient(circle, rgba(0, 120, 212, 0.28), rgba(56, 189, 248, 0.14) 55%, transparent 75%);
+    }
+    [data-theme="light"] .bloom-orb.b2 {
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.28), rgba(186, 230, 253, 0.25) 55%, transparent 75%);
+    }
+    [data-theme="light"] .bloom-orb.b3 {
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.16), rgba(0, 120, 212, 0.08) 55%, transparent 75%);
+    }
+    @keyframes bloomFloat {
+      0%   { transform: translate3d(0, 0, 0) scale(1); }
+      50%  { transform: translate3d(28px, -22px, 0) scale(1.07); }
+      100% { transform: translate3d(-24px, 24px, 0) scale(0.96); }
+    }
+
+    /* أسطح Mica & Acrylic البلورية ثلاثية الأبعاد */
+    .sidebar, .topbar, .card, .portal-card, .kpi, .portal-subbar, .shift-banner,
+    .auth-card, .landing-panel, .auth-hero-masthead, .modal,
+    .cashier-topbar, .cashier-add-card, .cashier-items-card, .cashier-pay-card, .cashier-count-box,
+    .sa-exclusive-header, .sa-subtabs {
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      box-shadow: var(--shadow);
+    }
+
+    .portal-card:hover, .kpi:hover, .daily-quick-btn:hover {
+      box-shadow: var(--shadow-card-hover);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    /* مؤشر Fluent 2 العمودي المضيء لعناصر القائمة النشطة */
+    .nav-btn {
+      position: relative;
+      font-family: 'Tajawal', 'Plus Jakarta Sans', sans-serif;
+      font-weight: 700;
+    }
+    .nav-btn.active {
+      background: linear-gradient(135deg, rgba(0, 120, 212, 0.22), rgba(56, 189, 248, 0.12));
+      border-color: rgba(56, 189, 248, 0.36);
+      box-shadow: 0 4px 16px var(--reveal-glow);
+    }
+    .nav-btn.active::after {
+      content: '';
+      position: absolute;
+      right: 4px;
+      top: 10px;
+      bottom: 10px;
+      width: 3.5px;
+      border-radius: 99px;
+      background: linear-gradient(180deg, var(--blue-accent), var(--primary));
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+    }
+
+    /* توحيد الخط الإنجليزي والأرقام بـ Plus Jakarta Sans */
+    .kpi-value, .summary-line, .summary-total, .serial-pill, .ref-no-badge, .plan-price,
+    .cashier-total-amount, .cashier-count-val, input[type="number"], input[type="email"] {
+      font-family: 'Plus Jakarta Sans', 'Tajawal', sans-serif;
+    }
+
+    /* تحديث اسم BASMA MARKET ليستخدم Plus Jakarta Sans الاحترافي المطابق لهوية بصمة HR (كحلي + وميض ذهبي) */
+    .brand-en-gold {
+      font-family: 'Plus Jakarta Sans', 'Tajawal', sans-serif !important;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0078d4, #0067c0);
+      box-shadow: 0 6px 16px rgba(0, 120, 212, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #0b84e3, #0078d4);
+      box-shadow: 0 8px 22px rgba(0, 120, 212, 0.38);
+    }
+
+    /* ========================================================================
+       v19 — بطاقة الجرد السريع بالباركود (فتح حقل العدد الموجود فوراً)
+       ======================================================================== */
+    .audit-scan-banner {
+      background: linear-gradient(135deg, rgba(0, 120, 212, 0.16), rgba(56, 189, 248, 0.1));
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 14px;
+      padding: 13px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .audit-active-card {
+      background: var(--surface-2);
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      border-radius: 14px;
+      padding: 13px 14px;
+      margin-bottom: 12px;
+      transition: 0.2s ease;
+    }
+    .audit-active-card.flash-ready {
+      border-color: var(--success);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+    }
+    .audit-qty-hero {
+      font-size: 24px !important;
+      font-weight: 800 !important;
+      text-align: center !important;
+      border: 2px solid var(--blue-accent) !important;
+      min-height: 52px !important;
+    }
+    .audit-qty-hero:focus {
+      border-color: var(--success) !important;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.22) !important;
+    }
+
+
+    /* ========================================================================
+       v20 — دليل الحسابات + رابط المسح العام + منطقة تصفير الحساب الآمنة
+       ======================================================================== */
+    .accounts-quick-form {
+      background: var(--surface-2);
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      border-radius: 16px;
+      padding: 15px 16px;
+      margin-bottom: 16px;
+    }
+    .danger-zone-card {
+      border: 1.5px solid rgba(239, 68, 68, 0.55) !important;
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.10), var(--glass)) !important;
+    }
+    .universal-scanner-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 99px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: var(--success-text);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
   </style>
 </head>
 <body>
@@ -2073,6 +2320,11 @@
 </svg>
 
 
+<div class="fluent-bloom-bg" aria-hidden="true">
+  <div class="bloom-orb b1"></div>
+  <div class="bloom-orb b2"></div>
+  <div class="bloom-orb b3"></div>
+</div>
 <div id="offlineBanner" style="background:#b45309;">📡 الوضع الأوفلاين نشط — يمكنك مواصلة البيع وقبض دفعات الزبائن بأمان، وسيُحفظ كل شيء محلياً ويُزامن تلقائياً فور عودة الإنترنت.</div>
 
 <!-- ================= 0. شاشة الترحيب وتسجيل المحلات والباقات (بصمة ماركت) ================= -->
@@ -2300,7 +2552,7 @@
       <span id="lowStockBadge" class="nav-badge" style="display:none">0</span>
     </button>
     <button class="nav-btn owner-only" data-portal="products" onclick="openPortal('products')"><span>🏷️ المواد والأسعار</span></button>
-    <button class="nav-btn" data-portal="parties" onclick="openPortal('parties')"><span>👥 الزبائن والموردين</span></button>
+    <button class="nav-btn" data-portal="parties" onclick="openPortal('parties')"><span>👥 الزبائن والحسابات</span></button>
     <button class="nav-btn owner-only" data-portal="reports" onclick="openPortal('reports')"><span>📊 الأرباح والبيانات</span></button>
     <button class="nav-btn" data-portal="settings" onclick="openPortal('settings')"><span>⚙️ الإعدادات والأمان</span></button>
 
@@ -2475,6 +2727,7 @@
             </div>
           </div>
           <div class="portal-actions">
+            <button type="button" class="btn btn-success owner-only span-2" onclick="navigateTo('accounts')">📒 دليل الحسابات وإنشاء حساب (المصروفات / الزبون النقدي)</button>
             <button type="button" class="btn btn-primary" onclick="navigateTo('customers')">👤 الزبائن وكشوف الحساب</button>
             <button type="button" class="btn owner-only" onclick="navigateTo('suppliers')">🚚 التجار والموردون</button>
             <button type="button" class="btn owner-only" onclick="navigateTo('opening-balances')">📘 الديون القديمة</button>
@@ -2731,6 +2984,10 @@
 
             <!-- 1) حاسبة الترجيع البسيطة (للنقدي فقط) -->
             <div id="posCashTenderBox" class="cash-tender-box">
+              <div style="font-size:12px; color:var(--success-text); font-weight:700; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span>🔗 مربوط تلقائياً: <strong>حساب الزبون النقدي (1101)</strong></span>
+                <span class="tag tag-ok">الصندوق الرئيسي (1001)</span>
+              </div>
               <div>
                 <label>💵 المبلغ المستلم من الزبون (اختياري لحساب الترجيع)</label>
                 <input id="posTenderedInput" type="number" inputmode="decimal" min="0" step="any" placeholder="اكتب المبلغ الذي دفعه الزبون..." oninput="renderCart()" style="font-size:18px; font-weight:800; text-align:center;" />
@@ -2977,7 +3234,8 @@
           </div>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
-          <input id="warehouseSearch" type="text" placeholder="ابحث بالرقم التسلسلي أو الاسم أو الباركود..." oninput="renderWarehouse()" style="flex:1; min-width:220px;" />
+          <input id="warehouseSearch" type="text" placeholder="ابحث أو امسح باركود المادة واضغط Enter لجردها وإدخال العدد..." oninput="renderWarehouse()" onkeydown="handleWarehouseSearchKey(event)" style="flex:1; min-width:220px;" />
+          <button type="button" class="btn btn-sm btn-primary" onclick="openLocalCameraModal()" title="مسح باركود لجرد مادة فوراً">📷 جرد بالباركود</button>
           <select id="warehouseCatFilter" onchange="renderWarehouse()" style="max-width:220px;">
             <option value="all">جميع التصنيفات</option>
             <option value="خضار وفواكه">خضار وفواكه</option>
@@ -3454,32 +3712,65 @@
       </div>
     </section>
 
-    <!-- 5. الجرد والنقص والزيادة (للمدير فقط) -->
+    <!-- 5. الجرد والنقص والزيادة السريع بالباركود (للمدير فقط) -->
     <section id="tab-audit" class="tab-section">
       <div class="grid-2">
         <div class="card">
-          <div class="card-title"><span>تسجيل محضر جرد (نقص / زيادة / تالف)</span></div>
-          <div class="form-grid">
-            <div class="full">
-              <label>اختر المادة (أو امسحها بالهاتف على وضع الجرد)</label>
-              <select id="auditProductSelect" onchange="onAuditProductChange()"></select>
-            </div>
-            <div><label>الرصيد الدفتري</label><input id="auditSystemQty" type="number" readonly /></div>
-            <div><label>الرصيد الفعلي (المعدود)</label><input id="auditActualQty" type="number" step="0.001" oninput="calcAuditDiff()" /></div>
-            <div><label>الفرق</label><input id="auditDiffPreview" type="text" readonly /></div>
-            <div><label>الأثر المالي (بالتكلفة)</label><input id="auditValuePreview" type="text" readonly /></div>
-            <div class="full">
-              <label>السبب (إلزامي)</label>
-              <select id="auditReasonSelect">
-                <option value="فرق جرد">فرق جرد (نقص أو زيادة بالعد)</option>
-                <option value="تالف">بضاعة تالفة</option>
-                <option value="منتهي الصلاحية">منتهي الصلاحية</option>
-                <option value="مسحوبات شخصية">مسحوبات شخصية لصاحب المحل</option>
-              </select>
+          <div class="card-title">
+            <span>📋 الجرد السريع بالباركود (امسح ← أدخل العدد ← Enter)</span>
+            <span id="auditScanStatusTag" class="tag tag-ok">جاهز لمسح الباركود</span>
+          </div>
+
+          <!-- خانة المسح الفوري في الجرد -->
+          <div class="audit-scan-banner">
+            <label style="margin:0; color:var(--text); font-size:13.5px;">📷 امسح باركود المادة (بالهاتف أو قارئ USB أو الكاميرا) ليفتح حقل إدخال العدد فوراً:</label>
+            <div style="display:flex; gap:7px;">
+              <input id="auditBarcodeInput" type="text" placeholder="امسح الباركود هنا أو اكتب اسم المادة ثم Enter..." autocomplete="off" style="flex:1; font-weight:700;" onkeydown="handleAuditBarcodeKey(event)" />
+              <button type="button" class="btn btn-sm btn-primary" onclick="openLocalCameraModal()" title="مسح بكاميرا الجهاز">📷</button>
+              <button type="button" class="btn btn-sm" onclick="openQRModal()" title="ربط كاميرا الهاتف">📱</button>
+              <button type="button" class="btn btn-sm btn-success" onclick="lookupAuditBarcode()">فتح</button>
             </div>
           </div>
-          <button id="auditSaveBtn" class="btn btn-warning" style="width:100%; margin-top:14px;" onclick="saveStockAdjustment()">
-            اعتماد التسوية وتحديث المستودع
+
+          <!-- بطاقة المادة المفتوحة حالياً لإدخال العدد الفعلي -->
+          <div id="auditActiveCard" class="audit-active-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              <div>
+                <div id="auditActiveName" style="font-size:16.5px; font-weight:800; color:var(--text);">اختر مادة أو امسح باركودها بالأعلى</div>
+                <div id="auditActiveMeta" style="font-size:12.5px; color:var(--muted);">الباركود: — • الوحدة: —</div>
+              </div>
+              <span id="auditSystemPill" class="serial-pill" style="font-size:13.5px;">الدفتري: 0</span>
+            </div>
+
+            <div class="form-grid">
+              <div class="full">
+                <label>أو اختر المادة يدوياً من القائمة</label>
+                <select id="auditProductSelect" onchange="onAuditProductChange(true)"></select>
+              </div>
+              <div>
+                <label>الرصيد الدفتري (المسجّل بالنظام)</label>
+                <input id="auditSystemQty" type="number" readonly style="font-size:18px; font-weight:800; text-align:center;" />
+              </div>
+              <div>
+                <label style="color:var(--blue-accent);">✏️ أدخل العدد الموجود فعلياً الآن (Enter للحفظ)</label>
+                <input id="auditActualQty" type="number" inputmode="decimal" step="any" min="0" class="audit-qty-hero" placeholder="أدخل العدد الموجود..." oninput="calcAuditDiff()" onkeydown="if(event.key==='Enter'){event.preventDefault(); saveStockAdjustment();}" />
+              </div>
+              <div><label>الفرق (نقص / زيادة)</label><input id="auditDiffPreview" type="text" readonly style="font-weight:800;" /></div>
+              <div><label>الأثر المالي (بالتكلفة)</label><input id="auditValuePreview" type="text" readonly style="font-weight:800;" /></div>
+              <div class="full">
+                <label>السبب (عند وجود فرق)</label>
+                <select id="auditReasonSelect">
+                  <option value="فرق جرد">فرق جرد (نقص أو زيادة بالعد)</option>
+                  <option value="تالف">بضاعة تالفة</option>
+                  <option value="منتهي الصلاحية">منتهي الصلاحية</option>
+                  <option value="مسحوبات شخصية">مسحوبات شخصية لصاحب المحل</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <button id="auditSaveBtn" class="btn btn-success" style="width:100%; min-height:48px; font-size:16px;" onclick="saveStockAdjustment()">
+            ✅ حفظ العدد وتحديث المستودع (Enter)
           </button>
         </div>
 
@@ -3488,7 +3779,7 @@
             <span>سجل النقص والزيادة</span>
             <span id="auditNetImpact" class="tag tag-warn">صافي الأثر: 0</span>
           </div>
-          <div class="table-wrap" style="max-height:380px; overflow-y:auto;">
+          <div class="table-wrap" style="max-height:460px; overflow-y:auto;">
             <table>
               <thead><tr><th>التاريخ</th><th>المادة</th><th>دفتري</th><th>فعلي</th><th>الفرق</th><th>القيمة</th><th>السبب</th></tr></thead>
               <tbody id="auditHistoryBody"></tbody>
@@ -3530,6 +3821,109 @@
           <table>
             <thead><tr><th># تسلسلي</th><th>المورد</th><th>الشركة</th><th>الهاتف</th><th>المستحق له (عليّ)</th><th>إجراءات</th></tr></thead>
             <tbody id="suppliersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- 7.5 دليل الحسابات وإنشاء حساب جديد (المصروفات، الزبون النقدي، الصندوق، شام كاش... — للمدير فقط) -->
+    <section id="tab-accounts" class="tab-section">
+      <div class="grid-4">
+        <div class="kpi green">
+          <div class="kpi-label">الصندوق الرئيسي (1001 — كاش)</div>
+          <div class="kpi-value" id="accKpiCashBox">0</div>
+          <div class="kpi-sub">مربوط تلقائياً بالبيع والقبض والمصاريف النقدية</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">حساب شام كاش والتحويلات (1002)</div>
+          <div class="kpi-value" id="accKpiWallet">0</div>
+          <div class="kpi-sub">مربوط تلقائياً بكل دفعات شام كاش والتحويل</div>
+        </div>
+        <div class="kpi purple">
+          <div class="kpi-label">حساب الزبون النقدي العام (1101)</div>
+          <div class="kpi-value" id="accKpiCashCustomer">0</div>
+          <div class="kpi-sub" id="accKpiCashCustSub">صافي مبيعات الزبون النقدي المباشر</div>
+        </div>
+        <div class="kpi red">
+          <div class="kpi-label">إجمالي حسابات المصروفات (51xx)</div>
+          <div class="kpi-value" id="accKpiExpenses">0</div>
+          <div class="kpi-sub" id="accKpiExpCountSub">مجموع جميع حسابات المصاريف</div>
+        </div>
+      </div>
+
+      <!-- مربع إنشاء حساب جديد (مباشر وسريع) -->
+      <div class="card">
+        <div class="card-title">
+          <span>➕ مربع إنشاء حساب جديد (مصروفات، زبون نقدي، صندوق، محفظة، مسحوبات...)</span>
+          <span class="tag tag-ok">يُربط تلقائياً بالكشوفات والمصاريف والترحيل</span>
+        </div>
+        <form id="quickCreateAccountForm" class="accounts-quick-form" onsubmit="handleQuickCreateAccount(event)">
+          <div class="form-grid" style="margin-bottom:12px;">
+            <div>
+              <label>اسم الحساب الجديد</label>
+              <input id="accNewName" type="text" required placeholder="مثال: مصروفات ضيافة / مصروفات أكياس / صندوق احتياطي..." />
+            </div>
+            <div>
+              <label>نوع الحساب (لتحديد طريقة الربط تلقائياً)</label>
+              <select id="accNewType">
+                <option value="expense">💸 حساب مصروفات (يظهر تلقائياً في شاشة المصاريف)</option>
+                <option value="cash_box">💵 صندوق نقدي إضافي</option>
+                <option value="wallet">📱 محفظة / حساب تحويلات إضافي</option>
+                <option value="cash_customer">🛒 حساب زبون نقدي خاص</option>
+                <option value="equity">👤 مسحوبات شخصية / رأس مال</option>
+                <option value="revenue">💰 إيرادات أخرى</option>
+                <option value="other">📘 حساب عام آخر</option>
+              </select>
+            </div>
+            <div>
+              <label>رقم الحساب (اختياري — يُولّد تلقائياً إذا تركته فارغاً)</label>
+              <input id="accNewCode" type="text" placeholder="تلقائي (مثل 5106)" style="direction:ltr;" />
+            </div>
+            <div>
+              <label>الرصيد الافتتاحي (اختياري)</label>
+              <input id="accNewOpening" type="number" inputmode="decimal" step="any" placeholder="0" />
+            </div>
+            <div class="full">
+              <label>وصف / ملاحظة الحساب</label>
+              <input id="accNewNotes" type="text" placeholder="مثال: مصاريف يومية مخصّصة لـ..." />
+            </div>
+          </div>
+          <button id="accCreateBtn" type="submit" class="btn btn-success" style="padding:10px 22px; font-size:15px;">
+            ✅ إنشاء وربط الحساب الآن
+          </button>
+        </form>
+
+        <!-- جدول جميع الحسابات المربوطة -->
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+          <input id="accountsSearchInput" type="text" placeholder="ابحث باسم الحساب أو رقمه..." oninput="renderAccountsTab()" style="flex:1; min-width:210px;" />
+          <select id="accountsTypeFilter" onchange="renderAccountsTab()" style="max-width:220px;">
+            <option value="all">جميع الحسابات</option>
+            <option value="expense">💸 حسابات المصروفات</option>
+            <option value="cash_box">💵 الصناديق النقدية</option>
+            <option value="wallet">📱 شام كاش والمحافظ</option>
+            <option value="cash_customer">🛒 حسابات الزبون النقدي</option>
+            <option value="revenue">💰 حسابات المبيعات والإيرادات</option>
+            <option value="purchase">📥 حسابات المشتريات</option>
+            <option value="equity">👤 المسحوبات ورأس المال</option>
+          </select>
+          <button type="button" class="btn btn-sm btn-warning" onclick="openExpenseModal()">💸 + تسجيل مصروف على حساب</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>رقم الحساب</th>
+                <th>اسم الحساب والوصف</th>
+                <th>النوع</th>
+                <th>الحالة</th>
+                <th>عدد الحركات</th>
+                <th>الرصيد الحالي</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="accountsTableBody"></tbody>
           </table>
         </div>
       </div>
@@ -3698,6 +4092,41 @@
               <span>🔒 <strong>حماية الجلسة:</strong> إغلاق المتصفح يسجّل خروجاً تلقائياً ولا تُخزّن كلمات مرور أو أسعار على القرص.</span>
             </div>
           </div>
+        </div>
+      </div>
+
+
+      <!-- بطاقة رابط مسح الباركود العام الدائم + زر تصفير الحساب (للمدير فقط وبتأكيد كلمة سر المدير) -->
+      <div class="grid-2 owner-only" style="display:grid;">
+        <div class="card">
+          <div class="card-title">
+            <span>📡 رابط مسح الباركود العام الدائم لمحلك</span>
+            <span class="tag tag-ok">تلقائي لكل الشاشات</span>
+          </div>
+          <p style="color:var(--muted); margin-top:0; font-size:13px; line-height:1.65;">
+            هذا هو الرابط العام الدائم لمحلك — افتحه على هاتفك وثبّته على الشاشة الرئيسية. أي شاشة تفتحها على اللابتوب فيها إدخال مادة (<strong>كاشير، جرد، مستودع، فاتورة شراء، إضافة مادة، أول المدة</strong>) ستستقبل الباركود تلقائياً بدون تغيير أي إعداد!
+          </p>
+          <div style="display:flex; gap:6px; margin-bottom:10px;">
+            <input id="universalScannerUrlSettings" type="text" readonly style="direction:ltr; text-align:left; font-weight:700;" />
+            <button type="button" class="btn btn-sm btn-primary" onclick="copyUniversalScannerUrl()">📋 نسخ</button>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-success" onclick="openQRModal()">📷 عرض رمز QR للرابط العام</button>
+            <button type="button" class="btn btn-sm btn-warning" onclick="rotateScannerToken()">🔄 تجديد الرابط العام (فصل الأجهزة القديمة)</button>
+          </div>
+        </div>
+
+        <div class="card danger-zone-card">
+          <div class="card-title">
+            <span style="color:var(--danger-text);">⚠️ تصفير حساب المحل بالكامل (البدء من الصفر)</span>
+            <span class="tag tag-err">للمدير فقط • بكلمة السر</span>
+          </div>
+          <p style="color:var(--muted); margin-top:0; font-size:13px; line-height:1.65;">
+            يُعيد هذا الخيار حساب محلك <strong>فارغاً تماماً وجاهزاً للبدء من الصفر</strong>: يحذف جميع المواد والفواتير والزبائن والموردين والمدفوعات وإغلاقات الأيام وسجل الجرد ويصفّر أرصدة الصندوق والحسابات، مع <strong>الإبقاء على اشتراكك وحساب دخولك وكلمة مرور المدير والحسابات الأساسية المربوطة</strong>.
+          </p>
+          <button type="button" class="btn btn-danger" style="width:100%; min-height:46px; font-size:15px;" onclick="openResetStoreModal()">
+            🧹 تصفير الحساب بالكامل (تأكيد بكلمة سر المدير)
+          </button>
         </div>
       </div>
 
@@ -4063,10 +4492,13 @@
       </div>
     </div>
 
-    <!-- الوضع 1: ربط سريع مع ترقية تلقائية للواي فاي المحلي -->
+    <!-- الوضع 1: الرابط العام الدائم للماسح (يعمل تلقائياً في الكاشير والجرد والمستودع والشراء وإضافة مادة!) -->
     <div id="qrCloudPanel">
-      <p style="color:var(--muted); margin:6px 0 8px; font-size:13px;">
-        امسح الرمز بهاتفك — يبدأ الربط فوراً ويترقّى تلقائياً إلى <strong>الشبكة المحلية المباشرة</strong> حتى لو انقطع الإنترنت لاحقاً!
+      <div style="margin-bottom:8px;">
+        <span class="universal-scanner-pill">✨ رابط مسح باركود عام ودائم لمحلك — يعمل على كل الشاشات تلقائياً</span>
+      </div>
+      <p style="color:var(--muted); margin:4px 0 8px; font-size:13px; line-height:1.6;">
+        احفظ هذا الرابط على هاتفك مرة واحدة: إذا فتحت <strong>الكاشير</strong> يضيف للفاتورة، وإذا فتحت <strong>الجرد أو المستودع</strong> يفتح حقل العدد، وإذا فتحت <strong>الشراء أو إضافة مادة</strong> يعبّئ الباركود فوراً!
       </p>
       <div id="qrContainer"></div>
       <div style="margin:10px 0;"><input id="scannerUrlField" type="text" readonly style="text-align:center; direction:ltr;" /></div>
@@ -4328,15 +4760,41 @@
   </div>
 </div>
 
-<!-- 8. تسجيل مصروف -->
+<!-- 8. تسجيل مصروف / حركة مرتبطة بدليل الحسابات -->
 <div id="expenseModal" class="modal-backdrop">
   <div class="modal">
-    <div class="modal-header"><h3>تسجيل مصروف من الصندوق</h3><button class="btn btn-sm" onclick="closeModal('expenseModal')">إغلاق</button></div>
-    <div class="form-grid">
-      <div><label>المبلغ</label><input id="expAmount" type="number" min="1" /></div>
-      <div><label>البيان</label><input id="expNote" type="text" placeholder="كهرباء / إيجار / يومية..." /></div>
+    <div class="modal-header">
+      <h3>💸 تسجيل مصروف / حركة على حساب</h3>
+      <button class="btn btn-sm" onclick="closeModal('expenseModal')">إغلاق</button>
     </div>
-    <button id="submitExpBtn" class="btn btn-warning" style="width:100%; margin-top:16px;" onclick="submitExpense()">تسجيل المصروف</button>
+    <div class="form-grid">
+      <div class="full">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+          <label style="margin:0;">اختر حساب المصروف / الحساب المستهدف</label>
+          <button type="button" class="btn btn-sm" style="min-height:26px; padding:2px 8px; font-size:11.5px;" onclick="closeModal('expenseModal'); navigateTo('accounts'); setTimeout(()=>document.getElementById('accNewName')?.focus(), 80);">+ إنشاء حساب جديد</button>
+        </div>
+        <select id="expAccountSelect"></select>
+      </div>
+      <div>
+        <label>وسيلة الدفع (من أين يخرج المبلغ؟)</label>
+        <select id="expMethodSelect">
+          <option value="نقدي">💵 الصندوق الرئيسي (كاش)</option>
+          <option value="شام كاش">📱 حساب شام كاش</option>
+          <option value="تحويل">🏦 تحويل مالي</option>
+        </select>
+      </div>
+      <div>
+        <label>المبلغ</label>
+        <input id="expAmount" type="number" inputmode="decimal" min="0.01" step="any" placeholder="اكتب المبلغ..." />
+      </div>
+      <div class="full">
+        <label>البيان والتفاصيل</label>
+        <input id="expNote" type="text" placeholder="مثال: فاتورة كهرباء شهر 12 / يومية عامل / مسحوبات..." />
+      </div>
+    </div>
+    <button id="submitExpBtn" class="btn btn-warning" style="width:100%; margin-top:16px; min-height:46px; font-size:15px;" onclick="submitExpense()">
+      ✅ تسجيل وترحيل على الحساب والصندوق
+    </button>
   </div>
 </div>
 
@@ -4897,6 +5355,101 @@
   </div>
 </div>
 
+
+<!-- 26. نافذة جرد المادة السريع بالباركود (تفتح فوراً عند مسح باركود في المستودع لإدخال العدد الموجود) -->
+<div id="quickAuditModal" class="modal-backdrop">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-header">
+      <h3>📋 جرد سريع — إدخال العدد الموجود</h3>
+      <button class="btn btn-sm" onclick="closeModal('quickAuditModal')">إغلاق</button>
+    </div>
+    <input type="hidden" id="qaProductId" />
+    <div id="qaProductBanner" class="customer-banner" style="margin-top:0; margin-bottom:14px;"></div>
+    <div class="form-grid">
+      <div>
+        <label>الرصيد الدفتري بالنظام</label>
+        <input id="qaSystemQty" type="number" readonly style="font-size:18px; font-weight:800; text-align:center;" />
+      </div>
+      <div>
+        <label style="color:var(--blue-accent);">✏️ العدد الموجود عندي الآن</label>
+        <input id="qaActualQty" type="number" inputmode="decimal" step="any" min="0" class="audit-qty-hero" placeholder="أدخل العدد..." oninput="calcQuickAuditDiff()" onkeydown="if(event.key==='Enter'){event.preventDefault(); saveQuickAuditModal();}" />
+      </div>
+      <div><label>الفرق</label><input id="qaDiffPreview" type="text" readonly style="font-weight:800;" /></div>
+      <div><label>الأثر المالي</label><input id="qaValPreview" type="text" readonly style="font-weight:800;" /></div>
+      <div class="full">
+        <label>السبب (عند وجود فرق)</label>
+        <select id="qaReasonSelect">
+          <option value="فرق جرد">فرق جرد (نقص أو زيادة بالعد)</option>
+          <option value="تالف">بضاعة تالفة</option>
+          <option value="منتهي الصلاحية">منتهي الصلاحية</option>
+          <option value="مسحوبات شخصية">مسحوبات شخصية</option>
+        </select>
+      </div>
+    </div>
+    <button id="qaSaveBtn" type="button" class="btn btn-success" style="width:100%; min-height:48px; font-size:16px; margin-top:14px;" onclick="saveQuickAuditModal()">
+      ✅ حفظ العدد وتحديث المستودع (Enter)
+    </button>
+  </div>
+</div>
+
+
+<!-- 27. نافذة كشف حساب تفصيلي لأي حساب من دليل الحسابات (الصندوق / الزبون النقدي / المصروفات...) -->
+<div id="accountLedgerModal" class="modal-backdrop">
+  <div class="modal wide">
+    <div class="modal-header">
+      <h3 id="accLedgerTitle">📘 كشف حساب تفصيلي</h3>
+      <button class="btn btn-sm" onclick="closeModal('accountLedgerModal')">إغلاق</button>
+    </div>
+    <div id="accLedgerMeta" class="customer-banner" style="margin-top:0; margin-bottom:12px;"></div>
+    <div class="table-wrap" style="max-height:360px; overflow-y:auto;">
+      <table>
+        <thead>
+          <tr><th>التاريخ والوقت</th><th>البيان</th><th>الوسيلة</th><th>داخل (+)</th><th>خارج (−)</th><th>الرصيد التراكمي</th></tr>
+        </thead>
+        <tbody id="accLedgerBody"></tbody>
+      </table>
+    </div>
+    <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-primary" onclick="printAccountLedgerPDF()">🖨️ طباعة كشف الحساب (PDF)</button>
+      <button type="button" class="btn" onclick="closeModal('accountLedgerModal')">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<!-- 28. نافذة تأكيد تصفير الحساب بالكامل (حصراً للمدير + كلمة سر المدير + كلمة التأكيد) -->
+<div id="resetStoreModal" class="modal-backdrop">
+  <div class="modal" style="max-width:490px; border:2px solid rgba(239, 68, 68, 0.7);">
+    <div class="modal-header">
+      <h3 style="color:var(--danger-text);">⚠️ تأكيد تصفير حساب المحل بالكامل</h3>
+      <button class="btn btn-sm" onclick="closeModal('resetStoreModal')">إغلاق</button>
+    </div>
+    <div class="customer-banner danger" style="margin-top:0; margin-bottom:14px; line-height:1.7;">
+      <span>
+        <strong>تنبيه نهائي لا يمكن التراجع عنه:</strong><br/>
+        سيتم حذف جميع المواد والفواتير والزبائن والموردين والمدفوعات وإغلاقات الصندوق والجرد ليعود حساب محلك <strong>فارغاً تماماً (0)</strong> وجاهزاً للبدء من الصفر.<br/>
+        <small>يبقى اشتراكك وحساب دخولك وكلمة سر المدير والحسابات الأساسية المربوطة كما هي.</small>
+      </span>
+    </div>
+    <div class="form-grid">
+      <div class="full">
+        <label id="resetMgrPassLabel">🔐 أدخل كلمة سر المدير للتأكيد</label>
+        <input id="resetMgrPassInput" type="password" placeholder="كلمة سر المدير..." autocomplete="current-password" style="text-align:center; font-size:17px;" />
+      </div>
+      <div class="full">
+        <label>✍️ اكتب كلمة <strong style="color:var(--danger-text);">تصفير</strong> باللغة العربية للتأكيد النهائي</label>
+        <input id="resetConfirmWordInput" type="text" placeholder="اكتب: تصفير" style="text-align:center; font-size:17px; font-weight:800;" />
+      </div>
+    </div>
+    <div id="resetStoreErr" style="display:none; color:var(--danger-text); font-weight:700; font-size:13px; margin-top:10px; text-align:center;"></div>
+    <div style="display:flex; gap:8px; margin-top:16px;">
+      <button id="confirmResetStoreBtn" type="button" class="btn btn-danger" style="flex:1; min-height:46px; font-size:15.5px;" onclick="executeResetStoreAccount()">
+        🧹 تنفيذ تصفير الحساب الآن
+      </button>
+      <button type="button" class="btn" onclick="closeModal('resetStoreModal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
 <div id="printArea"></div>
 <div id="toastBox"></div>
 
@@ -4928,7 +5481,7 @@
       btn.textContent = t === 'light' ? '🌙 ليلي هادئ' : '☀️ نهاري مريح';
     });
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', t === 'light' ? '#f3f6fb' : '#0c1322');
+    if (metaTheme) metaTheme.setAttribute('content', t === 'light' ? '#eaf2fb' : '#07101e');
   }
   function toggleTheme() {
     const curr = document.documentElement.getAttribute('data-theme') || 'dark';
@@ -5000,6 +5553,8 @@
     products: [],
     customers: [],
     suppliers: [],
+    accounts: [],
+    currentAccountLedger: null,
     invoices: [],
     adjustments: [],
     openingBatches: [],
@@ -5146,14 +5701,16 @@
       ]
     },
     parties: {
-      title: '👥 بوابة الزبائن والموردين',
+      title: '👥 بوابة الزبائن والحسابات',
       defaultTab: 'customers',
       tabs: [
+        { id: 'accounts', label: '📒 دليل الحسابات وإنشاء حساب', ownerOnly: true },
         { id: 'customers', label: '👤 الزبائن وكشوف الحساب' },
         { id: 'suppliers', label: '🚚 الموردون والتجار', ownerOnly: true },
         { id: 'opening-balances', label: '📘 الديون القديمة (قبل البرنامج)', ownerOnly: true }
       ],
       actions: [
+        { label: '➕ حساب جديد', cls: 'btn-success owner-only', onClick: "navigateTo('accounts'); setTimeout(()=>document.getElementById('accNewName')?.focus(), 80)" },
         { label: '➕ زبون جديد', cls: 'btn-primary', onClick: 'openCustomerModal()' },
         { label: '➕ مورد جديد', cls: 'owner-only', onClick: 'openSupplierModal()' }
       ]
@@ -5201,6 +5758,7 @@
     products: 'products',
     customers: 'parties',
     suppliers: 'parties',
+    accounts: 'parties',
     'opening-balances': 'parties',
     owner: 'reports',
     profits: 'reports',
@@ -5347,7 +5905,7 @@
         tabId = 'pos';
       }
     }
-    const ownerTabs = new Set(['warehouse', 'audit', 'opening', 'products', 'suppliers', 'opening-balances', 'owner', 'profits', 'analytics']);
+    const ownerTabs = new Set(['warehouse', 'audit', 'opening', 'products', 'suppliers', 'accounts', 'opening-balances', 'owner', 'profits', 'analytics']);
     if (ownerTabs.has(tabId) && !state.isOwner) {
       tabId = 'pos';
     }
@@ -5376,6 +5934,8 @@
     if (tabId === 'profits' && state.isOwner) ensureProfitReportLoaded();
     if (tabId === 'analytics' && state.isOwner) loadAnalyticsDashboard();
     if (tabId === 'products' && state.isOwner) renderProductsPortal();
+    if (tabId === 'accounts' && state.isOwner) renderAccountsTab();
+    if (tabId === 'audit' && state.isOwner) setTimeout(() => document.getElementById('auditBarcodeInput')?.focus(), 70);
     if (tabId === 'superadmin' && state.isSuperAdmin) loadSuperAdminDashboard();
   }
 
@@ -5540,6 +6100,10 @@
       SHOP_ADDRESS = state.store.address || '';
       CURRENCY = state.store.currency || 'ل.س جديدة';
       document.getElementById('shopNameTitle').textContent = SHOP_NAME;
+      if (state.store.scanner_token && state.store.scanner_token.length >= 12) {
+        scannerRoomToken = state.store.scanner_token;
+        try { localStorage.setItem('basma_scanner_room_v17', scannerRoomToken); } catch (_) {}
+      }
     }
 
     document.body.classList.toggle('role-owner', state.isOwner);
@@ -5608,11 +6172,12 @@
         sb.from('v_supplier_balances').select('*').order('amount_owed', { ascending: false }),
         sb.rpc('rpc_owner_summary'),
         sb.from('stock_adjustments').select('*, products(name)').order('created_at', { ascending: false }).limit(80),
-        sb.from('opening_batches').select('*').order('created_at', { ascending: false }).limit(50)
+        sb.from('opening_batches').select('*').order('created_at', { ascending: false }).limit(50),
+        sb.rpc('rpc_list_accounts').then(r => r).catch(() => ({ data: null, error: null }))
       ] : [];
 
       const results = await withTimeout(Promise.all([...commonCalls, ...ownerCalls]), 8000, 'timeout_network');
-      const [prodRes, custRes, invRes, shiftRes, suppRes, sumRes, adjRes, openRes] = results;
+      const [prodRes, custRes, invRes, shiftRes, suppRes, sumRes, adjRes, openRes, accRes] = results;
 
       if (prodRes.error) throw prodRes.error;
       if (custRes.error) throw custRes.error;
@@ -5630,6 +6195,7 @@
         state.summary = sumRes.data || state.summary;
         state.adjustments = (adjRes.data || []).map(a => ({ ...a, product_name: a.products?.name || 'مادة' }));
         state.openingBatches = openRes?.data || [];
+        if (accRes && !accRes.error && Array.isArray(accRes.data)) state.accounts = accRes.data;
       }
 
       await saveOfflineSnapshot();
@@ -5666,6 +6232,8 @@
       renderOpeningBalancesTab();
       renderAuditTab();
       renderSuppliers();
+      renderAccountsTab();
+      syncUniversalScannerUrlField();
     }
   }
 
@@ -5890,86 +6458,115 @@
   }
 
   async function handleIncomingScannerBarcode(payload) {
-    const { scan_id, barcode, qty = 1, mode = 'sale', fromLocalCam = false } = payload || {};
+    const { scan_id, barcode, qty = 1, mode = 'auto', fromLocalCam = false } = payload || {};
+    const cleanCode = String(barcode || '').trim();
+    if (!cleanCode) return;
+
     // إذا كانت الصفحة في الخلفية ننتظر 140ms لإعطاء التبويب النشط (مثل الكاشير) الأولوية
     if (!fromLocalCam && document.hidden) {
       await new Promise(r => setTimeout(r, 140));
     }
     if (!claimGlobalScanId(scan_id)) return;
 
-    // إذا كانت نافذة إضافة/تعديل مادة مفتوحة: نعبّئ خانة الباركود مباشرة!
-    if (document.getElementById('productModal')?.classList.contains('open')) {
+    const product = state.products.find(p => p.barcode === cleanCode);
+    const isProdModalOpen = document.getElementById('productModal')?.classList.contains('open');
+    const isPurchModalOpen = document.getElementById('purchaseModal')?.classList.contains('open');
+    const isQuickAuditOpen = document.getElementById('quickAuditModal')?.classList.contains('open');
+    const activeEl = document.activeElement;
+    const focusedId = activeEl && activeEl.id ? activeEl.id : '';
+
+    // 1) إذا كانت نافذة إضافة/تعديل مادة مفتوحة أو مؤشر الكتابة داخل خانة باركود المادة: نعبّئ الباركود مباشرة!
+    if (isProdModalOpen || focusedId === 'prodBarcode') {
       const bcField = document.getElementById('prodBarcode');
       if (bcField) {
-        bcField.value = barcode;
+        bcField.value = cleanCode;
         document.getElementById('prodName')?.focus();
       }
-      toast(`✅ تم إدخال الباركود: ${barcode}`);
-      return sendAck({ scan_id, found: true, name: `تم إدخال الباركود في بطاقة المادة`, price: barcode, qty: 1 });
+      toast(`✅ تم إدخال الباركود في بطاقة المادة: ${cleanCode}`);
+      return sendAck({ scan_id, found: true, name: `تم إدخال الباركود في بطاقة المادة`, price: cleanCode, qty: 1 });
     }
 
-    const product = state.products.find(p => p.barcode === barcode);
-
-    if (mode === 'opening') {
+    // 2) إذا كان المؤشر داخل خانة باركود بضاعة أول المدة أو الصفحة هي أول المدة أو الوضع opening
+    if (mode === 'opening' || (mode === 'auto' && (currentActiveTab === 'opening' || focusedId === 'openBarcode'))) {
       if (!state.isOwner) return sendAck({ scan_id, found: false, barcode: 'متاح لصاحب المحل فقط' });
-      navigateTo('opening');
-      fillOpeningFormByBarcode(barcode, qty);
+      if (currentActiveTab !== 'opening') navigateTo('opening');
+      fillOpeningFormByBarcode(cleanCode, qty);
       if (product) {
-        toast(`[بضاعة المحل] تم تحميل "${product.name}" — عدّل الكمية واضغط إضافة`, 'ok');
-        return sendAck({ scan_id, found: true, name: `[بضاعة المحل] ${product.name}`, price: `تكلفة: ${fmt(product.cost_price)}`, qty });
+        toast(`[بضاعة المحل] تم تحميل "${product.name}" — أدخل الكمية واضغط إضافة`, 'ok');
+        return sendAck({ scan_id, found: true, name: `[أول المدة] ${product.name}`, price: `تكلفة: ${fmt(product.cost_price)}`, qty });
       } else {
-        toast(`[بضاعة المحل] باركود جديد (${barcode}) — اكتب الاسم والأسعار`, 'warn');
-        return sendAck({ scan_id, found: true, name: `[مادة جديدة] أكمل على اللابتوب`, price: barcode, qty });
+        toast(`[بضاعة المحل] باركود جديد (${cleanCode}) — اكتب الاسم والأسعار`, 'warn');
+        return sendAck({ scan_id, found: true, name: `[مادة جديدة] أكمل على اللابتوب`, price: cleanCode, qty });
       }
     }
 
-    const isPurchOpen = document.getElementById('purchaseModal')?.classList.contains('open');
+    // 3) إذا كانت فاتورة الشراء مفتوحة أو المؤشر داخل خانة باركود الشراء أو الوضع stock_in
+    if (isPurchModalOpen || focusedId === 'purchBarcodeInput' || mode === 'stock_in') {
+      if (!state.isOwner) return sendAck({ scan_id, found: false, barcode: 'متاح لصاحب المحل فقط' });
+      if (!isPurchModalOpen) openPurchaseModal();
+      lookupPurchaseBarcode(cleanCode);
+      if (product) {
+        return sendAck({ scan_id, found: true, name: `[شراء] ${product.name}`, price: fmt(product.cost_price), qty });
+      }
+      return sendAck({ scan_id, found: true, name: `[شراء — مادة جديدة] أكمل الإضافة`, price: cleanCode, qty: 1 });
+    }
+
+    // 4) إذا كنا في شاشة الجرد الدوري أو المستودع أو نافذة الجرد السريع أو الوضع audit
+    if (state.isOwner && (mode === 'audit' || isQuickAuditOpen || currentActiveTab === 'audit' || currentActiveTab === 'warehouse' || focusedId === 'auditBarcodeInput' || focusedId === 'warehouseSearch')) {
+      if (!product) {
+        toast(`الباركود (${cleanCode}) غير مسجّل في المستودع`, 'err');
+        return sendAck({ scan_id, found: false, barcode: cleanCode });
+      }
+      if (isQuickAuditOpen || (currentActiveTab === 'warehouse' && mode !== 'audit')) {
+        openQuickAuditModal(product);
+      } else {
+        openAuditProductForCount(product);
+      }
+      toast(`📋 [جرد] ${product.name} (الدفتري: ${product.stock_qty}) — أدخل العدد الموجود الآن`);
+      return sendAck({ scan_id, found: true, name: `[جرد] ${product.name}`, price: `الدفتري: ${product.stock_qty} — أدخل العدد`, qty: 1 });
+    }
+
+    // 5) إذا كنا في دليل المواد والأسعار (tab-products): نفتح المادة للتعديل أو نافذة مادة جديدة!
+    if (state.isOwner && mode === 'auto' && currentActiveTab === 'products') {
+      if (product) {
+        openProductModal(product.id);
+        toast(`🏷️ تم فتح بطاقة «${product.name}» للتعديل`);
+        return sendAck({ scan_id, found: true, name: `[تعديل] ${product.name}`, price: fmt(product.sell_price), qty: 1 });
+      } else {
+        openProductModal(null, cleanCode);
+        toast(`🆕 باركود جديد (${cleanCode}) — تم فتح نافذة إضافة مادة`, 'warn');
+        return sendAck({ scan_id, found: true, name: `[مادة جديدة] ${cleanCode}`, price: 'أدخل الاسم والسعر', qty: 1 });
+      }
+    }
+
+    // 6) إذا كان هناك أي حقل بحث أو إدخال مادة آخر عليه التركيز (مثلاً بحث المواد أو الفواتير)
+    if (mode === 'auto' && activeEl && (activeEl.tagName === 'INPUT') && ['productsSearch', 'invSearchInput'].includes(focusedId)) {
+      activeEl.value = cleanCode;
+      activeEl.dispatchEvent(new Event('input', { bubbles: true }));
+      toast(`🔍 تم البحث بالباركود: ${cleanCode}`);
+      return sendAck({ scan_id, found: true, name: `بحث: ${cleanCode}`, price: product ? product.name : '—', qty: 1 });
+    }
+
+    // 7) الوضع الافتراضي العام (شاشة الكاشير POS أو الصفحة الرئيسية): إضافة للسلة أو فتح إضافة سريعة للمدير
     if (!product) {
       if (state.isOwner) {
-        const fromPurch = (mode === 'stock_in' || isPurchOpen);
-        if (fromPurch && !isPurchOpen) openPurchaseModal();
-        if (fromPurch) window._returnToPurchaseAfterSave = true;
-        openProductModal(null, barcode, fromPurch);
-        toast(`باركود غير مسجّل (${barcode}) — تم فتح الإضافة السريعة تلقائياً`, 'warn');
+        openProductModal(null, cleanCode, false);
+        toast(`باركود غير مسجّل (${cleanCode}) — تم فتح الإضافة السريعة تلقائياً`, 'warn');
       } else {
-        toast(`باركود غير مسجّل (${barcode}) — أبلغ صاحب المحل لإضافته`, 'err');
+        toast(`باركود غير مسجّل (${cleanCode}) — أبلغ صاحب المحل لإضافته`, 'err');
       }
-      return sendAck({ scan_id, found: false, barcode });
+      return sendAck({ scan_id, found: false, barcode: cleanCode });
     }
 
-    if (isPurchOpen && state.isOwner) {
-      lookupPurchaseBarcode(barcode);
-      return sendAck({ scan_id, found: true, name: `[شراء] ${product.name}`, price: fmt(product.cost_price), qty });
+    if (isWeightedProduct(product) && Number(qty) === 1) {
+      openWeightCalcModal(product, null);
+      toast(`تم مسح مادة موزونة: ${product.name} — أدخل الوزن أو المبلغ`, 'ok');
+      return sendAck({ scan_id, found: true, name: `⚖️ ${product.name} (أدخل الوزن على اللابتوب)`, price: fmt(getProductActivePrice(product)), qty });
     }
-
-    if (mode === 'sale') {
-      if (isWeightedProduct(product) && Number(qty) === 1) {
-        openWeightCalcModal(product, null);
-        toast(`تم مسح مادة موزونة: ${product.name} — أدخل الوزن أو المبلغ`, 'ok');
-        return sendAck({ scan_id, found: true, name: `⚖️ ${product.name} (أدخل الوزن على اللابتوب)`, price: fmt(getProductActivePrice(product)), qty });
-      }
-      addToCart(product, qty);
-      const warn = checkSelectedCustomerCreditWarning();
-      toast(`تم مسح: ${product.name} × ${qty}`, warn ? 'warn' : 'ok');
-      return sendAck({ scan_id, found: true, name: warn ? `${product.name} | ${warn}` : product.name, price: fmt(getProductActivePrice(product)), qty });
-    } else if (mode === 'stock_in' && state.isOwner) {
-      openPurchaseModal();
-      document.getElementById('purchProdSelect').value = product.id;
-      document.getElementById('purchItemQty').value = qty;
-      document.getElementById('purchItemCost').value = product.cost_price || 0;
-      addPurchaseDraftItem();
-      return sendAck({ scan_id, found: true, name: `[شراء] ${product.name}`, price: fmt(product.cost_price), qty });
-    } else if (mode === 'audit' && state.isOwner) {
-      navigateTo('audit');
-      document.getElementById('auditProductSelect').value = product.id;
-      onAuditProductChange();
-      const next = Number(document.getElementById('auditActualQty').value || 0) + Number(qty);
-      document.getElementById('auditActualQty').value = next;
-      calcAuditDiff();
-      return sendAck({ scan_id, found: true, name: `[جرد] ${product.name}`, price: `العد: ${next}`, qty });
-    } else {
-      return sendAck({ scan_id, found: false, barcode: 'صلاحية صاحب المحل مطلوبة' });
-    }
+    addToCart(product, qty);
+    const warn = checkSelectedCustomerCreditWarning();
+    toast(`تم مسح: ${product.name} × ${qty}`, warn ? 'warn' : 'ok');
+    return sendAck({ scan_id, found: true, name: warn ? `${product.name} | ${warn}` : product.name, price: fmt(getProductActivePrice(product)), qty });
   }
 
   let httpRelayTimer = null;
@@ -6264,12 +6861,41 @@
 
   function openQRModal() { if (navigator.onLine && !httpRelayTimer) initRealtimeScanner(); renderQRModalContent(); setQrLinkMode(win11BridgeActive ? 'win11' : (navigator.onLine ? 'cloud' : 'lan')); openModal('qrModal'); }
   function copyScannerUrl() { navigator.clipboard.writeText(document.getElementById('scannerUrlField').value); toast('تم نسخ رابط الماسح الآمن'); }
-  function rotateScannerToken() {
-    scannerRoomToken = generateSecureToken();
+  function getUniversalScannerUrl() {
+    const url = new URL('scanner.html', window.location.href);
+    url.searchParams.set('room', scannerRoomToken);
+    return url.toString();
+  }
+  function syncUniversalScannerUrlField() {
+    const el = document.getElementById('universalScannerUrlSettings');
+    if (el) el.value = getUniversalScannerUrl();
+  }
+  function copyUniversalScannerUrl() {
+    const full = getUniversalScannerUrl();
+    navigator.clipboard.writeText(full);
+    toast('📋 تم نسخ رابط المسح العام الدائم لمحلك — يعمل على كل الشاشات تلقائياً');
+  }
+  async function rotateScannerToken() {
+    if (state.isOwner && sb && navigator.onLine && !state.offlineOnlySession) {
+      try {
+        const { data, error } = await sb.rpc('rpc_rotate_scanner_token');
+        if (!error && data && data.scanner_token) {
+          scannerRoomToken = data.scanner_token;
+          if (state.store) state.store.scanner_token = data.scanner_token;
+        } else {
+          scannerRoomToken = generateSecureToken();
+        }
+      } catch (_) {
+        scannerRoomToken = generateSecureToken();
+      }
+    } else {
+      scannerRoomToken = generateSecureToken();
+    }
     try { localStorage.setItem('basma_scanner_room_v17', scannerRoomToken); } catch (_) {}
     initRealtimeScanner();
     renderQRModalContent();
-    toast('تم تجديد رمز الأمان وفصل أي هاتف سابق');
+    syncUniversalScannerUrlField();
+    toast('تم تجديد رابط المسح العام وفصل أي هاتف سابق');
   }
 
   // =========================================================================
@@ -7712,9 +8338,9 @@
   function renderAuditTab() {
     const sel = document.getElementById('auditProductSelect');
     const prev = sel.value;
-    sel.innerHTML = state.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (الدفتري: ${p.stock_qty})</option>`).join('');
-    if (prev) sel.value = prev;
-    onAuditProductChange();
+    sel.innerHTML = state.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)} — ${esc(p.barcode)} (الدفتري: ${p.stock_qty})</option>`).join('');
+    if (prev && state.products.some(p => p.id === prev)) sel.value = prev;
+    onAuditProductChange(false);
 
     const net = state.adjustments.reduce((a, x) => a + Number(x.diff_value || 0), 0);
     const tag = document.getElementById('auditNetImpact');
@@ -7733,24 +8359,106 @@
       </tr>
     `).join('') || `<tr><td colspan="7" style="text-align:center; color:var(--muted);">لا توجد تسويات</td></tr>`;
   }
-  function onAuditProductChange() {
+
+  function onAuditProductChange(focusCountField = false) {
     const p = state.products.find(x => x.id === document.getElementById('auditProductSelect').value);
     if (!p) return;
     document.getElementById('auditSystemQty').value = p.stock_qty;
-    document.getElementById('auditActualQty').value = p.stock_qty;
+    const nameEl = document.getElementById('auditActiveName');
+    const metaEl = document.getElementById('auditActiveMeta');
+    const sysPill = document.getElementById('auditSystemPill');
+    if (nameEl) nameEl.textContent = `${isWeightedProduct(p) ? '⚖️ ' : ''}${p.name}`;
+    if (metaEl) metaEl.textContent = `الباركود: ${p.barcode || '—'} • الوحدة: ${p.unit || 'قطعة'} • التصنيف: ${p.category || 'عام'}`;
+    if (sysPill) sysPill.textContent = `الدفتري: ${p.stock_qty} ${p.unit || ''}`;
+
+    const actEl = document.getElementById('auditActualQty');
+    if (focusCountField) {
+      actEl.value = '';
+      actEl.placeholder = `الدفتري ${p.stock_qty} — أدخل العدد الموجود...`;
+      const card = document.getElementById('auditActiveCard');
+      if (card) {
+        card.classList.remove('flash-ready');
+        void card.offsetWidth;
+        card.classList.add('flash-ready');
+        setTimeout(() => card.classList.remove('flash-ready'), 1100);
+      }
+      setTimeout(() => { actEl.focus(); }, 50);
+    } else if (actEl.value === '') {
+      actEl.placeholder = `الدفتري ${p.stock_qty} — أدخل العدد الموجود...`;
+    }
     calcAuditDiff();
   }
+
+  function openAuditProductForCount(product) {
+    if (!product) return;
+    if (currentActiveTab !== 'audit') navigateTo('audit');
+    const sel = document.getElementById('auditProductSelect');
+    if (sel) sel.value = product.id;
+    const bcInp = document.getElementById('auditBarcodeInput');
+    if (bcInp) bcInp.value = product.barcode || '';
+    const stTag = document.getElementById('auditScanStatusTag');
+    if (stTag) { stTag.textContent = `✓ مفتوحة: ${product.name}`; stTag.className = 'tag tag-ok'; }
+    onAuditProductChange(true);
+  }
+
+  function handleAuditBarcodeKey(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      lookupAuditBarcode();
+    }
+  }
+
+  function lookupAuditBarcode(explicitCode = null) {
+    const inp = document.getElementById('auditBarcodeInput');
+    const raw = String(explicitCode !== null ? explicitCode : (inp?.value || '')).trim();
+    if (!raw) return toast('امسح أو اكتب باركود المادة أولاً', 'warn');
+    const q = raw.toLowerCase();
+    const p = state.products.find(x => x.barcode === raw)
+      || state.products.find(x => x.name.toLowerCase().includes(q) || String(x.serial_no || '') === raw);
+    if (p) {
+      openAuditProductForCount(p);
+      toast(`📋 تم فتح حقل «${p.name}» — أدخل العدد الموجود الآن واضغط Enter`);
+    } else {
+      const stTag = document.getElementById('auditScanStatusTag');
+      if (stTag) { stTag.textContent = `✗ غير مسجّل: ${raw}`; stTag.className = 'tag tag-err'; }
+      toast(`الباركود (${raw}) غير مسجّل في المستودع`, 'err');
+      if (inp) inp.select();
+    }
+  }
+
   function calcAuditDiff() {
     const p = state.products.find(x => x.id === document.getElementById('auditProductSelect').value);
     if (!p) return;
-    const diff = Number(document.getElementById('auditActualQty').value || 0) - Number(p.stock_qty);
-    document.getElementById('auditDiffPreview').value = diff === 0 ? 'مطابق (0)' : (diff > 0 ? `زيادة (+${diff})` : `نقص (${diff})`);
+    const raw = document.getElementById('auditActualQty').value;
+    if (raw === '') {
+      document.getElementById('auditDiffPreview').value = 'أدخل العدد الموجود...';
+      document.getElementById('auditValuePreview').value = '—';
+      return;
+    }
+    const diff = Math.round((Number(raw) - Number(p.stock_qty)) * 1000) / 1000;
+    document.getElementById('auditDiffPreview').value = diff === 0 ? '✅ مطابق تماماً (0)' : (diff > 0 ? `زيادة (+${diff})` : `نقص (${diff})`);
     document.getElementById('auditValuePreview').value = fmt(diff * Number(p.cost_price || 0));
   }
+
   async function saveStockAdjustment() {
     if (!requireOnline('تسوية الجرد')) return;
     const pid = document.getElementById('auditProductSelect').value;
-    const act = Number(document.getElementById('auditActualQty').value);
+    const p = state.products.find(x => x.id === pid);
+    const rawAct = document.getElementById('auditActualQty').value;
+    if (!p) return toast('اختر مادة أولاً', 'warn');
+    if (rawAct === '' || Number(rawAct) < 0) {
+      document.getElementById('auditActualQty').focus();
+      return toast('أدخل العدد الموجود فعلياً أولاً', 'warn');
+    }
+    const act = Number(rawAct);
+    if (act === Number(p.stock_qty)) {
+      toast(`✅ «${p.name}» مطابق 100% للرصيد الدفتري (${act}) — جاهز للمادة التالية`);
+      const bcInp = document.getElementById('auditBarcodeInput');
+      if (bcInp) { bcInp.value = ''; bcInp.focus(); }
+      document.getElementById('auditActualQty').value = '';
+      calcAuditDiff();
+      return;
+    }
     const reason = document.getElementById('auditReasonSelect').value;
     const btn = document.getElementById('auditSaveBtn');
     btn.disabled = true;
@@ -7761,7 +8469,88 @@
       if (error) throw error;
       await refreshAll();
       triggerAutoLaptopBackup('تسوية جرد (نقص / زيادة)');
-      toast('تم اعتماد محضر التسوية وتحديث المستودع');
+      toast(`✅ تم تحديث رصيد «${p.name}» إلى ${act} بنجاح — امسح المادة التالية`);
+      const bcInp = document.getElementById('auditBarcodeInput');
+      if (bcInp) { bcInp.value = ''; bcInp.focus(); }
+      document.getElementById('auditActualQty').value = '';
+      calcAuditDiff();
+    } catch (err) { toast('خطأ: ' + err.message, 'err'); }
+    finally { btn.disabled = false; }
+  }
+
+  // --- نافذة الجرد السريع بالباركود مباشرة فوق صفحة المستودع ---
+  function handleWarehouseSearchKey(e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const raw = (document.getElementById('warehouseSearch')?.value || '').trim();
+    if (!raw) return;
+    const p = state.products.find(x => x.barcode === raw)
+      || state.products.find(x => x.name.toLowerCase() === raw.toLowerCase());
+    if (p) {
+      openQuickAuditModal(p);
+      document.getElementById('warehouseSearch').value = '';
+      renderWarehouse();
+    }
+  }
+
+  function openQuickAuditModal(product) {
+    if (!product || !state.isOwner) return;
+    document.getElementById('qaProductId').value = product.id;
+    document.getElementById('qaProductBanner').innerHTML = `
+      <span><strong>المادة:</strong> ${esc(product.name)}</span>
+      <span><strong>الباركود:</strong> <span style="direction:ltr; display:inline-block;">${esc(product.barcode || '—')}</span></span>
+      <span><strong>الوحدة:</strong> ${esc(product.unit || 'قطعة')}</span>
+    `;
+    document.getElementById('qaSystemQty').value = product.stock_qty;
+    const inp = document.getElementById('qaActualQty');
+    inp.value = '';
+    inp.placeholder = `الدفتري ${product.stock_qty}...`;
+    calcQuickAuditDiff();
+    openModal('quickAuditModal');
+    setTimeout(() => inp.focus(), 60);
+  }
+
+  function calcQuickAuditDiff() {
+    const pid = document.getElementById('qaProductId').value;
+    const p = state.products.find(x => x.id === pid);
+    if (!p) return;
+    const raw = document.getElementById('qaActualQty').value;
+    if (raw === '') {
+      document.getElementById('qaDiffPreview').value = 'أدخل العدد...';
+      document.getElementById('qaValPreview').value = '—';
+      return;
+    }
+    const diff = Math.round((Number(raw) - Number(p.stock_qty)) * 1000) / 1000;
+    document.getElementById('qaDiffPreview').value = diff === 0 ? '✅ مطابق (0)' : (diff > 0 ? `زيادة (+${diff})` : `نقص (${diff})`);
+    document.getElementById('qaValPreview').value = fmt(diff * Number(p.cost_price || 0));
+  }
+
+  async function saveQuickAuditModal() {
+    if (!requireOnline('تحديث جرد المادة')) return;
+    const pid = document.getElementById('qaProductId').value;
+    const p = state.products.find(x => x.id === pid);
+    const raw = document.getElementById('qaActualQty').value;
+    if (!p || raw === '' || Number(raw) < 0) return toast('أدخل العدد الموجود فعلياً أولاً', 'warn');
+    const act = Number(raw);
+    if (act === Number(p.stock_qty)) {
+      closeModal('quickAuditModal');
+      toast(`✅ «${p.name}» مطابق 100% للرصيد الدفتري (${act})`);
+      return;
+    }
+    const btn = document.getElementById('qaSaveBtn');
+    btn.disabled = true;
+    try {
+      const { error } = await sb.rpc('rpc_record_stock_adjustment', {
+        p_client_tx_id: makeUUID(),
+        p_product_id: pid,
+        p_actual_qty: act,
+        p_reason: document.getElementById('qaReasonSelect').value
+      });
+      if (error) throw error;
+      closeModal('quickAuditModal');
+      await refreshAll();
+      triggerAutoLaptopBackup(`جرد سريع للمادة ${p.name}`);
+      toast(`✅ تم تحديث رصيد «${p.name}» إلى ${act} بنجاح`);
     } catch (err) { toast('خطأ: ' + err.message, 'err'); }
     finally { btn.disabled = false; }
   }
@@ -7826,7 +8615,26 @@
     document.getElementById('suppOpeningBal').value = '';
     openModal('supplierModal');
   }
-  function openExpenseModal() { openModal('expenseModal'); }
+  function populateExpenseAccountSelect(selectedId = null) {
+    const sel = document.getElementById('expAccountSelect');
+    if (!sel) return;
+    const expAccounts = (state.accounts || []).filter(a => ['expense', 'equity', 'other'].includes(a.account_type));
+    if (expAccounts.length) {
+      sel.innerHTML = expAccounts.map(a =>
+        `<option value="${esc(a.id)}">[${esc(a.code)}] ${esc(a.name)} (الرصيد: ${Number(a.balance || 0).toLocaleString()} ${CURRENCY})</option>`
+      ).join('');
+      if (selectedId && expAccounts.some(a => a.id === selectedId)) sel.value = selectedId;
+    } else {
+      sel.innerHTML = `<option value="">[5101] مصروفات عامة ونثرية</option>`;
+    }
+  }
+  function openExpenseModal(presetAccountId = null) {
+    populateExpenseAccountSelect(presetAccountId);
+    document.getElementById('expAmount').value = '';
+    document.getElementById('expNote').value = '';
+    openModal('expenseModal');
+    setTimeout(() => document.getElementById('expAmount')?.focus(), 60);
+  }
 
   async function saveCustomer() {
     if (!requireOnline('إضافة زبون جديد')) return;
@@ -7958,21 +8766,287 @@
     if (!requireOnline('تسجيل المصروف')) return;
     const amount = Number(document.getElementById('expAmount').value || 0);
     const note = document.getElementById('expNote').value.trim();
+    const accountId = document.getElementById('expAccountSelect')?.value || null;
+    const method = document.getElementById('expMethodSelect')?.value || 'نقدي';
     if (amount <= 0 || !note) return toast('أدخل المبلغ والبيان', 'err');
     const btn = document.getElementById('submitExpBtn');
     btn.disabled = true;
     try {
-      const { error } = await sb.rpc('rpc_record_payment', {
+      const rpcParams = {
         p_client_tx_id: makeUUID(), p_direction: 'out', p_party_type: 'expense',
-        p_customer_id: null, p_supplier_id: null, p_amount: amount, p_method: 'نقدي', p_note: note
-      });
+        p_customer_id: null, p_supplier_id: null, p_amount: amount, p_method: method, p_note: note
+      };
+      if (accountId) rpcParams.p_account_id = accountId;
+      const { error } = await sb.rpc('rpc_record_payment', rpcParams);
       if (error) throw error;
       closeModal('expenseModal');
       await refreshAll();
-      triggerAutoLaptopBackup('تسجيل مصروف من الصندوق');
-      toast('تم تسجيل المصروف');
+      triggerAutoLaptopBackup('تسجيل مصروف وترحيله للحساب');
+      toast('✅ تم تسجيل المصروف وترحيله على الحساب والصندوق بنجاح');
     } catch (err) { toast('خطأ: ' + err.message, 'err'); }
     finally { btn.disabled = false; }
+  }
+
+  // =========================================================================
+  // v20 — دليل الحسابات المربوطة + كشف الحساب التفصيلي + تصفير الحساب الآمن
+  // =========================================================================
+  const ACCOUNT_TYPE_META = {
+    cash_box:      { label: '💵 صندوق نقدي',      badge: 'tag-ok' },
+    wallet:        { label: '📱 محفظة / تحويلات', badge: 'tag-purple' },
+    cash_customer: { label: '🛒 زبون نقدي',       badge: 'tag-ok' },
+    revenue:       { label: '💰 إيرادات ومبيعات', badge: 'tag-ok' },
+    purchase:      { label: '📥 مشتريات',         badge: 'tag-warn' },
+    expense:       { label: '💸 مصروفات',         badge: 'tag-err' },
+    equity:        { label: '👤 مسحوبات / رأس مال', badge: 'tag-purple' },
+    other:         { label: '📘 حساب عام',        badge: '' }
+  };
+
+  function renderAccountsTab() {
+    const listAll = state.accounts || [];
+    const cashAcc = listAll.find(a => a.code === '1001');
+    const walAcc = listAll.find(a => a.code === '1002');
+    const ccAcc = listAll.find(a => a.code === '1101');
+    const expAccs = listAll.filter(a => a.account_type === 'expense');
+    const expSum = expAccs.reduce((s, a) => s + Number(a.balance || 0), 0);
+
+    const elC = document.getElementById('accKpiCashBox');
+    if (elC) elC.textContent = fmt(cashAcc ? cashAcc.balance : (state.summary?.cash_box_balance || 0));
+    const elW = document.getElementById('accKpiWallet');
+    if (elW) elW.textContent = fmt(walAcc ? walAcc.balance : 0);
+    const elCC = document.getElementById('accKpiCashCustomer');
+    if (elCC) elCC.textContent = fmt(ccAcc ? ccAcc.balance : 0);
+    const elCCSub = document.getElementById('accKpiCashCustSub');
+    if (elCCSub) elCCSub.textContent = ccAcc ? `${ccAcc.entries_count || 0} فاتورة زبون نقدي مباشر` : 'مربوط تلقائياً بالكاشير';
+    const elE = document.getElementById('accKpiExpenses');
+    if (elE) elE.textContent = fmt(expSum);
+    const elESub = document.getElementById('accKpiExpCountSub');
+    if (elESub) elESub.textContent = `${expAccs.length} حساب مصروفات مربوط`;
+
+    const q = (document.getElementById('accountsSearchInput')?.value || '').trim().toLowerCase();
+    const tf = document.getElementById('accountsTypeFilter')?.value || 'all';
+    const filtered = listAll.filter(a => {
+      if (tf !== 'all' && a.account_type !== tf) return false;
+      if (!q) return true;
+      return String(a.name || '').toLowerCase().includes(q) || String(a.code || '').toLowerCase().includes(q) || String(a.notes || '').toLowerCase().includes(q);
+    });
+
+    const tbody = document.getElementById('accountsTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = filtered.map(a => {
+      const m = ACCOUNT_TYPE_META[a.account_type] || ACCOUNT_TYPE_META.other;
+      const canExpense = ['expense', 'equity', 'other'].includes(a.account_type);
+      return `
+        <tr>
+          <td><span class="serial-pill">${esc(a.code)}</span></td>
+          <td>
+            <strong>${esc(a.name)}</strong>
+            ${a.notes ? `<div style="font-size:11.5px; color:var(--muted);">${esc(a.notes)}</div>` : ''}
+          </td>
+          <td><span class="tag ${m.badge}">${m.label}</span></td>
+          <td>${a.is_system ? '<span class="tag tag-ok">أساسي مربوط</span>' : '<span class="tag tag-purple">مخصّص</span>'}</td>
+          <td><strong>${a.entries_count || 0}</strong></td>
+          <td><strong style="font-size:14.5px; color:${a.account_type === 'expense' ? 'var(--danger-text)' : 'var(--success-text)'};">${fmt(a.balance || 0)}</strong></td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="btn btn-sm btn-primary" onclick="openAccountLedgerModal('${esc(a.id)}')">📄 كشف</button>
+            ${canExpense ? `<button type="button" class="btn btn-sm btn-warning" onclick="openExpenseModal('${esc(a.id)}')">💸 مصروف</button>` : ''}
+            ${!a.is_system ? `<button type="button" class="btn btn-sm btn-danger" onclick="deleteCustomAccount('${esc(a.id)}', '${esc(a.name)}')">حذف</button>` : ''}
+          </td>
+        </tr>
+      `;
+    }).join('') || `<tr><td colspan="7" style="text-align:center; color:var(--muted);">شغّل ملف <code>basma-upgrade-v20.sql</code> في Supabase لتفعيل دليل الحسابات المربوطة</td></tr>`;
+  }
+
+  async function handleQuickCreateAccount(e) {
+    e.preventDefault();
+    if (!requireOnline('إنشاء حساب جديد')) return;
+    const name = document.getElementById('accNewName').value.trim();
+    const type = document.getElementById('accNewType').value;
+    const code = document.getElementById('accNewCode').value.trim() || null;
+    const opening = Number(document.getElementById('accNewOpening').value || 0);
+    const notes = document.getElementById('accNewNotes').value.trim() || null;
+    if (!name) return toast('اكتب اسم الحساب أولاً', 'err');
+
+    const btn = document.getElementById('accCreateBtn');
+    btn.disabled = true;
+    try {
+      const { data, error } = await sb.rpc('rpc_upsert_account', {
+        p_id: null, p_name: name, p_account_type: type, p_code: code, p_opening_balance: opening, p_notes: notes
+      });
+      if (error) throw error;
+      document.getElementById('accNewName').value = '';
+      document.getElementById('accNewCode').value = '';
+      document.getElementById('accNewOpening').value = '';
+      document.getElementById('accNewNotes').value = '';
+      await refreshAll();
+      toast(`✅ تم إنشاء وربط الحساب «${name}» برقم ${data?.code || ''} بنجاح`);
+    } catch (err) {
+      toast('تعذّر إنشاء الحساب: ' + err.message, 'err');
+    } finally { btn.disabled = false; }
+  }
+
+  async function deleteCustomAccount(id, name) {
+    if (!requireOnline('حذف الحساب')) return;
+    if (!confirm(`هل تريد حذف الحساب المخصّص «${name}»؟`)) return;
+    try {
+      const { error } = await sb.rpc('rpc_delete_account', { p_id: id });
+      if (error) throw error;
+      await refreshAll();
+      toast(`تم حذف الحساب «${name}»`);
+    } catch (err) { toast('خطأ: ' + err.message, 'err'); }
+  }
+
+  async function openAccountLedgerModal(accountId) {
+    if (!requireOnline('عرض كشف الحساب')) return;
+    try {
+      const { data, error } = await sb.rpc('rpc_account_ledger', { p_account_id: accountId });
+      if (error) throw error;
+      state.currentAccountLedger = data;
+      const acc = data.account || {};
+      const entries = Array.isArray(data.entries) ? data.entries : [];
+      document.getElementById('accLedgerTitle').textContent = `📘 كشف حساب: [${acc.code || ''}] ${acc.name || ''}`;
+      let runBal = 0;
+      let sumIn = 0, sumOut = 0;
+      const isDebitExp = ['expense', 'equity', 'purchase'].includes(acc.account_type);
+      const rowsHtml = entries.map(en => {
+        const inA = Number(en.in_amount || 0);
+        const outA = Number(en.out_amount || 0);
+        sumIn += inA; sumOut += outA;
+        runBal += isDebitExp ? (outA - inA) : (inA - outA);
+        return `
+          <tr>
+            <td>${fmtDateTime(en.entry_date)}</td>
+            <td><strong>${esc(en.description)}</strong></td>
+            <td><span class="tag">${esc(en.method || '—')}</span></td>
+            <td style="color:var(--success-text);">${inA > 0 ? fmt(inA) : '—'}</td>
+            <td style="color:var(--danger-text);">${outA > 0 ? fmt(outA) : '—'}</td>
+            <td><strong>${fmt(runBal)}</strong></td>
+          </tr>
+        `;
+      }).join('');
+      document.getElementById('accLedgerBody').innerHTML = rowsHtml || `<tr><td colspan="6" style="text-align:center; color:var(--muted);">لا توجد حركات مسجّلة على هذا الحساب بعد</td></tr>`;
+      document.getElementById('accLedgerMeta').innerHTML = `
+        <span><strong>الحساب:</strong> ${esc(acc.name)} (${esc(acc.code)})</span>
+        <span><strong>عدد الحركات:</strong> ${entries.length}</span>
+        <span><strong>إجمالي الداخل:</strong> ${fmt(sumIn)}</span>
+        <span><strong>إجمالي الخارج:</strong> ${fmt(sumOut)}</span>
+        <span><strong>الرصيد النهائي:</strong> ${fmt(runBal)}</span>
+      `;
+      openModal('accountLedgerModal');
+    } catch (err) {
+      toast('تعذّر تحميل كشف الحساب: ' + err.message, 'err');
+    }
+  }
+
+  function printAccountLedgerPDF() {
+    const d = state.currentAccountLedger;
+    if (!d) return;
+    const acc = d.account || {};
+    const area = document.getElementById('printArea');
+    area.className = '';
+    area.innerHTML = `
+      <div style="display:flex; justify-content:space-between; border-bottom:2px solid #000; padding-bottom:8px;">
+        <div><h2 style="margin:0;">${esc(SHOP_NAME)}</h2><div>كشف حساب تفصيلي: <strong>[${esc(acc.code)}] ${esc(acc.name)}</strong></div></div>
+        <div style="text-align:left;"><strong>تاريخ الطباعة:</strong> ${new Date().toLocaleString('ar-SY')}</div>
+      </div>
+      <table>
+        <thead><tr><th>التاريخ</th><th>البيان</th><th>الوسيلة</th><th>داخل</th><th>خارج</th><th>الرصيد</th></tr></thead>
+        <tbody>${document.getElementById('accLedgerBody').innerHTML}</tbody>
+      </table>
+    `;
+    window.print();
+  }
+
+  // --- تصفير حساب المحل بالكامل (حصراً لصاحب المحل وبتأكيد كلمة سر المدير) ---
+  function openResetStoreModal() {
+    if (!state.isOwner || state.isSuperAdmin) {
+      return toast('🔒 تصفير الحساب متاح لصاحب المحل فقط', 'err');
+    }
+    const hasMgrPass = !!(state.store && state.store.manager_access_hash);
+    const lbl = document.getElementById('resetMgrPassLabel');
+    const inp = document.getElementById('resetMgrPassInput');
+    if (lbl) {
+      lbl.textContent = hasMgrPass
+        ? '🔐 أدخل كلمة سر المدير (نفس كلمة مرور الخروج من الكاشير)'
+        : '🔐 أدخل كلمة مرور دخول حساب المدير للتأكيد';
+    }
+    if (inp) inp.value = '';
+    const wInp = document.getElementById('resetConfirmWordInput');
+    if (wInp) wInp.value = '';
+    const err = document.getElementById('resetStoreErr');
+    if (err) { err.textContent = ''; err.style.display = 'none'; }
+    openModal('resetStoreModal');
+    setTimeout(() => inp?.focus(), 70);
+  }
+
+  async function executeResetStoreAccount() {
+    if (!requireOnline('تصفير الحساب')) return;
+    if (!state.isOwner || state.isSuperAdmin) return toast('متاح لصاحب المحل فقط', 'err');
+
+    const rawPass = (document.getElementById('resetMgrPassInput')?.value || '').trim();
+    const confirmWord = (document.getElementById('resetConfirmWordInput')?.value || '').trim();
+    const errEl = document.getElementById('resetStoreErr');
+    const showErr = (m) => { errEl.textContent = m; errEl.style.display = 'block'; };
+    errEl.style.display = 'none';
+
+    if (!rawPass) return showErr('أدخل كلمة سر المدير أولاً');
+    if (confirmWord !== 'تصفير') return showErr('اكتب كلمة «تصفير» بالضبط للتأكيد النهائي');
+
+    const btn = document.getElementById('confirmResetStoreBtn');
+    btn.disabled = true;
+    btn.textContent = 'جاري التحقق والتصفير...';
+
+    try {
+      const hasMgrPass = !!(state.store && state.store.manager_access_hash);
+      let passHash = '';
+
+      if (hasMgrPass) {
+        passHash = await hashManagerPassword(rawPass);
+        if (passHash !== state.store.manager_access_hash) {
+          throw new Error('كلمة سر المدير غير صحيحة');
+        }
+      } else {
+        // تحقق فعلي من كلمة مرور دخول حساب المدير عبر Supabase Auth
+        const email = state.profile?.email;
+        if (!email) throw new Error('لم يتم العثور على بريد المدير للتحقق');
+        const { error: authErr } = await sb.auth.signInWithPassword({ email, password: rawPass });
+        if (authErr) throw new Error('كلمة مرور دخول المدير غير صحيحة');
+      }
+
+      const { error } = await sb.rpc('rpc_reset_store_account', {
+        p_manager_hash: passHash,
+        p_confirm_text: confirmWord
+      });
+      if (error) throw error;
+
+      // تنظيف السلة المحلية والبيانات المؤقتة في المتصفح
+      clearCart();
+      state.heldCarts = [];
+      state.purchaseDraft = [];
+      state.openingDraft = [];
+      state.returnDraft = [];
+      state.syncQueue = [];
+      try {
+        const db = await openOfflineDB();
+        await new Promise((res) => {
+          const tx = db.transaction(['sync_queue', 'meta'], 'readwrite');
+          tx.objectStore('sync_queue').clear();
+          tx.objectStore('meta').delete('snapshot_v1');
+          tx.objectStore('meta').delete('draft_cart_v1');
+          tx.oncomplete = () => res(true);
+          tx.onerror = () => res(false);
+        });
+      } catch (_) {}
+
+      closeModal('resetStoreModal');
+      await refreshAll();
+      toast('✅ تم تصفير حساب محلك بنجاح — الحساب الآن فارغ وجاهز للبدء من الصفر!');
+      navigateTo('home');
+    } catch (err) {
+      showErr('❌ ' + (err?.message || 'تعذّر تنفيذ التصفير'));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🧹 تنفيذ تصفير الحساب الآن';
+    }
   }
 
   async function openStatementModal(cid) {
@@ -9151,6 +10225,17 @@
           fb.textContent = `✓ تم مسح: ${code}`;
           closeLocalCameraModal();
           fillOpeningFormByBarcode(code, 1);
+        } else if (state.isOwner && (currentActiveTab === 'audit' || currentActiveTab === 'warehouse')) {
+          fb.textContent = `✓ تم مسح: ${code}`;
+          closeLocalCameraModal();
+          const pFound = state.products.find(x => x.barcode === code);
+          if (pFound) {
+            if (currentActiveTab === 'warehouse') openQuickAuditModal(pFound);
+            else openAuditProductForCount(pFound);
+            toast(`📋 تم فتح «${pFound.name}» — أدخل العدد الموجود الآن`);
+          } else {
+            toast(`الباركود (${code}) غير مسجّل في المستودع`, 'err');
+          }
         } else {
           const p = state.products.find(x => x.barcode === code);
           if (p) {
