@@ -10399,17 +10399,19 @@
     if (s <= 0) return [-1, 99];
     const k = 7.0 / s;
     const n0 = r0 * k, n1 = r1 * k, n2 = r2 * k, n3 = r3 * k;
-    let bd = -1, be = 1.08;
+    let bd = -1, be1 = 1.15, be2 = 99;
     for (let d = 0; d < 10; d++) {
       const p = table[d];
-      const e0 = Math.abs(n0 - p[0]); if (e0 > 0.54) continue;
-      const e1 = Math.abs(n1 - p[1]); if (e1 > 0.54) continue;
-      const e2 = Math.abs(n2 - p[2]); if (e2 > 0.54) continue;
-      const e3 = Math.abs(n3 - p[3]); if (e3 > 0.54) continue;
+      const e0 = Math.abs(n0 - p[0]); if (e0 > 0.58) continue;
+      const e1 = Math.abs(n1 - p[1]); if (e1 > 0.58) continue;
+      const e2 = Math.abs(n2 - p[2]); if (e2 > 0.58) continue;
+      const e3 = Math.abs(n3 - p[3]); if (e3 > 0.58) continue;
       const es = e0 + e1 + e2 + e3;
-      if (es < be) { be = es; bd = d; }
+      if (es < be1) { be2 = be1; be1 = es; bd = d; }
+      else if (es < be2) { be2 = es; }
     }
-    return [bd, be];
+    if (bd !== -1 && (be2 - be1) < 0.07 && be1 > 0.45) return [-1, 99];
+    return [bd, be1];
   }
 
   function _decode1DDirStrict(srcArr, n, radius) {
@@ -10475,31 +10477,31 @@
       if (!cDark[idx0]) continue;
       const g1 = cLen[idx0], g2 = cLen[idx0 + 1], g3 = cLen[idx0 + 2];
       const u = (g1 + g2 + g3) / 3.0;
-      if (u < 0.9) continue;
-      if (Math.abs(g1 - u) > u * 0.55 || Math.abs(g2 - u) > u * 0.55 || Math.abs(g3 - u) > u * 0.55) continue;
-      if (cDark[idx0 - 1] || cLen[idx0 - 1] < u * 2.4) continue;
+      if (u < 0.85) continue;
+      if (Math.abs(g1 - u) > u * 0.65 || Math.abs(g2 - u) > u * 0.65 || Math.abs(g3 - u) > u * 0.65) continue;
+      if (cDark[idx0 - 1] || cLen[idx0 - 1] < u * 2.0) continue;
 
       // 1) EAN-13 (59 runs)
-      if (idx0 + 60 <= m && !cDark[idx0 + 59] && cLen[idx0 + 59] >= u * 2.4) {
+      if (idx0 + 60 <= m && !cDark[idx0 + 59] && cLen[idx0 + 59] >= u * 2.0) {
     let totalW = 0;
     for (let k = 0; k < 59; k++) totalW += cLen[idx0 + k];
     const avgMod = totalW / 95.0;
     const mu = (cLen[idx0+27] + cLen[idx0+28] + cLen[idx0+29] + cLen[idx0+30] + cLen[idx0+31]) / 5.0;
     const eu = (cLen[idx0+56] + cLen[idx0+57] + cLen[idx0+58]) / 3.0;
-    if (u > 0.65 * avgMod && u < 1.45 * avgMod &&
-        mu > 0.65 * avgMod && mu < 1.45 * avgMod &&
-        eu > 0.65 * avgMod && eu < 1.45 * avgMod &&
-        Math.abs(cLen[idx0+27]-mu) < mu*0.60 && Math.abs(cLen[idx0+28]-mu) < mu*0.60 &&
-        Math.abs(cLen[idx0+29]-mu) < mu*0.60 && Math.abs(cLen[idx0+30]-mu) < mu*0.60 &&
-        Math.abs(cLen[idx0+31]-mu) < mu*0.60 &&
-        Math.abs(cLen[idx0+56]-eu) < eu*0.60 && Math.abs(cLen[idx0+57]-eu) < eu*0.60 &&
-        Math.abs(cLen[idx0+58]-eu) < eu*0.60) {
+    if (u > 0.58 * avgMod && u < 1.55 * avgMod &&
+        mu > 0.58 * avgMod && mu < 1.55 * avgMod &&
+        eu > 0.58 * avgMod && eu < 1.55 * avgMod &&
+        Math.abs(cLen[idx0+27]-mu) < mu*0.68 && Math.abs(cLen[idx0+28]-mu) < mu*0.68 &&
+        Math.abs(cLen[idx0+29]-mu) < mu*0.68 && Math.abs(cLen[idx0+30]-mu) < mu*0.68 &&
+        Math.abs(cLen[idx0+31]-mu) < mu*0.68 &&
+        Math.abs(cLen[idx0+56]-eu) < eu*0.68 && Math.abs(cLen[idx0+57]-eu) < eu*0.68 &&
+        Math.abs(cLen[idx0+58]-eu) < eu*0.68) {
       const digits = new Int8Array(13);
       let par = '', ok = true, errSum = 0;
       for (let j = 0; j < 6; j++) {
         const o = idx0 + 3 + j * 4;
         const dW = cLen[o] + cLen[o+1] + cLen[o+2] + cLen[o+3];
-        if (dW < 5.4 * avgMod || dW > 8.6 * avgMod) { ok = false; break; }
+        if (dW < 5.1 * avgMod || dW > 8.9 * avgMod) { ok = false; break; }
         const [dl, el] = _matchRun4Strict(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _L_RUNS);
         const [dg, eg] = _matchRun4Strict(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _G_RUNS);
         if (dl === -1 && dg === -1) { ok = false; break; }
@@ -10512,12 +10514,12 @@
         for (let j = 0; j < 6; j++) {
       const o = idx0 + 32 + j * 4;
       const dW = cLen[o] + cLen[o+1] + cLen[o+2] + cLen[o+3];
-      if (dW < 5.4 * avgMod || dW > 8.6 * avgMod) { ok = false; break; }
+      if (dW < 5.1 * avgMod || dW > 8.9 * avgMod) { ok = false; break; }
       const [dr, er] = _matchRun4Strict(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _R_RUNS);
       if (dr === -1) { ok = false; break; }
       digits[j + 7] = dr; errSum += er;
         }
-        if (ok && errSum <= 2.6) {
+        if (ok && errSum <= 5.4) {
       let sumOdd = 0, sumEven = 0;
       for (let k = 0; k < 12; k++) { if (k & 1) sumEven += digits[k]; else sumOdd += digits[k]; }
       const chk = (10 - ((sumOdd + 3 * sumEven) % 10)) % 10;
@@ -10531,23 +10533,23 @@
       }
 
       // 2) EAN-8 (43 runs)
-      if (idx0 + 44 <= m && !cDark[idx0 + 43] && cLen[idx0 + 43] >= u * 2.4) {
+      if (idx0 + 44 <= m && !cDark[idx0 + 43] && cLen[idx0 + 43] >= u * 2.0) {
     let totalW = 0;
     for (let k = 0; k < 43; k++) totalW += cLen[idx0 + k];
     const avgMod = totalW / 67.0;
     const mu = (cLen[idx0+19] + cLen[idx0+20] + cLen[idx0+21] + cLen[idx0+22] + cLen[idx0+23]) / 5.0;
     const eu = (cLen[idx0+40] + cLen[idx0+41] + cLen[idx0+42]) / 3.0;
-    if (u > 0.65 * avgMod && u < 1.45 * avgMod &&
-        mu > 0.65 * avgMod && mu < 1.45 * avgMod &&
-        eu > 0.65 * avgMod && eu < 1.45 * avgMod &&
-        Math.abs(cLen[idx0+19]-mu) < mu*0.60 && Math.abs(cLen[idx0+21]-mu) < mu*0.60 &&
-        Math.abs(cLen[idx0+40]-eu) < eu*0.60 && Math.abs(cLen[idx0+42]-eu) < eu*0.60) {
+    if (u > 0.58 * avgMod && u < 1.55 * avgMod &&
+        mu > 0.58 * avgMod && mu < 1.55 * avgMod &&
+        eu > 0.58 * avgMod && eu < 1.55 * avgMod &&
+        Math.abs(cLen[idx0+19]-mu) < mu*0.68 && Math.abs(cLen[idx0+21]-mu) < mu*0.68 &&
+        Math.abs(cLen[idx0+40]-eu) < eu*0.68 && Math.abs(cLen[idx0+42]-eu) < eu*0.68) {
       const digits = new Int8Array(8);
       let ok = true, errSum = 0;
       for (let j = 0; j < 4; j++) {
         const o = idx0 + 3 + j * 4;
         const dW = cLen[o] + cLen[o+1] + cLen[o+2] + cLen[o+3];
-        if (dW < 5.4 * avgMod || dW > 8.6 * avgMod) { ok = false; break; }
+        if (dW < 5.1 * avgMod || dW > 8.9 * avgMod) { ok = false; break; }
         const [dl, el] = _matchRun4Strict(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _L_RUNS);
         if (dl === -1) { ok = false; break; }
         digits[j] = dl; errSum += el;
@@ -10556,13 +10558,13 @@
         for (let j = 0; j < 4; j++) {
       const o = idx0 + 24 + j * 4;
       const dW = cLen[o] + cLen[o+1] + cLen[o+2] + cLen[o+3];
-      if (dW < 5.4 * avgMod || dW > 8.6 * avgMod) { ok = false; break; }
+      if (dW < 5.1 * avgMod || dW > 8.9 * avgMod) { ok = false; break; }
       const [dr, er] = _matchRun4Strict(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _R_RUNS);
       if (dr === -1) { ok = false; break; }
       digits[j + 4] = dr; errSum += er;
         }
       }
-      if (ok && errSum <= 2.6) {
+      if (ok && errSum <= 3.6) {
         let sumOdd = 0, sumEven = 0;
         for (let k = 0; k < 7; k++) { if (k & 1) sumEven += digits[k]; else sumOdd += digits[k]; }
         const chk = (10 - ((3 * sumOdd + sumEven) % 10)) % 10;
@@ -10649,24 +10651,30 @@
   function registerLocalCamVote(rawCode, engine, frameId, onConfirmed) {
     const valid = validateScannedCandidate(rawCode, engine, false);
     if (!valid) return false;
-    if (frameId === localCamStreakFrame) return false;
     const now = Date.now();
-    if (valid.code !== localCamStreakCode || (now - localCamStreakTs) > 900) {
-      localCamStreakCode = valid.code;
-      localCamStreakCount = 1;
-    } else {
-      localCamStreakCount++;
+    for (const [k, v] of localCamConsensusMap.entries()) {
+      if (now - v.lastTs > 1500) localCamConsensusMap.delete(k);
     }
-    localCamStreakFrame = frameId;
-    localCamStreakTs = now;
+    let rec = localCamConsensusMap.get(valid.code);
+    if (!rec) {
+      rec = { frames: new Set(), engines: new Set(), lastTs: now };
+      localCamConsensusMap.set(valid.code, rec);
+    }
+    rec.frames.add(frameId);
+    rec.engines.add(engine);
+    rec.lastTs = now;
 
-    const need = (engine === 'native' && valid.gs1Verified) ? 3 : 4;
+    let rival = 0;
+    for (const [k, v] of localCamConsensusMap.entries()) {
+      if (k !== valid.code && v.frames.size > rival) rival = v.frames.size;
+    }
+    const need = rival > 0 ? Math.max(3, rival + 2) : 2;
     const fb = document.getElementById('localCameraFeedback');
-    if (localCamStreakCount < need) {
-      if (fb) fb.textContent = `🛡️ تثبيت الأرقام (${localCamStreakCount}/${need}): ${valid.code}`;
+    if (rec.frames.size < need) {
+      if (fb) fb.textContent = `⚡ تأكيد سريع (${rec.frames.size}/${need}): ${valid.code}`;
       return false;
     }
-    localCamStreakCode = ''; localCamStreakCount = 0; localCamStreakFrame = -1;
+    localCamConsensusMap.clear();
     onConfirmed(valid.code);
     return true;
   }
@@ -10847,7 +10855,7 @@
                   const errs = (r.codeResult.decodedCodes || []).filter(x => typeof x.error === 'number').map(x => x.error);
                   const avgE = errs.length ? errs.reduce((a, b) => a + b, 0) / errs.length : 1;
                   const maxE = errs.length ? Math.max(...errs) : 1;
-                  if (avgE <= 0.11 && maxE <= 0.22) registerLocalCamVote(c, 'quagga', fid, onDecoded);
+                  if (avgE <= 0.14 && maxE <= 0.28) registerLocalCamVote(c, 'quagga', fid, onDecoded);
                 });
               } catch (_) { localCamQuaggaBusy = false; }
             }

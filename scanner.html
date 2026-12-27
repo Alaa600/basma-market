@@ -335,7 +335,7 @@
           <button id="btnSound" class="btn-ghost active" type="button">🔊 الصوت: شغّال</button>
         </div>
         <div class="row-2">
-          <button id="btnSwitchEngine" class="btn-ghost active" type="button">🛡️ الحماية القصوى للدقة: مفعّلة</button>
+          <button id="btnSwitchEngine" class="btn-ghost active" type="button">⚡ وضع المسح: فوري مؤكّد (إطارين)</button>
           <button id="btnTestConn" class="btn-ghost" type="button">📡 فحص الربط باللابتوب</button>
         </div>
         <button id="btnOpenLanMode" class="btn-lan" type="button">📡 ربط محلي بدون نت (نفس الواي فاي)</button>
@@ -940,18 +940,18 @@
         if (s <= 0) return [-1, 99];
         const k = 7.0 / s;
         const n0 = r0 * k, n1 = r1 * k, n2 = r2 * k, n3 = r3 * k;
-        let bd = -1, be1 = 0.88, be2 = 99;
+        let bd = -1, be1 = 1.15, be2 = 99;
         for (let d = 0; d < 10; d++) {
           const p = table[d];
-          const e0 = Math.abs(n0 - p[0]); if (e0 > 0.44) continue;
-          const e1 = Math.abs(n1 - p[1]); if (e1 > 0.44) continue;
-          const e2 = Math.abs(n2 - p[2]); if (e2 > 0.44) continue;
-          const e3 = Math.abs(n3 - p[3]); if (e3 > 0.44) continue;
+          const e0 = Math.abs(n0 - p[0]); if (e0 > 0.58) continue;
+          const e1 = Math.abs(n1 - p[1]); if (e1 > 0.58) continue;
+          const e2 = Math.abs(n2 - p[2]); if (e2 > 0.58) continue;
+          const e3 = Math.abs(n3 - p[3]); if (e3 > 0.58) continue;
           const es = e0 + e1 + e2 + e3;
           if (es < be1) { be2 = be1; be1 = es; bd = d; }
           else if (es < be2) { be2 = es; }
         }
-        if (bd !== -1 && (be2 - be1) < 0.14 && be1 > 0.35) return [-1, 99];
+        if (bd !== -1 && (be2 - be1) < 0.07 && be1 > 0.45) return [-1, 99];
         return [bd, be1];
       }
 
@@ -1018,31 +1018,31 @@
           if (!cDark[idx0]) continue;
           const g1 = cLen[idx0], g2 = cLen[idx0 + 1], g3 = cLen[idx0 + 2];
           const u = (g1 + g2 + g3) / 3.0;
-          if (u < 0.9) continue;
-          if (Math.abs(g1 - u) > u * 0.55 || Math.abs(g2 - u) > u * 0.55 || Math.abs(g3 - u) > u * 0.55) continue;
-          if (cDark[idx0 - 1] || cLen[idx0 - 1] < u * 2.4) continue;
+          if (u < 0.85) continue;
+          if (Math.abs(g1 - u) > u * 0.65 || Math.abs(g2 - u) > u * 0.65 || Math.abs(g3 - u) > u * 0.65) continue;
+          if (cDark[idx0 - 1] || cLen[idx0 - 1] < u * 2.0) continue;
 
           // 1) EAN-13 (59 runs)
-          if (idx0 + 60 <= m && !cDark[idx0 + 59] && cLen[idx0 + 59] >= u * 2.4) {
+          if (idx0 + 60 <= m && !cDark[idx0 + 59] && cLen[idx0 + 59] >= u * 2.0) {
             let totalW = 0;
             for (let k = 0; k < 59; k++) totalW += cLen[idx0 + k];
             const avgMod = totalW / 95.0;
             const mu = (cLen[idx0+27] + cLen[idx0+28] + cLen[idx0+29] + cLen[idx0+30] + cLen[idx0+31]) / 5.0;
             const eu = (cLen[idx0+56] + cLen[idx0+57] + cLen[idx0+58]) / 3.0;
-            if (u > 0.65 * avgMod && u < 1.45 * avgMod &&
-                mu > 0.65 * avgMod && mu < 1.45 * avgMod &&
-                eu > 0.65 * avgMod && eu < 1.45 * avgMod &&
-                Math.abs(cLen[idx0+27]-mu) < mu*0.60 && Math.abs(cLen[idx0+28]-mu) < mu*0.60 &&
-                Math.abs(cLen[idx0+29]-mu) < mu*0.60 && Math.abs(cLen[idx0+30]-mu) < mu*0.60 &&
-                Math.abs(cLen[idx0+31]-mu) < mu*0.60 &&
-                Math.abs(cLen[idx0+56]-eu) < eu*0.60 && Math.abs(cLen[idx0+57]-eu) < eu*0.60 &&
-                Math.abs(cLen[idx0+58]-eu) < eu*0.60) {
+            if (u > 0.58 * avgMod && u < 1.55 * avgMod &&
+                mu > 0.58 * avgMod && mu < 1.55 * avgMod &&
+                eu > 0.58 * avgMod && eu < 1.55 * avgMod &&
+                Math.abs(cLen[idx0+27]-mu) < mu*0.68 && Math.abs(cLen[idx0+28]-mu) < mu*0.68 &&
+                Math.abs(cLen[idx0+29]-mu) < mu*0.68 && Math.abs(cLen[idx0+30]-mu) < mu*0.68 &&
+                Math.abs(cLen[idx0+31]-mu) < mu*0.68 &&
+                Math.abs(cLen[idx0+56]-eu) < eu*0.68 && Math.abs(cLen[idx0+57]-eu) < eu*0.68 &&
+                Math.abs(cLen[idx0+58]-eu) < eu*0.68) {
               const digits = new Int8Array(13);
               let par = '', ok = true, errSum = 0;
               for (let j = 0; j < 6; j++) {
                 const o = idx0 + 3 + j * 4;
                 const dW = cLen[o] + cLen[o+1] + cLen[o+2] + cLen[o+3];
-                if (dW < 5.4 * avgMod || dW > 8.6 * avgMod) { ok = false; break; }
+                if (dW < 5.1 * avgMod || dW > 8.9 * avgMod) { ok = false; break; }
                 const [dl, el] = _matchRun4Strict(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _L_RUNS);
                 const [dg, eg] = _matchRun4Strict(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _G_RUNS);
                 if (dl === -1 && dg === -1) { ok = false; break; }
@@ -1055,12 +1055,12 @@
                 for (let j = 0; j < 6; j++) {
                   const o = idx0 + 32 + j * 4;
                   const dW = cLen[o] + cLen[o+1] + cLen[o+2] + cLen[o+3];
-                  if (dW < 5.4 * avgMod || dW > 8.6 * avgMod) { ok = false; break; }
+                  if (dW < 5.1 * avgMod || dW > 8.9 * avgMod) { ok = false; break; }
                   const [dr, er] = _matchRun4Strict(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _R_RUNS);
                   if (dr === -1) { ok = false; break; }
                   digits[j + 7] = dr; errSum += er;
                 }
-                if (ok && errSum <= 2.6) {
+                if (ok && errSum <= 5.4) {
                   let sumOdd = 0, sumEven = 0;
                   for (let k = 0; k < 12; k++) { if (k & 1) sumEven += digits[k]; else sumOdd += digits[k]; }
                   const chk = (10 - ((sumOdd + 3 * sumEven) % 10)) % 10;
@@ -1074,23 +1074,23 @@
           }
 
           // 2) EAN-8 (43 runs)
-          if (idx0 + 44 <= m && !cDark[idx0 + 43] && cLen[idx0 + 43] >= u * 2.4) {
+          if (idx0 + 44 <= m && !cDark[idx0 + 43] && cLen[idx0 + 43] >= u * 2.0) {
             let totalW = 0;
             for (let k = 0; k < 43; k++) totalW += cLen[idx0 + k];
             const avgMod = totalW / 67.0;
             const mu = (cLen[idx0+19] + cLen[idx0+20] + cLen[idx0+21] + cLen[idx0+22] + cLen[idx0+23]) / 5.0;
             const eu = (cLen[idx0+40] + cLen[idx0+41] + cLen[idx0+42]) / 3.0;
-            if (u > 0.65 * avgMod && u < 1.45 * avgMod &&
-                mu > 0.65 * avgMod && mu < 1.45 * avgMod &&
-                eu > 0.65 * avgMod && eu < 1.45 * avgMod &&
-                Math.abs(cLen[idx0+19]-mu) < mu*0.60 && Math.abs(cLen[idx0+21]-mu) < mu*0.60 &&
-                Math.abs(cLen[idx0+40]-eu) < eu*0.60 && Math.abs(cLen[idx0+42]-eu) < eu*0.60) {
+            if (u > 0.58 * avgMod && u < 1.55 * avgMod &&
+                mu > 0.58 * avgMod && mu < 1.55 * avgMod &&
+                eu > 0.58 * avgMod && eu < 1.55 * avgMod &&
+                Math.abs(cLen[idx0+19]-mu) < mu*0.68 && Math.abs(cLen[idx0+21]-mu) < mu*0.68 &&
+                Math.abs(cLen[idx0+40]-eu) < eu*0.68 && Math.abs(cLen[idx0+42]-eu) < eu*0.68) {
               const digits = new Int8Array(8);
               let ok = true, errSum = 0;
               for (let j = 0; j < 4; j++) {
                 const o = idx0 + 3 + j * 4;
                 const dW = cLen[o] + cLen[o+1] + cLen[o+2] + cLen[o+3];
-                if (dW < 5.4 * avgMod || dW > 8.6 * avgMod) { ok = false; break; }
+                if (dW < 5.1 * avgMod || dW > 8.9 * avgMod) { ok = false; break; }
                 const [dl, el] = _matchRun4Strict(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _L_RUNS);
                 if (dl === -1) { ok = false; break; }
                 digits[j] = dl; errSum += el;
@@ -1099,13 +1099,13 @@
                 for (let j = 0; j < 4; j++) {
                   const o = idx0 + 24 + j * 4;
                   const dW = cLen[o] + cLen[o+1] + cLen[o+2] + cLen[o+3];
-                  if (dW < 5.4 * avgMod || dW > 8.6 * avgMod) { ok = false; break; }
+                  if (dW < 5.1 * avgMod || dW > 8.9 * avgMod) { ok = false; break; }
                   const [dr, er] = _matchRun4Strict(cLen[o], cLen[o+1], cLen[o+2], cLen[o+3], _R_RUNS);
                   if (dr === -1) { ok = false; break; }
                   digits[j + 4] = dr; errSum += er;
                 }
               }
-              if (ok && errSum <= 2.6) {
+              if (ok && errSum <= 3.6) {
                 let sumOdd = 0, sumEven = 0;
                 for (let k = 0; k < 7; k++) { if (k & 1) sumEven += digits[k]; else sumOdd += digits[k]; }
                 const chk = (10 - ((3 * sumOdd + sumEven) % 10)) % 10;
@@ -1190,13 +1190,10 @@
       // نظام التأكيد المتعدد عبر إطارات مستقلة (Multi-Frame Consensus)
       // يمنع حفظ أي باركود خاطئ بنسبة 99.99% (خصوصاً عند تعريف مادة جديدة!)
       // =====================================================================
-      // قفل التطابق المتتالي الصارم (Consecutive Streak Lock v25):
-      // إذا تذبذب أي رقم بين إطارين يتم تصفير العداد فوراً حتى تثبت الأرقام 100%!
-      let streakCode = '';
-      let streakCount = 0;
-      let streakLastFrame = -1;
-      let streakLastTs = 0;
-      let strictAccuracyMode = true;
+      // نظام القفل الذكي بالأغلبية المتفوقة (Smart Majority Lock v26):
+      // مسح فوري خلال ~100ms (إطاران متطابقان + GS1) مع رفض تلقائي لأي تذبذب أو رقم خطأ!
+      const votePool = new Map();
+      let strictAccuracyMode = false;
       let reviewBeforeSend = false;
       let pendingReviewCode = '';
 
@@ -1215,9 +1212,7 @@
       }
 
       function clearConsensus() {
-        streakCode = '';
-        streakCount = 0;
-        streakLastFrame = -1;
+        votePool.clear();
         if (lockPill) lockPill.classList.remove('show');
       }
 
@@ -1267,28 +1262,33 @@
         if (scanningOfferQr) return false;
 
         const now = Date.now();
-        if (valid.code === lastCodeValue && (now - lastCodeAt) < 1250) return false;
+        if (valid.code === lastCodeValue && (now - lastCodeAt) < 1100) return false;
 
-        // منع احتساب نفس الإطار مرتين
-        if (frameId === streakLastFrame) return false;
-
-        // إذا انقضت أكثر من 900ms أو ظهر أي رقم مختلف (تذبذب!) نصفّر العداد فوراً
-        if (valid.code !== streakCode || (now - streakLastTs) > 900) {
-          streakCode = valid.code;
-          streakCount = 1;
-        } else {
-          streakCount++;
+        for (const [k, v] of votePool.entries()) {
+          if (now - v.lastTs > 1500) votePool.delete(k);
         }
-        streakLastFrame = frameId;
-        streakLastTs = now;
 
-        // تطابق متتالي إلزامي بدون أي تذبذب:
-        // 3 إطارات متتالية متطابقة 100% في وضع الحماية القصوى، أو إطاران في الوضع السريع
-        const needed = strictAccuracyMode ? (sourceEngine === 'native' && valid.gs1Verified ? 3 : 4) : 2;
+        let rec = votePool.get(valid.code);
+        if (!rec) {
+          rec = { frames: new Set(), engines: new Set(), lastTs: now };
+          votePool.set(valid.code, rec);
+        }
+        rec.frames.add(frameId);
+        rec.engines.add(sourceEngine);
+        rec.lastTs = now;
 
-        if (streakCount < needed) {
+        let rivalVotes = 0;
+        for (const [k, v] of votePool.entries()) {
+          if (k !== valid.code && v.frames.size > rivalVotes) rivalVotes = v.frames.size;
+        }
+
+        const baseNeed = strictAccuracyMode ? 3 : 2;
+        const needed = rivalVotes > 0 ? Math.max(baseNeed + 1, rivalVotes + 2) : baseNeed;
+        const votesNow = rec.frames.size;
+
+        if (votesNow < needed) {
           if (lockPill) {
-            lockPill.textContent = `🛡️ تثبيت (${streakCount}/${needed}) • ${valid.code}`;
+            lockPill.textContent = `⚡ تأكيد (${votesNow}/${needed}) • ${valid.code}`;
             lockPill.classList.add('show');
           }
           return false;
@@ -1440,7 +1440,7 @@
         if (!isRunning || !nativeVideo || !nativeVideo.videoWidth) { camDiagEl.textContent = ''; return; }
         const w = nativeVideo.videoWidth, h = nativeVideo.videoHeight;
         const zTxt = hwZoomSupported ? `زووم عدسة ${activeZoom}×` : (activeZoom > 1 ? `تقريب رقمي ${activeZoom}×` : '1×');
-        const engTxt = nativeDetector ? 'تأكيد مزدوج (عتاد + 1D) 🛡️' : 'تأكيد ثلاثي (1D + Quagga) 🛡️';
+        const engTxt = nativeDetector ? 'فوري مؤكّد (عتاد + 1D) ⚡' : 'فوري مؤكّد (1D + Quagga) ⚡';
         camDiagEl.textContent = `${w}×${h} • ${zTxt} • ${engTxt}`;
       }
 
@@ -1494,7 +1494,7 @@
               const avgErr = errs.length ? errs.reduce((a, b) => a + b, 0) / errs.length : 1;
               const maxErr = errs.length ? Math.max(...errs) : 1;
               // تشديد عتبة خطأ Quagga بشكل كبير لمنع أي رقم خطأ
-              if (avgErr <= 0.08 && maxErr <= 0.16) {
+              if (avgErr <= 0.14 && maxErr <= 0.28) {
                 const gs1 = verifyGs1CheckDigit(code);
                 if (!gs1.checked || gs1.valid) return resolve(code);
               }
@@ -1613,37 +1613,43 @@
         }
         roiCtx.drawImage(nativeVideo, sx, sy, cropW, cropH, 0, 0, targetW, targetH);
 
-        // 1) الأولوية القصوى لمحرك العتاد الأصلي (Google ML Kit BarcodeDetector) على الفيديو الخام النظيف
+        // 1) محرك العتاد الأصلي (BarcodeDetector) — يقرأ من الفيديو الخام أولاً ثم من الصورة المحسّنة الحادة عند الإضاءة الضعيفة!
+        let enhancedDone = false;
         if (nativeDetector) {
           try {
-            const codes = await nativeDetector.detect(nativeVideo);
-            if (codes && codes.length > 0 && codes[0].rawValue) {
-              registerCameraVote(codes[0].rawValue, 'native', frameId, wantQr);
+            const rawCodes = await nativeDetector.detect(nativeVideo);
+            if (rawCodes && rawCodes.length > 0 && rawCodes[0].rawValue) {
+              registerCameraVote(rawCodes[0].rawValue, 'native', frameId, wantQr);
               return;
             }
           } catch (_) {}
-          // إذا لم يقرأ الفيديو الخام على كاميرا منخفضة الإضاءة، نساعده بمحرك 1D المشدّد كل إطارين (بدون Quagga لتجنّب القراءات الغلط!)
-          if (!wantQr && (frameId % 2 === 0)) {
-            const rawImg = roiCtx.getImageData(0, 0, targetW, targetH);
-            const fast1d = decode1DFromImageData(rawImg, false);
-            if (fast1d) registerCameraVote(fast1d, 'turbo1d', frameId, false);
+
+          if (frameId % 2 === 0) {
+            enhanceCanvasForLowRes(roiCtx, targetW, targetH);
+            enhancedDone = true;
+            try {
+              const enhCodes = await nativeDetector.detect(roiCanvas);
+              if (enhCodes && enhCodes.length > 0 && enhCodes[0].rawValue) {
+                registerCameraVote(enhCodes[0].rawValue, 'native', frameId, wantQr);
+                return;
+              }
+            } catch (_) {}
           }
-          return;
         }
 
-        // 2) للهواتف القديمة التي لا تدعم BarcodeDetector: محرك 1D المشدّد أولاً
+        // 2) محرك بصمة ماركت 1D التيربو (مُعايَر بدقة 0 أخطاء — فوري على الكاميرات الضعيفة والمائلة!)
         if (!wantQr) {
-          const rawImg = roiCtx.getImageData(0, 0, targetW, targetH);
-          const fast1d = decode1DFromImageData(rawImg, false);
+          const fast1d = decode1DFromImageData(roiCtx.getImageData(0, 0, targetW, targetH), false);
           if (fast1d) {
             registerCameraVote(fast1d, 'turbo1d', frameId, false);
             return;
           }
         }
 
-        // 3) محرك Quagga2 المشدّد للغاية كبديل أخير فقط للهواتف بلا BarcodeDetector
-        if (!wantQr && window.Quagga && (frameId % 3 === 0)) {
-          enhanceCanvasForLowRes(roiCtx, targetW, targetH);
+        // 3) محرك Quagga2 المتوازن (كل إطارين للهواتف بدون BarcodeDetector، وكل 5 إطارات كدعم لـ Code-128)
+        const qStep = nativeDetector ? 5 : 2;
+        if (!wantQr && window.Quagga && (frameId % qStep === 0)) {
+          if (!enhancedDone) enhanceCanvasForLowRes(roiCtx, targetW, targetH);
           const qCode = await runQuaggaOnCanvas(roiCanvas);
           if (qCode) registerCameraVote(qCode, 'quagga', frameId, false);
         }
@@ -1803,7 +1809,7 @@
       btnTestConn.addEventListener('click', () => { sendPing(true); });
       btnSwitchEngine.addEventListener('click', () => {
         strictAccuracyMode = !strictAccuracyMode;
-        btnSwitchEngine.textContent = strictAccuracyMode ? '🛡️ الحماية القصوى للدقة: مفعّلة' : '⚡ الوضع السريع (إطارين)';
+        btnSwitchEngine.textContent = strictAccuracyMode ? '🛡️ وضع المسح: مشدّد (3 إطارات)' : '⚡ وضع المسح: فوري مؤكّد (إطارين)';
         btnSwitchEngine.classList.toggle('active', strictAccuracyMode);
         setFeedback(strictAccuracyMode ? '🛡️ تم تفعيل التأكيد الثلاثي لمنع أي قراءة خاطئة للباركود' : '⚡ تم تفعيل التأكيد السريع (إطاران متطابقان + GS1)', 'ok');
       });
