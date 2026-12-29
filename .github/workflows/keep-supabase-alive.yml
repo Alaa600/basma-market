@@ -1,0 +1,68 @@
+name: Keep Supabase Active (Basma Market)
+
+on:
+  schedule:
+    # يعمل تلقائياً كل 3 أيام الساعة 06:00 صباحاً بتوقيت UTC (09:00 صباحاً بتوقيت سوريا)
+    - cron: '0 6 */3 * *'
+  # يتيح لك التشغيل اليدوي الفوري للتجربة من تبويب Actions
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ping Supabase database (rpc_get_public_plans)
+        env:
+          SECRET_URL: ${{ secrets.SUPABASE_URL }}
+          SECRET_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+
+          # استخدام GitHub Secrets إن وُجدت، وإلا القراءة التلقائية من config.js في المستودع
+          SUPABASE_URL="${SECRET_URL:-}"
+          SUPABASE_KEY="${SECRET_KEY:-}"
+
+          if [ -z "$SUPABASE_URL" ] && [ -f "config.js" ]; then
+            SUPABASE_URL=$(grep -oE "SUPABASE_URL:[[:space:]]*'[^']+'" config.js | head -n1 | sed -E "s/.*'([^']+)'/\1/")
+          fi
+
+          if [ -z "$SUPABASE_KEY" ] && [ -f "config.js" ]; then
+            SUPABASE_KEY=$(grep -oE "SUPABASE_ANON_KEY:[[:space:]]*'[^']+'" config.js | head -n1 | sed -E "s/.*'([^']+)'/\1/")
+          fi
+
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then
+            echo "❌ لم يتم العثور على SUPABASE_URL أو SUPABASE_ANON_KEY في Secrets أو في config.js"
+            exit 1
+          fi
+
+          # إزالة الشرطة المائلة الأخيرة إن وُجدت
+          SUPABASE_URL="${SUPABASE_URL%/}"
+          ENDPOINT="${SUPABASE_URL}/rest/v1/rpc/rpc_get_public_plans"
+
+          # بناء الترويسات بما يتوافق مع مفاتيح sb_publishable_ الجديدة ومفاتيح JWT القديمة
+          HEADERS=(-H "apikey: ${SUPABASE_KEY}" -H "Content-Type: application/json")
+          if [[ "$SUPABASE_KEY" == eyJ* ]]; then
+            HEADERS+=(-H "Authorization: Bearer ${SUPABASE_KEY}")
+          fi
+
+          echo "🔄 إرسال طلب تنشيط خفيف إلى Supabase..."
+          HTTP_STATUS=$(curl -sS -o /tmp/supabase_resp.json -w "%{http_code}" \
+            --retry 3 --retry-delay 5 --max-time 25 \
+            -X POST "$ENDPOINT" \
+            "${HEADERS[@]}" \
+            -d '{}')
+
+          echo "HTTP Status: $HTTP_STATUS"
+          if [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ]; then
+            echo "✅ تم تنشيط قاعدة بيانات Supabase بنجاح وتصفير عدّاد الخمول."
+          else
+            echo "❌ فشل الطلب — الاستجابة:"
+            cat /tmp/supabase_resp.json || true
+            exit 1
+          fi
