@@ -4420,7 +4420,13 @@
           </p>
           <div style="display:flex; flex-direction:column; gap:9px;">
             <button id="fullExcelBtn" class="btn btn-success" style="padding:12px; font-size:15px;" onclick="exportAllToExcel()">📊 تصدير إكسل شامل لكل شيء (.xlsx — 11 ورقة)</button>
-            <button class="btn btn-primary" onclick="downloadFullBackupJSON()">تحميل نسخة قاعدة بيانات كاملة (JSON)</button>
+            <button class="btn btn-primary" onclick="downloadFullBackupJSON()">💾 تحميل نسخة قاعدة بيانات كاملة (JSON + SHA-256)</button>
+            <input id="restoreBackupFileInput" type="file" accept=".json,application/json" style="display:none;" onchange="handleRestoreBackupFileSelect(event)" />
+            <button type="button" class="btn btn-warning" onclick="triggerRestoreBackupPicker()">♻️ استعادة من نسخة احتياطية (JSON)</button>
+            <div id="storagePersistStatusRow" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:rgba(15,23,42,0.55); border:1px solid var(--border); padding:8px 11px; border-radius:10px; font-size:12px;">
+              <span style="color:var(--muted);">حماية تخزين المتصفح (IndexedDB): <strong id="storageQuotaText">—</strong></span>
+              <span id="storagePersistBadge" class="tag tag-warn">جاري الفحص...</span>
+            </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
               <button class="btn btn-sm" onclick="exportInventoryCSV()">المستودع فقط (CSV)</button>
               <button class="btn btn-sm" onclick="exportCustomerDebtsCSV()">ديون الزبائن فقط (CSV)</button>
@@ -5462,6 +5468,7 @@
       <button class="btn btn-primary" onclick="exportOfflineQueueJSON()">تصدير الطابور كملف احتياطي (JSON)</button>
     </div>
 
+    <div id="sqOtherStoresNotice" class="customer-banner" style="display:none; margin-top:0; margin-bottom:10px; font-size:12.5px;"></div>
     <div class="table-wrap" style="max-height:320px; overflow-y:auto;">
       <table>
         <thead>
@@ -5957,8 +5964,14 @@
         <input id="resetConfirmWordInput" type="text" placeholder="اكتب: تصفير" style="text-align:center; font-size:17px; font-weight:800;" />
       </div>
     </div>
+    <div id="resetMgrPassMissingWarn" class="customer-banner danger" style="display:none; margin-top:10px; margin-bottom:0; font-size:12.5px;">
+      <span>🔒 <strong>مطلوب أولاً:</strong> عيّن كلمة سر المدير من «الإعدادات والأمان» قبل تصفير الحساب لحماية بياناتك.</span>
+    </div>
+    <button type="button" class="btn btn-primary" style="width:100%; margin-top:12px;" onclick="downloadFullBackupJSON()">
+      💾 تحميل نسخة احتياطية كاملة (JSON) قبل التصفير
+    </button>
     <div id="resetStoreErr" style="display:none; color:var(--danger-text); font-weight:700; font-size:13px; margin-top:10px; text-align:center;"></div>
-    <div style="display:flex; gap:8px; margin-top:16px;">
+    <div style="display:flex; gap:8px; margin-top:12px;">
       <button id="confirmResetStoreBtn" type="button" class="btn btn-danger" style="flex:1; min-height:46px; font-size:15.5px;" onclick="executeResetStoreAccount()">
         🧹 تنفيذ تصفير الحساب الآن
       </button>
@@ -6195,6 +6208,55 @@
   </div>
 </div>
 
+
+<!-- 33. نافذة استعادة نسخة احتياطية كاملة (JSON + SHA-256 + تحقق كلمة سر المدير على السيرفر) -->
+<div id="restoreBackupModal" class="modal-backdrop">
+  <div class="modal wide" style="max-width:590px; border:2px solid rgba(245, 158, 11, 0.7);">
+    <div class="modal-header">
+      <h3>♻️ معاينة واستعادة نسخة احتياطية كاملة</h3>
+      <button class="btn btn-sm" onclick="closeModal('restoreBackupModal')">إغلاق</button>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+      <span id="restoreShaBadge" class="tag tag-warn">جاري الفحص...</span>
+      <button type="button" class="btn btn-sm btn-primary" onclick="downloadFullBackupJSON()">💾 تنزيل نسخة من الوضع الحالي أولاً</button>
+    </div>
+
+    <div id="restoreBackupMeta" class="customer-banner" style="margin-top:0; margin-bottom:12px; font-size:12.5px;"></div>
+
+    <div class="table-wrap" style="max-height:190px; overflow-y:auto; margin-bottom:12px;">
+      <table>
+        <thead><tr><th>الجدول داخل النسخة</th><th>عدد السجلات</th></tr></thead>
+        <tbody id="restoreBackupCountsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="customer-banner danger" style="margin-top:0; margin-bottom:12px; font-size:12.5px; line-height:1.6;">
+      <span><strong>ملاحظة أمان:</strong> تعمل الاستعادة داخل معاملة SQL ذرية واحدة (إن وقع أي خلل تتراجع القاعدة تلقائياً بدون تلف). يبقى اشتراكك وحساب دخولك وكلمة سر المدير ورمز الماسح كما هي.</span>
+    </div>
+
+    <div id="restoreMgrPassMissingWarn" class="customer-banner danger" style="display:none; margin-top:0; margin-bottom:10px; font-size:12.5px;">
+      <span>🔒 <strong>مطلوب أولاً:</strong> عيّن كلمة سر المدير من «الإعدادات والأمان» قبل استعادة أي نسخة احتياطية.</span>
+    </div>
+
+    <div class="form-grid">
+      <div>
+        <label>🔐 كلمة سر المدير</label>
+        <input id="restoreMgrPassInput" type="password" placeholder="كلمة سر المدير..." autocomplete="current-password" style="text-align:center;" />
+      </div>
+      <div>
+        <label>✍️ اكتب كلمة <strong style="color:var(--warning-text);">استعادة</strong> للتأكيد</label>
+        <input id="restoreConfirmWordInput" type="text" placeholder="اكتب: استعادة" style="text-align:center; font-weight:800;" />
+      </div>
+    </div>
+    <div id="restoreBackupErr" style="display:none; color:var(--danger-text); font-weight:700; font-size:13px; margin-top:10px; text-align:center;"></div>
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button id="confirmRestoreBackupBtn" type="button" class="btn btn-warning" style="flex:1; min-height:46px; font-size:15px;" onclick="executeRestoreFullBackup()">♻️ استعادة البيانات الآن</button>
+      <button type="button" class="btn" onclick="closeModal('restoreBackupModal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
 <div id="printArea"></div>
 <div id="toastBox"></div>
 
@@ -6297,8 +6359,11 @@
     rawCustomers: [],
     products: [],
     customers: [],
+    rawSuppliers: [],
     suppliers: [],
     accounts: [],
+    syncQueueOtherStoresCount: 0,
+    _pendingRestoreBackup: null,
     categories: [],
     currentStmtType: 'customer',
     currentStmtParty: null,
@@ -6631,12 +6696,15 @@
     navigateTo('pos');
   }
 
+  function hasManagerPassword() {
+    return Boolean(state.store && state.store.has_manager_password);
+  }
+
   function requestReturnToManager() {
     if (!state.isOwner) {
       return toast('🔒 هذا الحساب مخصّص للكاشير فقط — لا يملك صلاحية الدخول للوحة المدير', 'err');
     }
-    const hasPass = !!(state.store && state.store.manager_access_hash);
-    if (hasPass) {
+    if (hasManagerPassword()) {
       const inp = document.getElementById('managerUnlockInput');
       const err = document.getElementById('managerUnlockErr');
       if (inp) inp.value = '';
@@ -6664,22 +6732,33 @@
       err.style.display = 'block';
       return;
     }
-    const calcHash = await hashManagerPassword(entered);
-    const storedHash = state.store?.manager_access_hash || '';
-    if (calcHash !== storedHash) {
-      err.textContent = '❌ كلمة مرور المدير غير صحيحة';
+    if (!navigator.onLine || state.offlineOnlySession || !sb) {
+      err.textContent = '🔒 يلزم اتصال بالإنترنت للتحقق من كلمة مرور المدير (لا تُخزَّن بصمتها داخل المتصفح لحمايتك)';
       err.style.display = 'block';
-      inp.select();
       return;
     }
-    closeModal('managerUnlockModal');
-    unlockCashierSession();
-    if (isPosUrlMode() && !window.__BASMA_PREVIEW_MODE__) {
-      window.location.href = new URL('index.html', window.location.href).toString();
-      return;
+    try {
+      const calcHash = await hashManagerPassword(entered);
+      const { data, error } = await sb.rpc('rpc_verify_manager_password', { p_manager_hash: calcHash });
+      if (error) throw error;
+      if (!data || !data.ok) {
+        err.textContent = '❌ كلمة مرور المدير غير صحيحة';
+        err.style.display = 'block';
+        inp.select();
+        return;
+      }
+      closeModal('managerUnlockModal');
+      unlockCashierSession();
+      if (isPosUrlMode() && !window.__BASMA_PREVIEW_MODE__) {
+        window.location.href = new URL('index.html', window.location.href).toString();
+        return;
+      }
+      navigateTo('home');
+      toast('🔓 تم التحقق بنجاح — أهلاً بك في لوحة المدير');
+    } catch (e) {
+      err.textContent = 'تعذّر التحقق الآن: ' + (e.message || 'خطأ شبكة');
+      err.style.display = 'block';
     }
-    navigateTo('home');
-    toast('🔓 تم التحقق بنجاح — أهلاً بك في لوحة المدير');
   }
 
   function navigateTo(tabId) {
@@ -6876,7 +6955,10 @@
     state.rawCustomers = [];
     state.products = [];
     state.customers = [];
+    state.rawSuppliers = [];
     state.suppliers = [];
+    state.syncQueue = [];
+    state.syncQueueOtherStoresCount = 0;
     state.accounts = [];
     state.categories = [];
     state.invoices = [];
@@ -6912,6 +6994,10 @@
     state.settings = data.settings || state.settings;
 
     if (state.store) {
+      if ('manager_access_hash' in state.store) {
+        state.store.has_manager_password = Boolean(state.store.has_manager_password || state.store.manager_access_hash);
+        delete state.store.manager_access_hash;
+      }
       SHOP_NAME = state.store.name || PLATFORM_NAME;
       SHOP_PHONE = state.store.phone || '';
       SHOP_ADDRESS = state.store.address || '';
@@ -6943,6 +7029,7 @@
     document.getElementById('appShell').classList.add('visible');
     updateOnlineState();
 
+    await initPersistentStorage();
     await initLaptopAutoBackup();
     await loadOfflineQueueFromDB();
     await refreshAll();
@@ -7009,7 +7096,8 @@
       if (state.isOwner) {
         if (suppRes.error) throw suppRes.error;
         if (sumRes.error) throw sumRes.error;
-        state.suppliers = suppRes.data || [];
+        state.rawSuppliers = suppRes.data || [];
+        state.suppliers = state.rawSuppliers.map(s => ({ ...s }));
         state.summary = sumRes.data || state.summary;
         state.adjustments = (adjRes.data || []).map(a => ({
           ...a,
@@ -7319,7 +7407,7 @@
         const synced = [];
         for (const it of msg.cart) {
           const p = state.products.find(x => x.id === it.product_id);
-          if (p) synced.push({ product: p, qty: Number(it.qty), unit_price: Number(it.unit_price) });
+          if (p) synced.push({ product: p, qty: Number(it.qty), sale_unit: it.sale_unit || 'piece', unit_price: Number(it.unit_price) });
         }
         state.cart = synced;
         renderCart(true);
@@ -7334,7 +7422,7 @@
         from: APP_TAB_ID,
         type: 'cart_sync',
         storeId: state.storeId,
-        cart: state.cart.map(i => ({ product_id: i.product.id, qty: i.qty, unit_price: i.unit_price }))
+        cart: state.cart.map(i => ({ product_id: i.product.id, qty: i.qty, unit_price: i.unit_price, sale_unit: i.sale_unit || 'piece' }))
       });
     } catch (_) {}
   }
@@ -8678,18 +8766,29 @@
       p_paid_amount: paidAmount,
       p_pay_method: method,
       p_note: note,
-      p_items: state.cart.map(i => ({ product_id: i.product.id, qty: i.qty, sale_unit: i.sale_unit || 'piece' })),
-      p_override_credit_limit: overrideLimit
+      p_items: state.cart.map(i => {
+        const calc = computeCartItemPricing(i);
+        return {
+          product_id: i.product.id,
+          qty: i.qty,
+          sale_unit: i.sale_unit || 'piece',
+          offline_unit_price: calc.effectiveUnitPrice
+        };
+      }),
+      p_override_credit_limit: overrideLimit,
+      p_expected_net: null,
+      p_lock_offline_prices: false
     };
 
     const queueOfflineSale = async () => {
       const localNo = 'OFF-' + String(Date.now()).slice(-5);
+      const offlinePayload = { ...rpcPayload, p_expected_net: net, p_lock_offline_prices: false };
       await enqueueOfflineOperation({
-        id: rpcPayload.p_client_tx_id,
+        id: offlinePayload.p_client_tx_id,
         kind: 'sale',
         status: 'pending',
         created_at: new Date().toISOString(),
-        payload: rpcPayload,
+        payload: offlinePayload,
         display: {
           local_no: localNo,
           party: customerSnapshot,
@@ -9558,30 +9657,56 @@
   }
 
   async function savePurchaseInvoice() {
-    if (!requireOnline('فاتورة الشراء')) return;
+    if (!state.isOwner) return toast('متاح لصاحب المحل فقط', 'err');
     const supplierId = document.getElementById('purchSupplierSelect').value;
     if (!supplierId || !state.purchaseDraft.length) return toast('اختر المورد وأضف مواد الفاتورة', 'err');
+    const payMode = document.getElementById('purchPayMode').value;
+    const paidAmt = Number(document.getElementById('purchPaidAmount').value || 0);
+    const totalAmt = Math.round(state.purchaseDraft.reduce((s, it) => s + Number(it.line_total || (it.qty * it.unit_cost)), 0) * 100) / 100;
+    const remainDebt = payMode === 'cash' ? 0 : (payMode === 'credit' ? totalAmt : Math.max(0, totalAmt - paidAmt));
+    const suppObj = state.suppliers.find(x => x.id === supplierId);
+    const txId = makeUUID();
+    const rpcPayload = {
+      p_client_tx_id: txId,
+      p_supplier_id: supplierId,
+      p_payment_mode: payMode,
+      p_paid_amount: paidAmt,
+      p_pay_method: 'نقدي',
+      p_due_date: document.getElementById('purchDueDate').value || null,
+      p_note: '',
+      p_items: state.purchaseDraft.map(it => ({
+        product_id: it.product.id,
+        qty: it.qty,
+        unit_cost: it.unit_cost,
+        line_total: it.line_total,
+        boxes_per_pack: it.boxes_per_pack,
+        pieces_per_box: it.pieces_per_box,
+        pack_note: it.pack_note
+      }))
+    };
+
+    const queueOfflinePurchase = async () => {
+      await enqueueOfflineOperation({
+        id: txId, kind: 'purchase', status: 'pending', created_at: new Date().toISOString(),
+        payload: rpcPayload,
+        display: { party: suppObj ? suppObj.name : 'مورد', net_amount: totalAmt, remaining_debt: remainDebt, local_no: 'PR-OFF-' + String(Date.now()).slice(-4) },
+        last_error: null, attempts: 0
+      });
+      state.purchaseDraft = [];
+      closeModal('purchaseModal');
+      await loadOfflineQueueFromDB();
+      applyOfflineOverlay();
+      renderEverything();
+      updateSyncQueueUI();
+      triggerAutoLaptopBackup('فاتورة شراء (أوفلاين)');
+      toast('📡 تم حفظ فاتورة الشراء محلياً وتحديث المستودع المؤقت — ستُزامن فور عودة الإنترنت', 'warn');
+    };
+
     const btn = document.getElementById('savePurchBtn');
     btn.disabled = true;
     try {
-      const { error } = await sb.rpc('rpc_create_purchase_invoice', {
-        p_client_tx_id: makeUUID(),
-        p_supplier_id: supplierId,
-        p_payment_mode: document.getElementById('purchPayMode').value,
-        p_paid_amount: Number(document.getElementById('purchPaidAmount').value || 0),
-        p_pay_method: 'نقدي',
-        p_due_date: document.getElementById('purchDueDate').value || null,
-        p_note: '',
-        p_items: state.purchaseDraft.map(it => ({
-          product_id: it.product.id,
-          qty: it.qty,
-          unit_cost: it.unit_cost,
-          line_total: it.line_total,
-          boxes_per_pack: it.boxes_per_pack,
-          pieces_per_box: it.pieces_per_box,
-          pack_note: it.pack_note
-        }))
-      });
+      if (!navigator.onLine || state.offlineOnlySession || !sb) { await queueOfflinePurchase(); return; }
+      const { error } = await withTimeout(sb.rpc('rpc_create_purchase_invoice', rpcPayload), 6500, 'timeout_network');
       if (error) throw error;
       state.purchaseDraft = [];
       closeModal('purchaseModal');
@@ -9589,7 +9714,8 @@
       triggerAutoLaptopBackup('فاتورة شراء (إدخال للمستودع)');
       toast('تم اعتماد فاتورة الشراء وتحديث المستودع والمتوسط المرجح للتكلفة');
     } catch (err) {
-      toast('خطأ: ' + err.message, 'err');
+      if (isNetworkError(err)) await queueOfflinePurchase();
+      else toast('خطأ: ' + err.message, 'err');
     } finally { btn.disabled = false; }
   }
 
@@ -9841,7 +9967,7 @@
   }
 
   async function saveStockAdjustment() {
-    if (!requireOnline('تسوية الجرد')) return;
+    if (!state.isOwner) return toast('متاح لصاحب المحل فقط', 'err');
     const pid = document.getElementById('auditProductSelect').value;
     const p = state.products.find(x => x.id === pid);
     const rawAct = document.getElementById('auditActualQty').value;
@@ -9860,12 +9986,32 @@
       return;
     }
     const reason = document.getElementById('auditReasonSelect').value;
+    const txId = makeUUID();
+    const rpcPayload = { p_client_tx_id: txId, p_product_id: pid, p_actual_qty: act, p_reason: reason };
+    const queueOfflineAdj = async () => {
+      const diffVal = Math.round((act - Number(p.stock_qty)) * Number(p.cost_price || 0) * 100) / 100;
+      await enqueueOfflineOperation({
+        id: txId, kind: 'stock_adjustment', status: 'pending', created_at: new Date().toISOString(),
+        payload: rpcPayload,
+        display: { party: `${p.name} (${p.stock_qty} ← ${act})`, net_amount: Math.abs(diffVal), local_no: 'ADJ-OFF' },
+        last_error: null, attempts: 0
+      });
+      await loadOfflineQueueFromDB();
+      applyOfflineOverlay();
+      renderEverything();
+      updateSyncQueueUI();
+      triggerAutoLaptopBackup('تسوية جرد (أوفلاين)');
+      toast(`📡 تم حفظ جرد «${p.name}» محلياً — سيُزامن فور عودة الإنترنت`, 'warn');
+      const bcInp = document.getElementById('auditBarcodeInput');
+      if (bcInp) { bcInp.value = ''; bcInp.focus(); }
+      document.getElementById('auditActualQty').value = '';
+      calcAuditDiff();
+    };
     const btn = document.getElementById('auditSaveBtn');
     btn.disabled = true;
     try {
-      const { error } = await sb.rpc('rpc_record_stock_adjustment', {
-        p_client_tx_id: makeUUID(), p_product_id: pid, p_actual_qty: act, p_reason: reason
-      });
+      if (!navigator.onLine || state.offlineOnlySession || !sb) { await queueOfflineAdj(); return; }
+      const { error } = await withTimeout(sb.rpc('rpc_record_stock_adjustment', rpcPayload), 6500, 'timeout_network');
       if (error) throw error;
       await refreshAll();
       triggerAutoLaptopBackup('تسوية جرد (نقص / زيادة)');
@@ -9874,7 +10020,10 @@
       if (bcInp) { bcInp.value = ''; bcInp.focus(); }
       document.getElementById('auditActualQty').value = '';
       calcAuditDiff();
-    } catch (err) { toast('خطأ: ' + err.message, 'err'); }
+    } catch (err) {
+      if (isNetworkError(err)) await queueOfflineAdj();
+      else toast('خطأ: ' + err.message, 'err');
+    }
     finally { btn.disabled = false; }
   }
 
@@ -10167,28 +10316,49 @@
     } finally { btn.disabled = false; }
   }
   async function submitExpense() {
-    if (!requireOnline('تسجيل المصروف')) return;
+    if (!state.isOwner) return toast('متاح لصاحب المحل فقط', 'err');
     const amount = Number(document.getElementById('expAmount').value || 0);
     const note = document.getElementById('expNote').value.trim();
     const accountId = document.getElementById('expAccountSelect')?.value || null;
     const method = document.getElementById('expMethodSelect')?.value || 'نقدي';
     if (amount <= 0 || !note) return toast('أدخل المبلغ والبيان', 'err');
+    const txId = makeUUID();
+    const rpcParams = {
+      p_client_tx_id: txId, p_direction: 'out', p_party_type: 'expense',
+      p_customer_id: null, p_supplier_id: null, p_amount: amount, p_method: method, p_note: note
+    };
+    if (accountId) rpcParams.p_account_id = accountId;
+
+    const queueOfflineExp = async () => {
+      await enqueueOfflineOperation({
+        id: txId, kind: 'expense', status: 'pending', created_at: new Date().toISOString(),
+        payload: rpcParams,
+        display: { party: note, net_amount: amount, method, local_no: 'EXP-OFF' },
+        last_error: null, attempts: 0
+      });
+      closeModal('expenseModal');
+      await loadOfflineQueueFromDB();
+      applyOfflineOverlay();
+      renderEverything();
+      updateSyncQueueUI();
+      triggerAutoLaptopBackup('تسجيل مصروف (أوفلاين)');
+      toast('📡 تم حفظ المصروف محلياً مع ربط الحساب — سيُزامن فور عودة الإنترنت', 'warn');
+    };
+
     const btn = document.getElementById('submitExpBtn');
     btn.disabled = true;
     try {
-      const rpcParams = {
-        p_client_tx_id: makeUUID(), p_direction: 'out', p_party_type: 'expense',
-        p_customer_id: null, p_supplier_id: null, p_amount: amount, p_method: method, p_note: note
-      };
-      if (accountId) rpcParams.p_account_id = accountId;
-      const { error } = await sb.rpc('rpc_record_payment', rpcParams);
+      if (!navigator.onLine || state.offlineOnlySession || !sb) { await queueOfflineExp(); return; }
+      const { error } = await withTimeout(sb.rpc('rpc_record_payment', rpcParams), 6500, 'timeout_network');
       if (error) throw error;
       closeModal('expenseModal');
       await refreshAll();
       triggerAutoLaptopBackup('تسجيل مصروف وترحيله للحساب');
       toast('✅ تم تسجيل المصروف وترحيله على الحساب والصندوق بنجاح');
-    } catch (err) { toast('خطأ: ' + err.message, 'err'); }
-    finally { btn.disabled = false; }
+    } catch (err) {
+      if (isNetworkError(err)) await queueOfflineExp();
+      else toast('خطأ: ' + err.message, 'err');
+    } finally { btn.disabled = false; }
   }
 
   // =========================================================================
@@ -10365,14 +10535,16 @@
     if (!state.isOwner || state.isSuperAdmin) {
       return toast('🔒 تصفير الحساب متاح لصاحب المحل فقط', 'err');
     }
-    const hasMgrPass = !!(state.store && state.store.manager_access_hash);
+    const hasMgrPass = hasManagerPassword();
     const lbl = document.getElementById('resetMgrPassLabel');
     const inp = document.getElementById('resetMgrPassInput');
+    const warnEl = document.getElementById('resetMgrPassMissingWarn');
+    const btn = document.getElementById('confirmResetStoreBtn');
     if (lbl) {
-      lbl.textContent = hasMgrPass
-        ? '🔐 أدخل كلمة سر المدير (نفس كلمة مرور الخروج من الكاشير)'
-        : '🔐 أدخل كلمة مرور دخول حساب المدير للتأكيد';
+      lbl.textContent = '🔐 أدخل كلمة سر المدير (نفس كلمة مرور الخروج من الكاشير)';
     }
+    if (warnEl) warnEl.style.display = hasMgrPass ? 'none' : 'block';
+    if (btn) btn.disabled = !hasMgrPass;
     if (inp) inp.value = '';
     const wInp = document.getElementById('resetConfirmWordInput');
     if (wInp) wInp.value = '';
@@ -10400,40 +10572,27 @@
     btn.textContent = 'جاري التحقق والتصفير...';
 
     try {
-      const hasMgrPass = !!(state.store && state.store.manager_access_hash);
-      let passHash = '';
-
-      if (hasMgrPass) {
-        passHash = await hashManagerPassword(rawPass);
-        if (passHash !== state.store.manager_access_hash) {
-          throw new Error('كلمة سر المدير غير صحيحة');
-        }
-      } else {
-        // تحقق فعلي من كلمة مرور دخول حساب المدير عبر Supabase Auth
-        const email = state.profile?.email;
-        if (!email) throw new Error('لم يتم العثور على بريد المدير للتحقق');
-        const { error: authErr } = await sb.auth.signInWithPassword({ email, password: rawPass });
-        if (authErr) throw new Error('كلمة مرور دخول المدير غير صحيحة');
+      if (!hasManagerPassword()) {
+        throw new Error('يجب تعيين كلمة سر المدير أولاً من الإعدادات قبل تصفير الحساب');
       }
-
+      const passHash = await hashManagerPassword(rawPass);
       const { error } = await sb.rpc('rpc_reset_store_account', {
         p_manager_hash: passHash,
         p_confirm_text: confirmWord
       });
       if (error) throw error;
 
-      // تنظيف السلة المحلية والبيانات المؤقتة في المتصفح
+      // تنظيف السلة والعمليات المحلية الخاصة بهذا المحل فقط (مع الإبقاء على النسخة الاحتياطية live_full_backup!)
       clearCart();
       state.heldCarts = [];
       state.purchaseDraft = [];
       state.openingDraft = [];
       state.returnDraft = [];
-      state.syncQueue = [];
+      await clearCurrentStoreOfflineQueue();
       try {
         const db = await openOfflineDB();
         await new Promise((res) => {
-          const tx = db.transaction(['sync_queue', 'meta'], 'readwrite');
-          tx.objectStore('sync_queue').clear();
+          const tx = db.transaction(['meta'], 'readwrite');
           tx.objectStore('meta').delete('snapshot');
           if (state.storeId) tx.objectStore('meta').delete(`draft_cart_${state.storeId}`);
           tx.objectStore('meta').delete('snapshot_v1');
@@ -11401,10 +11560,182 @@
     try {
       const { data, error } = await sb.rpc('rpc_export_full_backup');
       if (error) throw error;
+      const rawJson = JSON.stringify(data, null, 2);
+      const checksum = await computeSha256(rawJson);
+      const envelope = {
+        integrity_sha256: checksum,
+        saved_at: new Date().toISOString(),
+        version: data.version || '3.8-basma-market-v33',
+        trigger_reason: 'تنزيل نسخة احتياطية يدوية كاملة',
+        data
+      };
       const dateStr = new Date().toISOString().slice(0, 10);
-      downloadFile(JSON.stringify(data, null, 2), `supermarket-backup-${dateStr}.json`, 'application/json;charset=utf-8');
-      toast('تم تنزيل النسخة الاحتياطية الكاملة بنجاح');
+      downloadFile(JSON.stringify(envelope, null, 2), `basma-market-backup-${dateStr}.json`, 'application/json;charset=utf-8');
+      toast('✅ تم تنزيل النسخة الاحتياطية الكاملة (مع بصمة SHA-256 وبدون اقتطاع)');
     } catch (err) { toast('خطأ في النسخ الاحتياطي: ' + err.message, 'err'); }
+  }
+
+  function triggerRestoreBackupPicker() {
+    if (!state.isOwner || state.isSuperAdmin) return toast('استعادة النسخة متاحة لصاحب المحل فقط', 'err');
+    if (!requireOnline('استعادة النسخة الاحتياطية')) return;
+    const inp = document.getElementById('restoreBackupFileInput');
+    if (inp) { inp.value = ''; inp.click(); }
+  }
+
+  async function handleRestoreBackupFileSelect(event) {
+    const file = event.target?.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      let backupData = parsed;
+      let shaStatus = 'legacy';
+      let savedAt = parsed?.exported_at || '—';
+      let expectedHash = '';
+      let actualHash = '';
+
+      if (parsed && parsed.data && typeof parsed.data === 'object' && 'integrity_sha256' in parsed) {
+        backupData = parsed.data;
+        expectedHash = String(parsed.integrity_sha256 || '').trim().toLowerCase();
+        savedAt = parsed.saved_at || backupData.exported_at || '—';
+        if (expectedHash) {
+          const prettyHash = (await computeSha256(JSON.stringify(backupData, null, 2))).toLowerCase();
+          const compactHash = (await computeSha256(JSON.stringify(backupData))).toLowerCase();
+          actualHash = prettyHash;
+          shaStatus = (prettyHash === expectedHash || compactHash === expectedHash) ? 'ok' : 'mismatch';
+        }
+      }
+
+      const requiredArrays = ['products', 'customers', 'suppliers', 'invoices', 'invoice_items', 'payments'];
+      const missingKeys = requiredArrays.filter(k => !Array.isArray(backupData?.[k]));
+      if (missingKeys.length) {
+        return toast('ملف غير صالح: تنقصه الجداول (' + missingKeys.join(', ') + ')', 'err');
+      }
+
+      state._pendingRestoreBackup = { fileName: file.name, backupData, shaStatus, expectedHash, actualHash, savedAt };
+
+      const badge = document.getElementById('restoreShaBadge');
+      if (badge) {
+        if (shaStatus === 'ok') {
+          badge.className = 'tag tag-ok';
+          badge.textContent = '✅ بصمة SHA-256 متطابقة وسليمة';
+        } else if (shaStatus === 'mismatch') {
+          badge.className = 'tag tag-err';
+          badge.textContent = '⚠️ تحذير: بصمة SHA-256 غير متطابقة (قد يكون الملف معدّلاً)';
+        } else {
+          badge.className = 'tag tag-warn';
+          badge.textContent = 'ℹ️ نسخة بصيغة سابقة (بدون بصمة SHA-256)';
+        }
+      }
+
+      const metaEl = document.getElementById('restoreBackupMeta');
+      if (metaEl) {
+        metaEl.innerHTML = `
+          <span><strong>الملف:</strong> ${esc(file.name)}</span>
+          <span><strong>المتجر في النسخة:</strong> ${esc(backupData.store?.name || backupData.shop_name || '—')}</span>
+          <span><strong>تاريخ النسخة:</strong> ${savedAt !== '—' ? fmtDateTime(savedAt) : '—'}</span>
+          <span><strong>الإصدار:</strong> ${esc(backupData.version || 'سابق')}</span>
+        `;
+      }
+
+      const countArr = (k) => Array.isArray(backupData[k]) ? backupData[k].length : 0;
+      const countsEl = document.getElementById('restoreBackupCountsBody');
+      if (countsEl) {
+        const rows = [
+          ['الأصناف', countArr('store_categories')],
+          ['دليل الحسابات', countArr('store_accounts')],
+          ['المواد', countArr('products')],
+          ['الزبائن', countArr('customers')],
+          ['الموردون', countArr('suppliers')],
+          ['بضاعة أول المدة', countArr('opening_batches')],
+          ['الفواتير', countArr('invoices')],
+          ['بنود الفواتير', countArr('invoice_items')],
+          ['المدفوعات والمصاريف', countArr('payments')],
+          ['حركات المخزون', countArr('stock_movements')],
+          ['تسويات الجرد', countArr('stock_adjustments')],
+          ['الورديات اليومية', countArr('daily_shifts')],
+          ['سجل التدقيق', countArr('audit_logs')]
+        ];
+        countsEl.innerHTML = rows.map(([lbl, cnt]) => `<tr><td>${lbl}</td><td><strong>${cnt.toLocaleString('en-US')}</strong></td></tr>`).join('');
+      }
+
+      const hasMgrPass = hasManagerPassword();
+      const missingWarn = document.getElementById('restoreMgrPassMissingWarn');
+      const confirmBtn = document.getElementById('confirmRestoreBackupBtn');
+      if (missingWarn) missingWarn.style.display = hasMgrPass ? 'none' : 'block';
+      if (confirmBtn) confirmBtn.disabled = !hasMgrPass;
+
+      document.getElementById('restoreMgrPassInput').value = '';
+      document.getElementById('restoreConfirmWordInput').value = '';
+      const errEl = document.getElementById('restoreBackupErr');
+      if (errEl) { errEl.textContent = ''; errEl.style.display = 'none'; }
+
+      openModal('restoreBackupModal');
+    } catch (err) {
+      toast('تعذّرت قراءة ملف النسخة الاحتياطية: ' + err.message, 'err');
+    }
+  }
+
+  async function executeRestoreFullBackup() {
+    if (!requireOnline('استعادة النسخة الاحتياطية')) return;
+    if (!state.isOwner || state.isSuperAdmin) return toast('متاح لصاحب المحل فقط', 'err');
+    const pending = state._pendingRestoreBackup;
+    if (!pending || !pending.backupData) return toast('اختر ملف النسخة الاحتياطية أولاً', 'warn');
+
+    const rawPass = (document.getElementById('restoreMgrPassInput')?.value || '').trim();
+    const confirmWord = (document.getElementById('restoreConfirmWordInput')?.value || '').trim();
+    const errEl = document.getElementById('restoreBackupErr');
+    const showErr = (m) => { errEl.textContent = m; errEl.style.display = 'block'; };
+    errEl.style.display = 'none';
+
+    if (!hasManagerPassword()) return showErr('عيّن كلمة سر المدير أولاً من الإعدادات قبل استعادة النسخة.');
+    if (!rawPass) return showErr('أدخل كلمة سر المدير أولاً.');
+    if (confirmWord !== 'استعادة') return showErr('اكتب كلمة «استعادة» بالضبط للتأكيد.');
+
+    const warnMsg = pending.shaStatus === 'mismatch'
+      ? '⚠️ تحذير: بصمة SHA-256 لهذا الملف غير متطابقة! هل ما زلت متأكداً من استبدال كافة بيانات المحل الحالية بهذا الملف؟'
+      : 'سيتم استبدال بيانات المحل الحالية بالكامل داخل معاملة ذرية واحدة (إذا حدث أي خطأ يتراجع النظام تلقائياً عن كل شيء). متابعة؟';
+    if (!confirm(warnMsg)) return;
+
+    const btn = document.getElementById('confirmRestoreBackupBtn');
+    btn.disabled = true;
+    btn.textContent = 'جاري الاستعادة الذرية...';
+    try {
+      const passHash = await hashManagerPassword(rawPass);
+      const { data, error } = await sb.rpc('rpc_restore_full_backup', {
+        p_backup: pending.backupData,
+        p_manager_hash: passHash,
+        p_confirm_text: confirmWord
+      });
+      if (error) throw error;
+
+      state._pendingRestoreBackup = null;
+      clearCart();
+      state.heldCarts = [];
+      state.purchaseDraft = [];
+      state.openingDraft = [];
+      state.returnDraft = [];
+      await clearCurrentStoreOfflineQueue();
+      try {
+        const db = await openOfflineDB();
+        await new Promise((res) => {
+          const tx = db.transaction(['meta'], 'readwrite');
+          if (state.storeId) tx.objectStore('meta').delete(`draft_cart_${state.storeId}`);
+          tx.oncomplete = () => res(true);
+          tx.onerror = () => res(false);
+        });
+      } catch (_) {}
+
+      closeModal('restoreBackupModal');
+      await refreshAll();
+      const c = data?.counts || {};
+      toast(`✅ تمت الاستعادة الكاملة بنجاح! (${c.products || 0} مادة • ${c.customers || 0} زبون • ${c.invoices || 0} فاتورة • ${c.payments || 0} دفعة)`);
+    } catch (err) {
+      showErr(err.message || 'تعذّرت استعادة النسخة الاحتياطية');
+    } finally {
+      btn.disabled = !hasManagerPassword();
+      btn.textContent = '♻️ استعادة البيانات الآن';
+    }
   }
 
   function csvCell(v) { return `"${String(v ?? '').replace(/"/g, '""')}"`; }
@@ -11559,24 +11890,46 @@
   }
 
   async function commitOpeningStockBatch() {
-    if (!requireOnline('سند بضاعة أول المدة')) return;
+    if (!state.isOwner) return toast('متاح لصاحب المحل فقط', 'err');
     if (!state.openingDraft.length) return toast('أضف مادة واحدة على الأقل قبل الاعتماد', 'warn');
 
     const mode = document.getElementById('openBatchMode').value;
     const note = document.getElementById('openBatchNote').value.trim() || 'جرد تأسيسي لبضاعة أول المدة';
     if (!confirm(`سيتم اعتماد سند بضاعة أول المدة لعدد ${state.openingDraft.length} مادة دون إنشاء فواتير شراء أو ديون موردين. متابعة؟`)) return;
 
+    const txId = makeUUID();
+    const totalCap = Math.round(state.openingDraft.reduce((s, it) => s + (Number(it.qty) * Number(it.cost_price)), 0) * 100) / 100;
+    const rpcPayload = {
+      p_client_tx_id: txId,
+      p_mode: mode,
+      p_note: note,
+      p_items: state.openingDraft.map(({ existsInDb, ...clean }) => clean)
+    };
+
+    const queueOfflineOpen = async () => {
+      await enqueueOfflineOperation({
+        id: txId, kind: 'opening_stock', status: 'pending', created_at: new Date().toISOString(),
+        payload: rpcPayload,
+        display: { party: `سند أول المدة (${rpcPayload.p_items.length} مادة)`, net_amount: totalCap, local_no: 'OPN-OFF' },
+        last_error: null, attempts: 0
+      });
+      state.openingDraft = [];
+      document.getElementById('openBatchNote').value = '';
+      await loadOfflineQueueFromDB();
+      applyOfflineOverlay();
+      renderEverything();
+      updateSyncQueueUI();
+      triggerAutoLaptopBackup('سند بضاعة أول المدة (أوفلاين)');
+      toast('📡 تم حفظ سند أول المدة محلياً — سيُزامن فور عودة الإنترنت', 'warn');
+    };
+
     const btn = document.getElementById('saveOpeningBtn');
     btn.disabled = true;
     btn.textContent = 'جاري حفظ السند...';
 
     try {
-      const { data, error } = await sb.rpc('rpc_save_opening_stock', {
-        p_client_tx_id: makeUUID(),
-        p_mode: mode,
-        p_note: note,
-        p_items: state.openingDraft.map(({ existsInDb, ...clean }) => clean)
-      });
+      if (!navigator.onLine || state.offlineOnlySession || !sb) { await queueOfflineOpen(); return; }
+      const { data, error } = await withTimeout(sb.rpc('rpc_save_opening_stock', rpcPayload), 8000, 'timeout_network');
       if (error) throw error;
 
       state.openingDraft = [];
@@ -11585,7 +11938,8 @@
       triggerAutoLaptopBackup(`سند بضاعة أول المدة #${data.batch_id}`);
       toast(`تم اعتماد سند بضاعة أول المدة #${data.batch_id} (${data.items_count} مادة) بنجاح`);
     } catch (err) {
-      toast('خطأ في حفظ سند أول المدة: ' + err.message, 'err');
+      if (isNetworkError(err)) await queueOfflineOpen();
+      else toast('خطأ في حفظ سند أول المدة: ' + err.message, 'err');
     } finally {
       btn.disabled = false;
       btn.textContent = 'اعتماد وحفظ سند بضاعة أول المدة';
@@ -11730,58 +12084,79 @@
   }
 
   async function saveReturnInvoice() {
-    if (!requireOnline('فاتورة المرتجع')) return;
     if (!state.returnDraft.length) return toast('أضف مادة واحدة على الأقل للمرتجع', 'warn');
+    if (state.returnType === 'purchase_return' && !state.isOwner) return toast('متاح لصاحب المحل فقط', 'err');
+    if (state.returnType === 'sale_return' && !canCreateSaleReturn()) return toast('غير مصرح بإنشاء مرتجع مبيعات', 'err');
 
     const mode = document.getElementById('retRefundMode').value;
     const partialCash = Number(document.getElementById('retPartialCash').value || 0);
     const payMethod = document.getElementById('retPayMethod').value;
     const note = document.getElementById('retNote').value.trim();
+    const totalAmt = Math.round(state.returnDraft.reduce((s, i) => s + (Number(i.qty) * Number(i.unit_price)), 0) * 100) / 100;
+    const creditOffset = mode === 'cash' ? 0 : (mode === 'credit' ? totalAmt : Math.max(0, totalAmt - partialCash));
+    const txId = makeUUID();
+
+    const kind = state.returnType;
+    const rpcName = kind === 'sale_return' ? 'rpc_create_sale_return' : 'rpc_create_purchase_return';
+    let rpcPayload = null;
+    let partyName = 'زبون نقدي';
+
+    if (kind === 'sale_return') {
+      const customerId = document.getElementById('retCustomerSelect').value || null;
+      if (mode !== 'cash' && !customerId) return toast('اختر الزبون لخصم قيمة المرتجع من حسابه', 'err');
+      partyName = customerId ? (state.customers.find(x => x.id === customerId)?.name || 'زبون') : 'زبون نقدي عام';
+      rpcPayload = {
+        p_client_tx_id: txId, p_customer_id: customerId, p_refund_mode: mode,
+        p_price_tier: document.getElementById('retPriceTier').value, p_refund_cash_amount: partialCash,
+        p_pay_method: payMethod, p_note: note,
+        p_items: state.returnDraft.map(i => ({ product_id: i.product_id, qty: i.qty, unit_price: i.unit_price }))
+      };
+    } else {
+      const supplierId = document.getElementById('retSupplierSelect').value;
+      if (!supplierId) return toast('اختر المورد أولاً', 'err');
+      partyName = state.suppliers.find(x => x.id === supplierId)?.name || 'مورد';
+      rpcPayload = {
+        p_client_tx_id: txId, p_supplier_id: supplierId, p_refund_mode: mode,
+        p_received_cash: partialCash, p_pay_method: payMethod, p_note: note,
+        p_items: state.returnDraft.map(i => ({ product_id: i.product_id, qty: i.qty, unit_cost: i.unit_price }))
+      };
+    }
+
+    const queueOfflineRet = async () => {
+      await enqueueOfflineOperation({
+        id: txId, kind, status: 'pending', created_at: new Date().toISOString(),
+        payload: rpcPayload,
+        display: { party: partyName, net_amount: totalAmt, credit_offset: creditOffset, local_no: 'RET-OFF-' + String(Date.now()).slice(-4) },
+        last_error: null, attempts: 0
+      });
+      state.returnDraft = [];
+      closeModal('returnModal');
+      await loadOfflineQueueFromDB();
+      applyOfflineOverlay();
+      renderEverything();
+      updateSyncQueueUI();
+      triggerAutoLaptopBackup(kind === 'sale_return' ? 'مرتجع مبيعات (أوفلاين)' : 'مرتجع مشتريات (أوفلاين)');
+      toast('📡 تم حفظ فاتورة المرتجع محلياً — ستُزامن فور عودة الإنترنت', 'warn');
+    };
 
     const btn = document.getElementById('saveReturnBtn');
     btn.disabled = true;
     btn.textContent = 'جاري اعتماد المرتجع...';
 
     try {
-      if (state.returnType === 'sale_return') {
-        const customerId = document.getElementById('retCustomerSelect').value || null;
-        if (mode !== 'cash' && !customerId) throw new Error('اختر الزبون لخصم قيمة المرتجع من حسابه');
-
-        const { data, error } = await sb.rpc('rpc_create_sale_return', {
-          p_client_tx_id: makeUUID(),
-          p_customer_id: customerId,
-          p_refund_mode: mode,
-          p_price_tier: document.getElementById('retPriceTier').value,
-          p_refund_cash_amount: partialCash,
-          p_pay_method: payMethod,
-          p_note: note,
-          p_items: state.returnDraft.map(i => ({ product_id: i.product_id, qty: i.qty, unit_price: i.unit_price }))
-        });
-        if (error) throw error;
-        toast(`تم اعتماد فاتورة مرتجع المبيعات #${data.invoice_id} بنجاح`);
-      } else {
-        const supplierId = document.getElementById('retSupplierSelect').value;
-        if (!supplierId) throw new Error('اختر المورد أولاً');
-
-        const { data, error } = await sb.rpc('rpc_create_purchase_return', {
-          p_client_tx_id: makeUUID(),
-          p_supplier_id: supplierId,
-          p_refund_mode: mode,
-          p_received_cash: partialCash,
-          p_pay_method: payMethod,
-          p_note: note,
-          p_items: state.returnDraft.map(i => ({ product_id: i.product_id, qty: i.qty, unit_cost: i.unit_price }))
-        });
-        if (error) throw error;
-        toast(`تم اعتماد فاتورة مرتجع المشتريات #${data.invoice_id} بنجاح`);
-      }
-
+      if (!navigator.onLine || state.offlineOnlySession || !sb) { await queueOfflineRet(); return; }
+      const { data, error } = await withTimeout(sb.rpc(rpcName, rpcPayload), 6500, 'timeout_network');
+      if (error) throw error;
+      toast(kind === 'sale_return'
+        ? `تم اعتماد فاتورة مرتجع المبيعات #${data.invoice_id} بنجاح`
+        : `تم اعتماد فاتورة مرتجع المشتريات #${data.invoice_id} بنجاح`);
       state.returnDraft = [];
       closeModal('returnModal');
       await refreshAll();
-      triggerAutoLaptopBackup(state.returnType === 'sale_return' ? 'فاتورة مرتجع مبيعات' : 'فاتورة مرتجع مشتريات');
+      triggerAutoLaptopBackup(kind === 'sale_return' ? 'فاتورة مرتجع مبيعات' : 'فاتورة مرتجع مشتريات');
     } catch (err) {
-      toast('تعذّر حفظ فاتورة المرتجع: ' + err.message, 'err');
+      if (isNetworkError(err)) await queueOfflineRet();
+      else toast('تعذّر حفظ فاتورة المرتجع: ' + err.message, 'err');
     } finally {
       btn.disabled = false;
       btn.textContent = 'اعتماد فاتورة المرتجع وتحديث المخزون والحساب';
@@ -12056,11 +12431,12 @@
         key: 'snapshot',
         saved_at: nowIso,
         profile: state.profile,
-        store: state.store,
+        store: state.store ? (({ manager_access_hash, ...safeStore }) => safeStore)(state.store) : null,
         storeId: state.storeId,
         settings: state.settings,
         rawProducts: state.rawProducts,
         rawCustomers: state.rawCustomers,
+        rawSuppliers: state.isOwner ? state.rawSuppliers : [],
         accounts: state.accounts,
         categories: state.categories
       });
@@ -12069,34 +12445,61 @@
 
   async function loadOfflineQueueFromDB() {
     try {
-      const items = await idbGetAll('sync_queue');
-      state.syncQueue = items.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+      const allItems = await idbGetAll('sync_queue');
+      const curStore = state.storeId;
+      const mine = [];
+      let others = 0;
+      for (const op of allItems) {
+        if (!curStore || !op.store_id || op.store_id === curStore) {
+          mine.push(op);
+        } else {
+          others++;
+        }
+      }
+      state.syncQueue = mine.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+      state.syncQueueOtherStoresCount = others;
     } catch (_) {
       state.syncQueue = [];
+      state.syncQueueOtherStoresCount = 0;
     }
   }
 
+  async function clearCurrentStoreOfflineQueue() {
+    try {
+      const allItems = await idbGetAll('sync_queue');
+      const curStore = state.storeId;
+      for (const op of allItems) {
+        if (!curStore || !op.store_id || op.store_id === curStore) {
+          await idbDelete('sync_queue', op.id);
+        }
+      }
+      state.syncQueue = [];
+    } catch (_) {}
+  }
+
   async function enqueueOfflineOperation(op) {
-    await idbPut('sync_queue', op);
+    const tagged = { ...op, store_id: op.store_id || state.storeId || null };
+    await idbPut('sync_queue', tagged);
   }
 
   // إسقاط أثر العمليات الأوفلاين المعلّقة فوق آخر نسخة خادم حتى تبقى الأرصدة والمخزون دقيقة لحظياً
   function applyOfflineOverlay() {
     const prods = state.rawProducts.map(p => ({ ...p }));
     const custs = state.rawCustomers.map(c => ({ ...c }));
+    const supps = (state.rawSuppliers || []).map(s => ({ ...s }));
 
     for (const op of state.syncQueue) {
       if (op.kind === 'sale') {
         const items = op.payload?.p_items || [];
         items.forEach(it => {
           const p = prods.find(x => x.id === it.product_id);
-          if (p) p.stock_qty = Number(p.stock_qty) - Number(it.qty);
+          if (p) p.stock_qty = Math.round((Number(p.stock_qty) - Number(it.qty)) * 1000) / 1000;
         });
         const cid = op.payload?.p_customer_id;
         const rem = Number(op.display?.remaining_debt || 0);
         if (cid && rem > 0) {
           const c = custs.find(x => x.id === cid);
-          if (c) c.current_debt = Number(c.current_debt) + rem;
+          if (c) c.current_debt = Math.round((Number(c.current_debt) + rem) * 100) / 100;
         }
       } else if (op.kind === 'customer_payment') {
         const cid = op.payload?.p_customer_id;
@@ -12104,15 +12507,58 @@
         if (cid && amt > 0) {
           const c = custs.find(x => x.id === cid);
           if (c) {
-            c.current_debt = Number(c.current_debt) - amt;
+            c.current_debt = Math.round((Number(c.current_debt) - amt) * 100) / 100;
             c.last_payment_at = op.created_at;
           }
         }
+      } else if (op.kind === 'purchase') {
+        (op.payload?.p_items || []).forEach(it => {
+          const p = prods.find(x => x.id === it.product_id);
+          if (p) p.stock_qty = Math.round((Number(p.stock_qty) + Number(it.qty)) * 1000) / 1000;
+        });
+        const sid = op.payload?.p_supplier_id;
+        const rem = Number(op.display?.remaining_debt || 0);
+        if (sid && rem > 0) {
+          const s = supps.find(x => x.id === sid);
+          if (s) s.amount_owed = Math.round((Number(s.amount_owed) + rem) * 100) / 100;
+        }
+      } else if (op.kind === 'sale_return') {
+        (op.payload?.p_items || []).forEach(it => {
+          const p = prods.find(x => x.id === it.product_id);
+          if (p) p.stock_qty = Math.round((Number(p.stock_qty) + Number(it.qty)) * 1000) / 1000;
+        });
+        const cid = op.payload?.p_customer_id;
+        const creditAmt = Number(op.display?.credit_offset || 0);
+        if (cid && creditAmt > 0) {
+          const c = custs.find(x => x.id === cid);
+          if (c) c.current_debt = Math.round((Number(c.current_debt) - creditAmt) * 100) / 100;
+        }
+      } else if (op.kind === 'purchase_return') {
+        (op.payload?.p_items || []).forEach(it => {
+          const p = prods.find(x => x.id === it.product_id);
+          if (p) p.stock_qty = Math.round((Number(p.stock_qty) - Number(it.qty)) * 1000) / 1000;
+        });
+        const sid = op.payload?.p_supplier_id;
+        const creditAmt = Number(op.display?.credit_offset || 0);
+        if (sid && creditAmt > 0) {
+          const s = supps.find(x => x.id === sid);
+          if (s) s.amount_owed = Math.round((Number(s.amount_owed) - creditAmt) * 100) / 100;
+        }
+      } else if (op.kind === 'stock_adjustment') {
+        const p = prods.find(x => x.id === op.payload?.p_product_id);
+        if (p) p.stock_qty = Number(op.payload?.p_actual_qty ?? p.stock_qty);
+      } else if (op.kind === 'opening_stock') {
+        const mode = op.payload?.p_mode || 'add';
+        (op.payload?.p_items || []).forEach(it => {
+          const p = prods.find(x => x.barcode === it.barcode);
+          if (p) p.stock_qty = mode === 'set' ? Number(it.qty) : (Number(p.stock_qty) + Number(it.qty));
+        });
       }
     }
 
     state.products = prods;
     state.customers = custs;
+    if (state.isOwner && state.rawSuppliers.length) state.suppliers = supps;
   }
 
   function updateSyncQueueUI() {
@@ -12139,16 +12585,30 @@
     if (fc) fc.textContent = failed;
     const ls = document.getElementById('sqLastSnap');
     if (ls) ls.textContent = state.lastSnapshotAt ? fmtDateTime(state.lastSnapshotAt) : '—';
+    const otherEl = document.getElementById('sqOtherStoresNotice');
+    if (otherEl) {
+      otherEl.style.display = state.syncQueueOtherStoresCount > 0 ? 'flex' : 'none';
+      if (state.syncQueueOtherStoresCount > 0) otherEl.innerHTML = `<span>🔒 يوجد <strong>${state.syncQueueOtherStoresCount}</strong> عملية معلّقة معزولة لحساب محل آخر مسجّل على نفس المتصفح (لن تختلط ببيانات محلك أبداً).</span>`;
+    }
 
     const tbody = document.getElementById('syncQueueTableBody');
     if (tbody) {
       tbody.innerHTML = state.syncQueue.map(op => {
-        const typeLabel = op.kind === 'sale'
-          ? `<span class="tag tag-warn">فاتورة مبيع (${esc(op.display?.tier || '')})</span>`
-          : `<span class="tag tag-ok">قبض دفعة زبون</span>`;
+        const kindLabels = {
+          sale: `<span class="tag tag-warn">فاتورة مبيع (${esc(op.display?.tier || '')})</span>`,
+          customer_payment: `<span class="tag tag-ok">قبض دفعة زبون</span>`,
+          expense: `<span class="tag tag-purple">مصروف / حركة حساب</span>`,
+          purchase: `<span class="tag tag-ok">فاتورة شراء</span>`,
+          sale_return: `<span class="tag tag-warn">مرتجع مبيعات</span>`,
+          purchase_return: `<span class="tag tag-warn">مرتجع مشتريات</span>`,
+          stock_adjustment: `<span class="tag">تسوية جرد</span>`,
+          opening_stock: `<span class="tag">بضاعة أول المدة</span>`
+        };
+        const typeLabel = kindLabels[op.kind] || `<span class="tag">${esc(op.kind)}</span>`;
         const statusTag = op.status === 'failed'
           ? `<span class="tag tag-err">تحتاج مراجعة</span>`
           : `<span class="tag tag-warn">بانتظار الإنترنت</span>`;
+        const isPriceDrift = op.kind === 'sale' && op.status === 'failed' && String(op.last_error || '').includes('تغيّر السعر');
         return `
           <tr>
             <td>${fmtDateTime(op.created_at)}</td>
@@ -12158,7 +12618,10 @@
             <td>${statusTag}</td>
             <td>
               ${op.last_error ? `<div style="color:#fca5a5; font-size:12px; margin-bottom:4px;">${esc(op.last_error)}</div>` : ''}
-              ${op.status === 'failed' && state.isOwner ? `<button class="btn btn-sm btn-danger" onclick="discardFailedQueueItem('${esc(op.id)}')">تجاوز وحذف</button>` : '—'}
+              <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                ${isPriceDrift && state.isOwner ? `<button class="btn btn-sm btn-success" onclick="approveOfflineSaleLockedPrice('${esc(op.id)}')">✅ اعتماد بسعر وقت البيع</button>` : ''}
+                ${op.status === 'failed' && state.isOwner ? `<button class="btn btn-sm btn-danger" onclick="discardFailedQueueItem('${esc(op.id)}')">تجاوز وحذف</button>` : (!op.last_error ? '—' : '')}
+              </div>
             </td>
           </tr>
         `;
@@ -12213,8 +12676,23 @@
           if (op.kind === 'sale') {
             const { error } = await sb.rpc('rpc_create_sale_invoice', op.payload);
             if (error) throw error;
-          } else if (op.kind === 'customer_payment') {
+          } else if (op.kind === 'customer_payment' || op.kind === 'expense') {
             const { error } = await sb.rpc('rpc_record_payment', op.payload);
+            if (error) throw error;
+          } else if (op.kind === 'purchase') {
+            const { error } = await sb.rpc('rpc_create_purchase_invoice', op.payload);
+            if (error) throw error;
+          } else if (op.kind === 'sale_return') {
+            const { error } = await sb.rpc('rpc_create_sale_return', op.payload);
+            if (error) throw error;
+          } else if (op.kind === 'purchase_return') {
+            const { error } = await sb.rpc('rpc_create_purchase_return', op.payload);
+            if (error) throw error;
+          } else if (op.kind === 'stock_adjustment') {
+            const { error } = await sb.rpc('rpc_record_stock_adjustment', op.payload);
+            if (error) throw error;
+          } else if (op.kind === 'opening_stock') {
+            const { error } = await sb.rpc('rpc_save_opening_stock', op.payload);
             if (error) throw error;
           }
           await idbDelete('sync_queue', op.id);
@@ -12251,6 +12729,20 @@
     }
   }
 
+  async function approveOfflineSaleLockedPrice(id) {
+    if (!state.isOwner) return toast('متاح لصاحب المحل فقط', 'err');
+    const op = state.syncQueue.find(x => x.id === id);
+    if (!op || op.kind !== 'sale') return;
+    if (!confirm(`سيتم اعتماد الفاتورة (${op.display?.local_no || ''}) بالسعر المحصّل وقت البيع أوفلاين (${fmt(op.display?.net_amount || 0)}) وتسجيل فرق السعر في سجل التدقيق. متابعة؟`)) return;
+    op.payload = { ...op.payload, p_lock_offline_prices: true };
+    op.status = 'pending';
+    op.last_error = null;
+    await idbPut('sync_queue', op);
+    await loadOfflineQueueFromDB();
+    updateSyncQueueUI();
+    await syncOfflineQueue(true);
+  }
+
   async function retryFailedQueueItems() {
     for (const op of state.syncQueue) {
       if (op.status === 'failed') {
@@ -12269,6 +12761,7 @@
     if (!confirm('تأكد أنك صدّرت نسخة احتياطية أو عالجت هذه العملية يدوياً قبل حذفها من الطابور. هل تريد الحذف؟')) return;
     await idbDelete('sync_queue', id);
     await initLaptopAutoBackup();
+    await initPersistentStorage();
     await loadOfflineQueueFromDB();
     applyOfflineOverlay();
     renderEverything();
@@ -12374,6 +12867,10 @@
 
     state.profile = snap.profile;
     state.store = snap.store || snap.profile?.store || null;
+    if (state.store && 'manager_access_hash' in state.store) {
+      state.store.has_manager_password = Boolean(state.store.has_manager_password || state.store.manager_access_hash);
+      delete state.store.manager_access_hash;
+    }
     state.storeId = snap.storeId || state.store?.id || 'default';
     state.isSuperAdmin = !!snap.profile?.is_super_admin || snap.profile?.role === 'super_admin';
     state.isOwner = (!state.isSuperAdmin) && (snap.profile?.role === 'owner');
@@ -12386,6 +12883,7 @@
     await restoreDraftCartFromDB();
     state.rawProducts = snap.rawProducts || [];
     state.rawCustomers = snap.rawCustomers || [];
+    state.rawSuppliers = snap.rawSuppliers || [];
     state.accounts = snap.accounts || [];
     state.categories = snap.categories || [];
     state.lastSnapshotAt = snap.saved_at;
@@ -13929,6 +14427,41 @@
     }
   }
 
+
+  async function initPersistentStorage() {
+    const badge = document.getElementById('storagePersistBadge');
+    const quotaEl = document.getElementById('storageQuotaText');
+    try {
+      let persisted = false;
+      if (navigator.storage && typeof navigator.storage.persisted === 'function') {
+        persisted = await navigator.storage.persisted();
+        if (!persisted && typeof navigator.storage.persist === 'function') {
+          persisted = await navigator.storage.persist();
+        }
+      }
+      if (badge) {
+        if (persisted) {
+          badge.className = 'tag tag-ok';
+          badge.textContent = 'مثبّت ودائم ✓';
+        } else if (navigator.storage && navigator.storage.persist) {
+          badge.className = 'tag tag-warn';
+          badge.textContent = 'تخزين قياسي (اربط مجلد اللابتوب)';
+        } else {
+          badge.className = 'tag';
+          badge.textContent = 'غير مدعوم بالمتصفح';
+        }
+      }
+      if (quotaEl && navigator.storage && typeof navigator.storage.estimate === 'function') {
+        const est = await navigator.storage.estimate();
+        const usedMb = ((est.usage || 0) / (1024 * 1024)).toFixed(2);
+        const quotaMb = ((est.quota || 0) / (1024 * 1024)).toFixed(0);
+        quotaEl.textContent = `${usedMb} MB مستخدم من ${quotaMb} MB`;
+      }
+    } catch (_) {
+      if (badge) { badge.className = 'tag tag-warn'; badge.textContent = 'تعذّر التحقق'; }
+    }
+  }
+
   async function initLaptopAutoBackup() {
     try {
       const meta = await idbGet('meta', 'auto_backup_info');
@@ -14618,7 +15151,7 @@
         await idbPut('meta', {
           key: `draft_cart_${state.storeId}`,
           saved_at: new Date().toISOString(),
-          cart: state.cart.map(i => ({ product_id: i.product.id, qty: i.qty, unit_price: i.unit_price })),
+          cart: state.cart.map(i => ({ product_id: i.product.id, qty: i.qty, unit_price: i.unit_price, sale_unit: i.sale_unit || 'piece' })),
           heldCarts: state.heldCarts,
           customerId: document.getElementById('posCustomerSelect')?.value || '',
           priceTier: state.priceTier,
@@ -14649,7 +15182,10 @@
     const restored = [];
     for (const it of rec.cart) {
       const p = state.products.find(x => x.id === it.product_id);
-      if (p) restored.push({ product: p, qty: Number(it.qty), unit_price: Number(it.unit_price || getProductActivePrice(p)) });
+      if (p) {
+        const su = it.sale_unit || 'piece';
+        restored.push({ product: p, qty: Number(it.qty), sale_unit: su, unit_price: Number(it.unit_price || getProductActivePrice(p, state.priceTier, su)) });
+      }
     }
     if (restored.length) {
       state.cart = restored;
@@ -14894,7 +15430,7 @@
     // حالة كلمة مرور المدير
     const mgrBadge = document.getElementById('mgrPassStatusBadge');
     if (mgrBadge) {
-      const hasPass = !!(st.manager_access_hash);
+      const hasPass = Boolean(st.has_manager_password);
       mgrBadge.textContent = hasPass ? 'مفعّلة ومحمية 🔒' : 'غير محددة ⚠️';
       mgrBadge.className = hasPass ? 'tag tag-ok' : 'tag tag-warn';
     }
@@ -14938,7 +15474,7 @@
       const hash = await hashManagerPassword(p1);
       const { error } = await sb.rpc('rpc_update_store_settings', { p_manager_access_hash: hash });
       if (error) throw error;
-      if (state.store) { state.store.manager_access_hash = hash; state.store.has_manager_password = true; }
+      if (state.store) { delete state.store.manager_access_hash; state.store.has_manager_password = true; }
       document.getElementById('setMgrPassInput').value = '';
       document.getElementById('setMgrPassConfirm').value = '';
       await saveOfflineSnapshot();
@@ -14955,7 +15491,7 @@
     try {
       const { error } = await sb.rpc('rpc_update_store_settings', { p_clear_manager_password: true });
       if (error) throw error;
-      if (state.store) { state.store.manager_access_hash = null; state.store.has_manager_password = false; }
+      if (state.store) { delete state.store.manager_access_hash; state.store.has_manager_password = false; }
       await saveOfflineSnapshot();
       populateStoreIdentityForm();
       toast('تمت إزالة كلمة مرور المدير');

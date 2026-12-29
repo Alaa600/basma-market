@@ -1,5 +1,5 @@
-// Service Worker — منصة بصمة ماركت (v32 Network-First HTML/JS + Offline Fallback)
-const CACHE_NAME = 'basma-market-pwa-v32';
+// Service Worker — منصة بصمة ماركت (v33 Network-First HTML/JS + Offline Fallback)
+const CACHE_NAME = 'basma-market-pwa-v33';
 const APP_SHELL = [
   './',
   './index.html',
